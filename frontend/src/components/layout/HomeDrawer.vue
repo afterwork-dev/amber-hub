@@ -1,8 +1,8 @@
 <template>
   <v-navigation-drawer permanent>
     <v-list>
-      <v-list-item title="Dashboard" :to="{ name: 'dashboard' }" />
-      <v-divider />
+      <v-list-item title="Dashboard" :to="{ name: 'dashboard' }" exact />
+      <v-divider class="my-2" />
       <v-list-item
         v-for="app in appsStore.apps"
         :key="app.id"

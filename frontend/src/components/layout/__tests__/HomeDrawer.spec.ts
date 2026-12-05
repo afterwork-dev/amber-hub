@@ -12,8 +12,14 @@ function createTestRouter() {
   return createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', name: 'dashboard', component: { template: '<div>Dashboard</div>' } },
-      { path: '/apps/:appId', name: 'app-view', component: { template: '<div>App</div>' } },
+      {
+        path: '/',
+        component: { template: '<router-view />' },
+        children: [
+          { path: '', name: 'dashboard', component: { template: '<div>Dashboard</div>' } },
+          { path: 'apps/:appId', name: 'app-view', component: { template: '<div>App</div>' } },
+        ],
+      },
     ],
   })
 }
@@ -94,5 +100,32 @@ describe('HomeDrawer', () => {
     await wrapper.vm.$nextTick()
 
     expect(router.currentRoute.value.name).toBe('dashboard')
+  })
+
+  it('highlights only the app item, not "Dashboard", while viewing an app', async () => {
+    const router = createTestRouter()
+    useAppsStore().apps = [{ id: 'sample-app', displayName: 'Sample App' }]
+    router.push('/apps/sample-app')
+    await router.isReady()
+
+    const wrapper = mountHomeDrawer(router)
+    const items = wrapper.findAllComponents({ name: 'VListItem' })
+    const dashboardItem = items.find((item) => item.text() === 'Dashboard')
+    const appItem = items.find((item) => item.text() === 'Sample App')
+
+    expect(dashboardItem?.classes()).not.toContain('v-list-item--active')
+    expect(appItem?.classes()).toContain('v-list-item--active')
+  })
+
+  it('highlights "Dashboard" while on the dashboard route', async () => {
+    const router = createTestRouter()
+    useAppsStore().apps = [{ id: 'sample-app', displayName: 'Sample App' }]
+    router.push('/')
+    await router.isReady()
+
+    const wrapper = mountHomeDrawer(router)
+    const dashboardItem = wrapper.findAllComponents({ name: 'VListItem' }).find((item) => item.text() === 'Dashboard')
+
+    expect(dashboardItem?.classes()).toContain('v-list-item--active')
   })
 })
