@@ -31,16 +31,12 @@ when capturing settings pages).
 
 ### Start
 
-1. **MongoDB.** Check first: `docker ps --filter name=amber-mongo`. If no MongoDB is
-   reachable on `localhost:27017`, you may start a throwaway container yourself, and you
-   must stop it again when you're done:
-
-   ```sh
-   docker run -d --rm --name amber-mongo -p 27017:27017 mongo:7
-   ```
-
-   In a cloud sandbox without a running Docker daemon, start one first (`dockerd > /tmp/dockerd.log 2>&1 &`).
-   `mongodb-memory-server` can't be used there: its binary download host is blocked.
+1. **MongoDB.** If something already answers on `localhost:27017`, use it. Otherwise look for
+   an existing MongoDB container: `docker ps -a --format '{{.Names}}\t{{.Image}}\t{{.Status}}' | grep -i mongo`.
+   - If one exists but is stopped, you may start it yourself (`docker start <name>`), and you
+     must stop it again when you're done.
+   - **Never create a MongoDB container** (no `docker run`, no `docker compose up` that creates
+     one). If none exists, stop and ask the developer to set one up.
 
 2. **Env files** (once): `cp backend/.env.example backend/.env && cp frontend/.env.example frontend/.env`
    if they don't exist. Never overwrite an existing `.env`.
@@ -97,8 +93,8 @@ processes of this checkout only:
 
 ```sh
 pkill -f "$(git rev-parse --show-toplevel)/(node_modules|backend/src)/"
-docker stop amber-mongo   # only if you started it
+docker stop <name>   # only if you started it
 ```
 
 Then check: `curl -s localhost:5173 localhost:3000` should fail to connect, and `docker ps`
-should no longer list `amber-mongo`.
+should no longer list a MongoDB container you started.
