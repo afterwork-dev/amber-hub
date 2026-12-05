@@ -9,7 +9,8 @@
     "build": "tsc --noEmit",
     "start": "tsx --env-file-if-exists=.env src/index.ts",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "seed:dev": "tsx --env-file-if-exists=.env src/scripts/seedDevUser.ts"
   },
   "dependencies": {
     "@amber-hub/shared": "*",
