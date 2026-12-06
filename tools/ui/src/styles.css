@@ -665,6 +665,30 @@
   }
 }
 
+/* loading state: a centred spinner and label, laid out like the empty state */
+.amber-loading-state {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--amber-space-4);
+  max-width: 400px;
+  margin-inline: auto;
+  padding: var(--amber-space-12) 0;
+  text-align: center;
+}
+
+.amber-loading-state--pending {
+  visibility: hidden;
+}
+
+.amber-loading-state__label {
+  color: var(--amber-text-secondary);
+  font-size: var(--amber-type-body-size);
+  font-weight: var(--amber-type-body-weight);
+  line-height: var(--amber-type-body-line-height);
+}
+
 /* empty state */
 .amber-empty-state {
   box-sizing: border-box;
