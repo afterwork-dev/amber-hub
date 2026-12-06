@@ -420,6 +420,28 @@ row's "more" actions.
 - **Use:** use menus for actions only. To choose a value in a form, use a select (4.3). To
   move between pages, use navigation (4.9, 4.10).
 
+- **Menu details** [derived]:
+  - `AmberMenu` renders its `trigger` slot with `{ props }`, which the trigger button binds with
+    `v-bind="props"`: an id, `aria-haspopup="menu"`, `aria-expanded`, `aria-controls` while open,
+    and the click and keydown handlers. The open state is an optional `v-model`;
+  - the panel's children are `AmberMenuItem` (`type` `item`, `checkbox` or `radio`, `checked`,
+    `icon`, `caption`, `disabled`, `destructive`; emits `select`, and `update:checked` for
+    checkable items), `AmberMenuSeparator` and `AmberMenuGroup` (`label`, rendered as a
+    `role="group"` labelled by its overline label);
+  - the panel is `popover="manual"`, positioned with `position: fixed` and kept 8px inside the
+    viewport. The menu closes itself on outside clicks (seen through open shadow roots with
+    `composedPath()`), Escape and Tab, and repositions on scroll and resize;
+  - highlight is real focus: arrow keys and the pointer both focus the item, so one rule styles
+    both. Keyboard focus (`:focus-visible`) adds a 1px accent-500 outline inside the item, per
+    2.8. A pointer click on the trigger opens the menu with nothing highlighted; Enter and
+    Space (a click with `detail` 0) highlight the first item;
+  - activating an item closes the menu and returns focus to the trigger before `select` is
+    emitted, so a dialog opened from it returns focus to the trigger too; Escape is stopped at
+    the menu so a surrounding dialog stays open;
+  - the separator uses `--amber-border`, not `--amber-raised`: on the raised panel, a raised
+    hairline would not be visible;
+  - the panel fades in over `--amber-duration-fast`; under reduced motion it doesn't animate.
+
 ### 4.14 Segmented control
 
 A segmented control switches between two to five views or filters of the same content,

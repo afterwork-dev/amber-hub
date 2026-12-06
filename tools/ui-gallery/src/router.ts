@@ -15,6 +15,7 @@ const components: Record<string, () => Promise<RouteComponent>> = {
   '/components/selection': () => import('./pages/SelectionControlsPage.vue'),
   '/components/card-feedback': () => import('./pages/CardFeedbackPage.vue'),
   '/components/dialog': () => import('./pages/DialogPage.vue'),
+  '/components/menu': () => import('./pages/MenuPage.vue'),
 }
 
 const router = createRouter({
