@@ -25,4 +25,16 @@ describe('styles.css', () => {
     expect(css).toContain('.amber-button__spinner')
     expect(css).toContain('@media (prefers-reduced-motion: reduce)')
   })
+
+  it('shrinks an icon-only-on-phone button to its icon only inside a phone-size shell', () => {
+    const scope = '.amber-app-shell--phone .amber-button--icon-only-on-phone'
+    expect(css).toContain(`${scope} {\n  width: var(--amber-space-12);\n  padding: 0;\n}`)
+    expect(css).toContain(`${scope}.amber-button--sm {\n  width: 36px;\n}`)
+    expect(css).toContain(`${scope} .amber-button__label {\n  position: absolute;`)
+    expect(css).toContain(`${scope} .amber-button__icon--trailing {\n  display: none;\n}`)
+    expect(withoutComments).not.toMatch(/@media[^{]*\(max-width[^{]*\{[^}]*icon-only-on-phone/)
+    expect(css.indexOf(scope)).toBeLessThan(
+      css.lastIndexOf('@media (prefers-reduced-motion: reduce)'),
+    )
+  })
 })

@@ -14,6 +14,7 @@ export interface AmberButtonProps {
   leadingIcon?: Component
   trailingIcon?: Component
   surface?: 'canvas' | 'base' | 'card' | 'raised'
+  iconOnlyOnPhone?: boolean
 }
 
 const props = withDefaults(defineProps<AmberButtonProps>(), {
@@ -28,6 +29,7 @@ const props = withDefaults(defineProps<AmberButtonProps>(), {
   leadingIcon: undefined,
   trailingIcon: undefined,
   surface: 'card',
+  iconOnlyOnPhone: false,
 })
 
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
@@ -85,6 +87,7 @@ function onClick(event: MouseEvent) {
         'amber-button--loading': loading,
         'amber-button--disabled': disabled,
         'amber-button--on-raised': surface === 'raised',
+        'amber-button--icon-only-on-phone': iconOnlyOnPhone && leadingIcon,
       },
     ]"
     @click="onClick"
@@ -100,7 +103,7 @@ function onClick(event: MouseEvent) {
     <component
       :is="trailingIcon"
       v-if="trailingIcon"
-      class="amber-button__icon"
+      class="amber-button__icon amber-button__icon--trailing"
       aria-hidden="true"
       :size="iconSize"
     />
