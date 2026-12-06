@@ -1447,7 +1447,138 @@
   transition: transform var(--amber-duration-normal) var(--amber-easing);
 }
 
+.amber-menu {
+  display: contents;
+}
+
+.amber-menu__panel {
+  box-sizing: border-box;
+  inset: auto;
+  min-width: 200px;
+  max-width: 320px;
+  max-height: 50vh;
+  margin: 0;
+  padding: var(--amber-space-2);
+  border: none;
+  border-radius: var(--amber-radius-md);
+  background: var(--amber-raised);
+  box-shadow: var(--amber-elevation-2);
+  color: var(--amber-text-secondary);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.amber-menu__panel:popover-open {
+  animation: amber-menu-in var(--amber-duration-fast) var(--amber-easing);
+}
+
+/* Focus on the panel itself means nothing is highlighted; the items carry the focus styles. */
+.amber-menu__panel:focus {
+  outline: none;
+}
+
+.amber-menu__item {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--amber-space-2);
+  min-height: 44px;
+  padding: 0 var(--amber-space-4);
+  border-radius: var(--amber-radius-sm);
+  color: var(--amber-text-secondary);
+  font-size: var(--amber-type-body-size);
+  font-weight: var(--amber-type-body-weight);
+  line-height: var(--amber-type-body-line-height);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  transition:
+    background-color var(--amber-duration-fast) var(--amber-easing),
+    color var(--amber-duration-fast) var(--amber-easing);
+}
+
+.amber-menu__item-icon {
+  flex: none;
+  color: var(--amber-text-muted);
+}
+
+.amber-menu__item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.amber-menu__item-caption {
+  flex: none;
+  color: var(--amber-text-muted);
+  font-size: var(--amber-type-caption-size);
+  font-weight: var(--amber-type-caption-weight);
+  line-height: var(--amber-type-caption-line-height);
+}
+
+.amber-menu__item-check {
+  flex: none;
+  color: var(--amber-accent-500);
+}
+
+/* highlight: pointer and keyboard both move focus, so one rule covers both */
+.amber-menu__item:is(:focus, .amber-is-hover):not(.amber-menu__item--disabled) {
+  background: var(--amber-card);
+  color: var(--amber-text-primary);
+}
+
+.amber-menu__item:is(:focus-visible, .amber-is-focus):not(.amber-menu__item--disabled) {
+  outline: 1px solid var(--amber-accent-500);
+  outline-offset: -1px;
+}
+
+.amber-menu__item--destructive,
+.amber-menu__item--destructive:is(:focus, .amber-is-hover),
+.amber-menu__item--destructive .amber-menu__item-icon {
+  color: var(--amber-error);
+}
+
+/* disabled: wins over destructive */
+.amber-menu__item.amber-menu__item--disabled,
+.amber-menu__item--disabled .amber-menu__item-icon {
+  color: var(--amber-text-muted);
+  cursor: not-allowed;
+}
+
+/* The panel is raised, so a raised hairline would vanish: the separator uses the border step. */
+.amber-menu__separator {
+  height: 1px;
+  margin: var(--amber-space-2) 0;
+  background: var(--amber-border);
+}
+
+.amber-menu__label {
+  padding: var(--amber-space-2) var(--amber-space-4) var(--amber-space-1);
+  color: var(--amber-text-muted);
+  font-size: var(--amber-type-overline-size);
+  font-weight: var(--amber-type-overline-weight);
+  line-height: var(--amber-type-overline-line-height);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+@keyframes amber-menu-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .amber-menu__panel:popover-open {
+    animation: none;
+  }
+
   .amber-dialog {
     animation: none;
   }

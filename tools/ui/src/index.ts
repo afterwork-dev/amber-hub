@@ -63,3 +63,10 @@ export type {
   AmberToastVariant,
   AmberToaster,
 } from './components/useToast'
+export { default as AmberMenu } from './components/AmberMenu.vue'
+export type { AmberMenuTriggerProps } from './components/AmberMenu.vue'
+export { default as AmberMenuItem } from './components/AmberMenuItem.vue'
+export type { AmberMenuItemProps } from './components/AmberMenuItem.vue'
+export { default as AmberMenuGroup } from './components/AmberMenuGroup.vue'
+export type { AmberMenuGroupProps } from './components/AmberMenuGroup.vue'
+export { default as AmberMenuSeparator } from './components/AmberMenuSeparator.vue'
