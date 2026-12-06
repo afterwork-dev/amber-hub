@@ -33,3 +33,10 @@ export type { AmberConfirmDialogProps } from './components/AmberConfirmDialog.vu
 export { default as AmberConfirmHost } from './components/AmberConfirmHost.vue'
 export { useConfirm } from './components/useConfirm'
 export type { AmberConfirmOptions } from './components/useConfirm'
+export { default as AmberTable } from './components/AmberTable.vue'
+export type {
+  AmberTableColumn,
+  AmberTableKey,
+  AmberTableProps,
+  AmberTableSort,
+} from './components/tableTypes'
