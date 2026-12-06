@@ -1,19 +1,17 @@
 <template>
   <div>
-    <div v-if="loading" role="status" aria-live="polite" class="d-flex align-center ga-3">
-      <v-progress-circular indeterminate color="primary" size="24" />
-      <span>Loading…</span>
-    </div>
-    <v-alert v-else-if="error" type="error" variant="tonal">{{ error }}</v-alert>
+    <AmberLoadingState v-if="loading" :label="appName ? `Loading ${appName}…` : 'Loading…'" />
+    <AmberStatusMessage v-else-if="error" variant="error">{{ error }}</AmberStatusMessage>
     <div v-show="!loading && !error" ref="container"></div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { AmberLoadingState, AmberStatusMessage } from '@amber-hub/ui'
 import { useAppFrontendLoader } from '../../composables/useAppFrontendLoader'
 
-const props = defineProps<{ appId: string; entry: string }>()
+const props = defineProps<{ appId: string; entry: string; appName?: string }>()
 
 const container = ref<HTMLElement | null>(null)
 const { load, unload, loading, error } = useAppFrontendLoader(container)
