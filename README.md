@@ -126,7 +126,7 @@ To validate: run `npm run build`, confirm `backend/apps-data/treasury/` contains
 
 A broken manifest, a missing or escaping entry file, or a `manifest.id` that doesn't match its directory name fails the build with an error naming the app, and writes nothing to app storage.
 
-Apps are architecturally external: they may import only `@amber-hub/app-sdk`, enforced by lint. See [developer.md](developer.md) for the full guide and [apps/CLAUDE.md](apps/CLAUDE.md) for the working rules.
+Apps are architecturally external: they may import only `@amber-hub/app-sdk` and the AmberUI design system `@amber-hub/ui`, enforced by lint. See [developer.md](developer.md) for the full guide and [apps/CLAUDE.md](apps/CLAUDE.md) for the working rules.
 
 ## Connect an LLM client (MCP)
 
@@ -218,9 +218,9 @@ backend/         # Fastify + TypeScript API, served under /api/...
 frontend/        # Vue 3 + Vuetify SPA (Vite)
 shared/          # Types shared by both (ApiResponse<T>, error codes)
 apps/            # In-repo Apps, one workspace each (see developer.md)
-tools/app-sdk/   # The App-Hub contract: types + callAppApi, the only Hub package an App may import
+tools/app-sdk/   # The App-Hub contract: types + callAppApi, one of the two Hub packages an App may import, with @amber-hub/ui
 tools/app-build/ # Build tooling: validates each App's package and syncs it into app storage
-tools/ui/        # AmberUI design system (@amber-hub/ui): design tokens, Lucide icons and the first components (`AmberButton`, `AmberIconButton`, `AmberTextField`, `AmberSelect`, `AmberSwitch`, `AmberCheckbox`, `AmberRadioGroup`, `AmberRadio`, `AmberCard`, `AmberBadge`, `AmberStatusMessage`, `AmberSpinner`, `AmberEmptyState`, `AmberSkeleton`, `AmberDialog`, `AmberConfirmDialog`, `AmberConfirmHost`, `AmberNavItem`, `AmberTopBar`, `AmberNavDrawer`, `AmberNavSection`, `AmberAccountSwitcher`, `AmberAppShell`, `AmberTable`, `AmberToast`, `AmberToastHost`, `AmberMenu`, `AmberMenuItem`, `AmberMenuGroup`, `AmberMenuSeparator`, `AmberSegmentedControl`); see docs/amberui.md
+tools/ui/        # AmberUI design system (@amber-hub/ui): design tokens, Lucide icons, layout and text utilities, and the components (`AmberButton`, `AmberIconButton`, `AmberTextField`, `AmberSelect`, `AmberSwitch`, `AmberCheckbox`, `AmberRadioGroup`, `AmberRadio`, `AmberCard`, `AmberBadge`, `AmberStatusMessage`, `AmberSpinner`, `AmberEmptyState`, `AmberSkeleton`, `AmberDialog`, `AmberConfirmDialog`, `AmberConfirmHost`, `AmberNavItem`, `AmberTopBar`, `AmberNavDrawer`, `AmberNavSection`, `AmberAccountSwitcher`, `AmberAppShell`, `AmberTable`, `AmberToast`, `AmberToastHost`, `AmberMenu`, `AmberMenuItem`, `AmberMenuGroup`, `AmberMenuSeparator`, `AmberSegmentedControl`); see docs/amberui.md
 tools/ui-gallery/ # AmberUI gallery (dev only, not in the image): npm run gallery
 docker/          # nginx config template + entrypoint script for the single-container build
 Dockerfile       # multi-stage build: builds all workspaces, then assembles the runtime image

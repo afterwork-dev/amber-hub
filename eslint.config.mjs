@@ -43,7 +43,8 @@ export default tseslint.config(
   },
   {
     // App boundary: apps/* are architecturally external residents of this repo. They may
-    // import @amber-hub/app-sdk and their own dependencies — nothing else from the Hub.
+    // import @amber-hub/app-sdk, the AmberUI design system @amber-hub/ui and their own
+    // dependencies — nothing else from the Hub.
     // This is what keeps any app extractable into its own repository later.
     files: ['apps/**'],
     rules: {

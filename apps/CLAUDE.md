@@ -10,6 +10,10 @@ untangling.
 An app may import:
 
 - `@amber-hub/app-sdk`, including its `/frontend` and `/backend` subpaths
+- `@amber-hub/ui`, the AmberUI design system, including its `/tokens`, `/icons` and
+  `/styles.css` subpaths. It's a component library, not part of the Hub contract: list it in
+  the app's own `package.json` and bundle it like any other dependency. Inline `styles.css`
+  into the app's shadow root at mount ([docs/amberui.md](../docs/amberui.md) section 7).
 - its own dependencies, declared in its own `package.json`
 
 An app must **never** import:

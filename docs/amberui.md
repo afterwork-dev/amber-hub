@@ -677,6 +677,27 @@ Skeletons hold the place of content during a first load, so the layout doesn't j
   - the 300ms delay always applies, and the container keeps its space with
     `visibility: hidden` while it waits.
 
+## 5. Utilities
+
+A small set of utility classes in `styles.css` covers spacing, flex layout and text, so screens
+don't need one-off CSS for them. They use tokens only, and they come after the component rules,
+so a utility on a component overrides its default.
+
+- **Spacing:** `amber-{property}{side}-{step}`, where property is `m` (margin) or `p`
+  (padding), side is none (all), `t`, `b`, `x` or `y`, and step is `0` or a spacing token
+  (`1`, `2`, `4`, `6`, `8`, `12`). `amber-mb-4` is `margin-bottom: var(--amber-space-4)`.
+  `amber-mx-auto` centres a block. There are no in-between steps: round to the scale.
+- **Flex:** `amber-flex`, `amber-inline-flex`, `amber-flex-column`, `amber-flex-wrap`,
+  `amber-grow`; `amber-items-{start,center,end}`; `amber-justify-{start,center,end,between}`;
+  `amber-gap-{1,2,4,6,8,12}`.
+- **Text:** `amber-type-{display,heading,subheading,body,caption,overline}` apply a type style
+  (2.4); `amber-text-{primary,secondary,muted,success,warning,error}` set the text colour;
+  `amber-text-center`, `amber-text-end`.
+- **Accessibility:** `amber-sr-only` hides content visually but keeps it for screen readers.
+
+Prefer a component's own layout when it has one (a card's padding, a dialog's actions row).
+Utilities are for the space between and around components.
+
 ## 7. How AmberUI ships in code
 
 - **Package:** `@amber-hub/ui` in `tools/ui/`, built on Vue 3. It provides
@@ -688,11 +709,22 @@ Skeletons hold the place of content during a first load, so the layout doesn't j
   - `@amber-hub/ui/tokens`: the same token values as a typed object, for charts and other
     places CSS can't reach. A test fails if it drifts from `tokens.css`.
   - `@amber-hub/ui/icons`: the Lucide icons (`@lucide/vue`), re-exported
-- **The Hub** loads `tokens.css` and the Inter font at document level. Fonts must load at
+- **The Hub** loads `tokens.css`, `styles.css` and the Inter font at document level, and wraps
+  every page in `AmberToastHost` and `AmberConfirmHost` so screens can call `useToast()` and
+  `useConfirm()`. Fonts must load at
   document level because `@font-face` inside a shadow root is not applied. Custom
   properties inherit through shadow boundaries, so apps receive the tokens automatically.
-- **Apps** inline `styles.css` into their own shadow root at mount.
+- **Apps** import `@amber-hub/ui` directly, as a dependency in their own `package.json` that
+  their build bundles. It is the one Hub repo package besides `@amber-hub/app-sdk` that the app
+  boundary lint allows. Apps inline `styles.css` into their own shadow root at mount, and mount
+  their own toast and confirm hosts if they use them.
 - **The gallery** in `tools/ui-gallery/` (`npm run gallery`) shows every token, component,
   state and layout. It's the place to review AmberUI changes.
-- **Vuetify** is being replaced. New UI uses AmberUI only. Existing Vuetify screens are
-  migrated one app at a time, and Vuetify is removed once nothing uses it.
+- **Growing AmberUI:** when a screen or app needs a component, variant or style that isn't
+  here yet, it's added to AmberUI: first to this document, then to `tools/ui/` with tests, and
+  to the gallery. It isn't built as a one-off in the screen or app.
+- **Vuetify** is being replaced. New UI uses AmberUI only. Until it's gone, the Hub runs both
+  side by side: Vuetify's plugin and styles stay loaded, and AmberUI's `amber-` prefixed
+  classes don't collide with them. Existing Vuetify screens are migrated one screen or app
+  at a time, swapping Vuetify's helper classes (`d-flex`, `pa-4`, `text-h6`, …) for the
+  utilities in section 5, and Vuetify is removed once nothing uses it.

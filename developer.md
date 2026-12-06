@@ -5,7 +5,8 @@ everything you need to create one — with or without its own frontend — and s
 in the Hub.
 
 Apps are architecturally *external* residents: they may import only
-[`@amber-hub/app-sdk`](tools/app-sdk/README.md) from the Hub side, and they talk to the Hub
+[`@amber-hub/app-sdk`](tools/app-sdk/README.md) and the AmberUI design system
+`@amber-hub/ui` ([docs/amberui.md](docs/amberui.md)) from the Hub repo, and they talk to the Hub
 exclusively through the contracts documented below. That boundary is enforced by lint, and
 it is what keeps any App extractable into its own repository later.
 

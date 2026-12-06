@@ -23,5 +23,5 @@ npm test
 ## Building apps
 
 Apps under `apps/*` are architecturally external to the Hub: they may import only
-`@amber-hub/app-sdk`, and lint enforces it. Read [developer.md](developer.md) for the app
+`@amber-hub/app-sdk` and the AmberUI design system `@amber-hub/ui`, and lint enforces it. Read [developer.md](developer.md) for the app
 contracts and [apps/CLAUDE.md](apps/CLAUDE.md) for the working rules.

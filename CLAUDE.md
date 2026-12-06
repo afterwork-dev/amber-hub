@@ -4,14 +4,24 @@ Apps live under `apps/*` as workspace packages, but they are **architecturally e
 they are products the Hub serves, not part of the Hub. This keeps any app extractable into
 its own repository later.
 
-- An app may import **only** `@amber-hub/app-sdk` (plus its own dependencies) — never
-  `@amber-hub/shared`, `backend/src`, `frontend/src`, or `shared/src`. `no-restricted-imports`
+- An app may import **only** `@amber-hub/app-sdk` and the AmberUI design system
+  `@amber-hub/ui` (plus its own dependencies) — never `@amber-hub/shared`, `backend/src`,
+  `frontend/src`, or `shared/src`. `no-restricted-imports`
   scoped to `apps/**` in `eslint.config.mjs` fails the build if you try.
 - Apps reach the Hub only through the documented contracts: `mount`/`unmount`,
   `init(appManager)`/`registerRoute`, `/app-api/{appId}/*`, `/resources/{appId}/*`.
 - The Hub must never special-case in-repo apps, and must only ever load app code from app
   storage (`backend/apps-data`), which is **derived build output** — written solely by
   `tools/app-build`'s sync step, never edited by hand or committed.
+
+## UI: AmberUI grows with the product
+
+All UI, in the Hub and in apps, is built from AmberUI (`@amber-hub/ui` in `tools/ui/`, spec
+[docs/amberui.md](docs/amberui.md)). If new UI needs a component, variant or style AmberUI
+doesn't have yet, **add it to AmberUI** rather than bolting a one-off into the screen or app:
+spec it in `docs/amberui.md`, build it in `tools/ui/` with tests, and show it in the gallery
+(`tools/ui-gallery/`). Then use it. Do this in its own PR ahead of the screen that needs it,
+where practical. Never add new UI with Vuetify.
 
 When working on files under `apps/`, see [apps/CLAUDE.md](apps/CLAUDE.md). The developer-facing
 guide is [developer.md](developer.md).
