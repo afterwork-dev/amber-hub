@@ -1,11 +1,7 @@
 <template>
   <!-- No header: the top bar already names the Hub. -->
   <AmberNavDrawer>
-    <AmberNavItem
-      :as="RouterLink"
-      :to="{ name: 'dashboard' }"
-      :active="route.name === 'dashboard'"
-    >
+    <AmberNavItem :as="RouterLink" :to="{ name: 'dashboard' }" :active="route.name === 'dashboard'">
       Dashboard
     </AmberNavItem>
     <AmberNavSection v-if="appsStore.apps.length > 0" label="Apps">
