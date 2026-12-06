@@ -1574,6 +1574,147 @@
   }
 }
 
+/* segmented control */
+.amber-segmented {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: var(--amber-space-12);
+  padding: var(--amber-space-1);
+  border-radius: var(--amber-radius-full);
+  background: var(--amber-card);
+  vertical-align: middle;
+}
+
+.amber-segmented--block {
+  display: flex;
+  width: 100%;
+}
+
+.amber-segmented--sm {
+  height: 36px;
+}
+
+/* the selected fill: one element that slides under the selected segment */
+.amber-segmented__indicator {
+  position: absolute;
+  top: var(--amber-space-1);
+  bottom: var(--amber-space-1);
+  left: 0;
+  border-radius: var(--amber-radius-full);
+  background: var(--amber-accent-tint);
+  pointer-events: none;
+}
+
+.amber-segmented--animated .amber-segmented__indicator {
+  transition:
+    transform var(--amber-duration-fast) var(--amber-easing),
+    width var(--amber-duration-fast) var(--amber-easing);
+}
+
+.amber-segmented__segment {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--amber-space-2);
+  height: 40px;
+  padding: 0 var(--amber-space-4);
+  border: 0;
+  border-radius: var(--amber-radius-full);
+  background: none;
+  color: var(--amber-text-secondary);
+  font-family: inherit;
+  font-size: var(--amber-type-body-size);
+  font-weight: 500;
+  line-height: var(--amber-type-body-line-height);
+  min-width: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--amber-duration-fast) var(--amber-easing),
+    color var(--amber-duration-fast) var(--amber-easing),
+    box-shadow var(--amber-duration-fast) var(--amber-easing);
+}
+
+.amber-segmented--block .amber-segmented__segment {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.amber-segmented__segment--icon-only {
+  padding: 0 var(--amber-space-2);
+}
+
+.amber-segmented--sm .amber-segmented__segment {
+  height: 28px;
+  padding: 0 var(--amber-space-4);
+  font-size: var(--amber-type-caption-size);
+  line-height: var(--amber-type-caption-line-height);
+}
+
+.amber-segmented--sm .amber-segmented__segment--icon-only {
+  padding: 0 var(--amber-space-2);
+}
+
+/* a 44px hit area around the 28px sm segment */
+.amber-segmented--sm .amber-segmented__segment::before {
+  position: absolute;
+  inset: -8px 0;
+  content: '';
+}
+
+.amber-segmented__icon {
+  flex: none;
+}
+
+/* The label reserves the width of its weight-600 version, so selecting doesn't resize it. */
+.amber-segmented__label {
+  display: inline-grid;
+  grid-template-columns: minmax(0, auto);
+  min-width: 0;
+}
+
+/* In a container too narrow for its segments, labels end in an ellipsis instead of overlapping. */
+.amber-segmented__label-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.amber-segmented__label::after {
+  height: 0;
+  overflow: hidden;
+  font-weight: 600;
+  visibility: hidden;
+  content: attr(data-label);
+}
+
+.amber-segmented__segment:is(:hover, .amber-is-hover):not(
+    .amber-segmented__segment--selected,
+    :disabled
+  ) {
+  background: var(--amber-raised);
+}
+
+.amber-segmented__segment--selected {
+  color: var(--amber-accent-400);
+  font-weight: 600;
+}
+
+.amber-segmented__segment:is(:focus-visible, .amber-is-focus) {
+  outline: 1px solid var(--amber-accent-500);
+  box-shadow: var(--amber-focus-ring);
+}
+
+.amber-segmented__segment:disabled {
+  color: var(--amber-text-muted);
+  cursor: not-allowed;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .amber-menu__panel:popover-open {
     animation: none;

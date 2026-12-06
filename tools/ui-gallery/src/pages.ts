@@ -28,6 +28,7 @@ export const pages: readonly GalleryPage[] = [
   { group: 'Components', title: 'Table', path: '/components/table' },
   { group: 'Components', title: 'Toast', path: '/components/toast' },
   { group: 'Components', title: 'Menu', path: '/components/menu' },
+  { group: 'Components', title: 'Segmented control', path: '/components/segmented-control' },
   { group: 'Layouts', title: 'App shell', path: '/layouts/app-shell' },
   { group: 'Layouts', title: 'Dashboard', path: '/layouts/dashboard' },
   { group: 'Layouts', title: 'Form', path: '/layouts/form' },
