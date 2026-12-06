@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { h } from 'vue'
+import { defineComponent, h } from 'vue'
 import { AmberIconButton } from '../index'
 import { Bell } from '../icons'
 
@@ -83,5 +83,45 @@ describe('AmberIconButton', () => {
     expect(warned(spy)).toBe(false)
     await wrapper.setProps({ ariaLabel: ' ' })
     expect(warned(spy)).toBe(true)
+  })
+})
+
+describe('AmberIconButton as link', () => {
+  it('renders an anchor with href, still labelled', () => {
+    const wrapper = mount(AmberIconButton, {
+      props: { icon: Bell, ariaLabel: 'Back', href: '/home' },
+    })
+    expect(wrapper.element.tagName).toBe('A')
+    expect(wrapper.attributes('href')).toBe('/home')
+    expect(wrapper.attributes('type')).toBeUndefined()
+    expect(wrapper.attributes('aria-label')).toBe('Back')
+    expect(wrapper.classes()).toContain('amber-icon-button')
+  })
+
+  it('renders the as component with to', () => {
+    const Link = defineComponent({
+      props: { to: { type: [String, Object], default: undefined } },
+      setup:
+        (props, { slots }) =>
+        () =>
+          h('a', { 'data-to': JSON.stringify(props.to) }, slots),
+    })
+    const wrapper = mount(AmberIconButton, {
+      props: { icon: Bell, ariaLabel: 'Back', as: Link, to: { name: 'home' } },
+    })
+    expect(wrapper.get('a').attributes('data-to')).toBe('{"name":"home"}')
+    expect(wrapper.classes()).toContain('amber-icon-button')
+  })
+
+  it('drops href and blocks the click when disabled', async () => {
+    const wrapper = mount(AmberIconButton, {
+      props: { icon: Bell, ariaLabel: 'Back', href: '/home', disabled: true },
+    })
+    expect(wrapper.attributes('href')).toBeUndefined()
+    expect(wrapper.attributes('aria-disabled')).toBe('true')
+    expect(wrapper.attributes('tabindex')).toBe('-1')
+    expect(wrapper.classes()).toContain('amber-icon-button--disabled')
+    await wrapper.trigger('click')
+    expect(wrapper.emitted('click')).toBeUndefined()
   })
 })

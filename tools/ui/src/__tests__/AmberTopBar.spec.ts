@@ -17,6 +17,19 @@ describe('AmberTopBar', () => {
     expect(wrapper.get('.amber-top-bar__end').text()).toBe('Bell')
   })
 
+  it('renders the start slot before the app mark, and no wrapper without it', () => {
+    const withStart = mount(AmberTopBar, {
+      props: { appName: 'Settings' },
+      slots: { start: '<button>Back</button>' },
+    })
+    const start = withStart.get('.amber-top-bar__start')
+    expect(start.text()).toBe('Back')
+    expect(start.element.nextElementSibling?.classList.contains('amber-app-mark')).toBe(true)
+
+    const without = mount(AmberTopBar, { props: { appName: 'Settings' } })
+    expect(without.find('.amber-top-bar__start').exists()).toBe(false)
+  })
+
   it('labels the nav "Sections" by default', () => {
     const wrapper = mount(AmberTopBar, {
       props: { appName: 'Treasury' },

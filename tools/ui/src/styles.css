@@ -162,7 +162,7 @@
   background: var(--amber-card);
 }
 
-.amber-icon-button.amber-icon-button:disabled {
+.amber-icon-button.amber-icon-button:is(:disabled, .amber-icon-button--disabled) {
   background: var(--amber-card);
   color: var(--amber-text-muted);
   cursor: not-allowed;
@@ -866,6 +866,13 @@
   line-height: var(--amber-type-subheading-line-height);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.amber-top-bar__start {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--amber-space-2);
 }
 
 .amber-top-bar__nav {
@@ -1735,6 +1742,55 @@
  * Spacing utilities use the 4px scale: the number is the --amber-space-N token, so amber-mb-4 is
  * 16px, the same as Vuetify's mb-4. There are no steps 3, 5, 7 and so on: round to the scale.
  */
+
+/* grid: place a child of the app shell's 12-column content area */
+.amber-col-span-1 {
+  grid-column: span 1 / span 1;
+}
+
+.amber-col-span-2 {
+  grid-column: span 2 / span 2;
+}
+
+.amber-col-span-3 {
+  grid-column: span 3 / span 3;
+}
+
+.amber-col-span-4 {
+  grid-column: span 4 / span 4;
+}
+
+.amber-col-span-5 {
+  grid-column: span 5 / span 5;
+}
+
+.amber-col-span-6 {
+  grid-column: span 6 / span 6;
+}
+
+.amber-col-span-7 {
+  grid-column: span 7 / span 7;
+}
+
+.amber-col-span-8 {
+  grid-column: span 8 / span 8;
+}
+
+.amber-col-span-9 {
+  grid-column: span 9 / span 9;
+}
+
+.amber-col-span-10 {
+  grid-column: span 10 / span 10;
+}
+
+.amber-col-span-11 {
+  grid-column: span 11 / span 11;
+}
+
+.amber-col-span-12 {
+  grid-column: span 12 / span 12;
+}
 
 .amber-sr-only {
   position: absolute;
