@@ -7,7 +7,10 @@ export interface AmberButtonProps {
   size?: 'md' | 'sm'
   disabled?: boolean
   loading?: boolean
+  type?: 'button' | 'submit' | 'reset'
   href?: string
+  to?: string | Record<string, unknown>
+  as?: string | Component
   leadingIcon?: Component
   trailingIcon?: Component
   surface?: 'canvas' | 'base' | 'card' | 'raised'
@@ -18,7 +21,10 @@ const props = withDefaults(defineProps<AmberButtonProps>(), {
   size: 'md',
   disabled: false,
   loading: false,
+  type: 'button',
   href: undefined,
+  to: undefined,
+  as: undefined,
   leadingIcon: undefined,
   trailingIcon: undefined,
   surface: 'card',
@@ -26,12 +32,36 @@ const props = withDefaults(defineProps<AmberButtonProps>(), {
 
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
 
-const isLink = computed(() => props.href !== undefined)
+const isLink = computed(
+  () => props.href !== undefined || props.to !== undefined || props.as !== undefined,
+)
+const inactive = computed(() => props.disabled || props.loading)
+
+// What the root renders: a button, an anchor, or the `as` component (such as a router link),
+// which only receives the given `to` and `href`. A disabled or loading `as` link is a bare
+// anchor, because the component may navigate before this button's click handler runs.
+const tag = computed(() => {
+  if (!isLink.value) return 'button'
+  return props.as && !inactive.value ? props.as : 'a'
+})
+const linkProps = computed(() => {
+  if (!isLink.value || props.disabled) return {}
+  if (props.as) {
+    if (inactive.value) return {}
+    return {
+      ...(props.to !== undefined && { to: props.to }),
+      ...(props.href !== undefined && { href: props.href }),
+    }
+  }
+  const href = props.href ?? (typeof props.to === 'string' ? props.to : undefined)
+  return href === undefined ? {} : { href }
+})
 const iconSize = computed(() => (props.size === 'sm' ? 16 : 20))
 
 function onClick(event: MouseEvent) {
-  if (props.disabled || props.loading) {
-    if (isLink.value) event.preventDefault()
+  if (inactive.value) {
+    // Stops a link from navigating and a submit or reset button from acting while loading.
+    if (isLink.value || props.type !== 'button') event.preventDefault()
     return
   }
   emit('click', event)
@@ -40,9 +70,9 @@ function onClick(event: MouseEvent) {
 
 <template>
   <component
-    :is="isLink ? 'a' : 'button'"
-    :type="isLink ? undefined : 'button'"
-    :href="isLink && !disabled ? href : undefined"
+    :is="tag"
+    v-bind="linkProps"
+    :type="isLink ? undefined : type"
     :disabled="!isLink && disabled ? true : undefined"
     :aria-disabled="isLink && disabled ? 'true' : undefined"
     :tabindex="isLink && disabled ? -1 : undefined"

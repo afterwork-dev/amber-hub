@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { defineComponent, h, markRaw } from 'vue'
+import { describe, expect, it, vi } from 'vitest'
 import { AmberButton } from '../index'
 import { ArrowRight, Plus } from '../icons'
 
@@ -130,4 +131,90 @@ describe('AmberButton loading and icons', () => {
     const wrapper = mount(AmberButton, { props: { size: 'sm', leadingIcon: Plus } })
     expect(wrapper.find('.amber-button__icon').attributes('width')).toBe('16')
   })
+})
+
+// Stands in for a router link.
+const LinkStub = markRaw(
+  defineComponent({
+    name: 'LinkStub',
+    props: { to: { type: [String, Object], default: undefined } },
+    setup(props, { slots }) {
+      return () => h('a', { 'data-to': JSON.stringify(props.to) }, slots.default?.())
+    },
+  }),
+)
+
+describe('AmberButton type', () => {
+  it.each(['submit', 'reset'] as const)('renders a %s button', (type) => {
+    const wrapper = mount(AmberButton, { props: { type } })
+    expect(wrapper.attributes('type')).toBe(type)
+  })
+
+  it('does not submit its form while loading', async () => {
+    const onSubmit = vi.fn((event: Event) => event.preventDefault())
+    const wrapper = mount(
+      defineComponent({
+        components: { AmberButton },
+        setup: () => ({ onSubmit }),
+        template:
+          '<form @submit="onSubmit"><AmberButton type="submit" loading>Save</AmberButton></form>',
+      }),
+      { attachTo: document.body },
+    )
+    ;(wrapper.find('button').element as HTMLButtonElement).click()
+    expect(onSubmit).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('submits its form when enabled', async () => {
+    const onSubmit = vi.fn((event: Event) => event.preventDefault())
+    const wrapper = mount(
+      defineComponent({
+        components: { AmberButton },
+        setup: () => ({ onSubmit }),
+        template: '<form @submit="onSubmit"><AmberButton type="submit">Save</AmberButton></form>',
+      }),
+      { attachTo: document.body },
+    )
+    ;(wrapper.find('button').element as HTMLButtonElement).click()
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+})
+
+describe('AmberButton with to and as', () => {
+  it('renders a string to as an anchor href without as', () => {
+    const wrapper = mount(AmberButton, { props: { to: '/x' } })
+    expect(wrapper.element.tagName).toBe('A')
+    expect(wrapper.attributes('href')).toBe('/x')
+  })
+
+  it('renders the as component with to, keeping the button classes', () => {
+    const to = { name: 'register' }
+    const wrapper = mount(AmberButton, {
+      props: { as: LinkStub, to },
+      slots: { default: 'Create' },
+    })
+    const link = wrapper.findComponent(LinkStub)
+    expect(link.props('to')).toEqual(to)
+    expect(wrapper.element.tagName).toBe('A')
+    expect(wrapper.classes()).toContain('amber-button')
+    expect(wrapper.text()).toBe('Create')
+  })
+
+  it('emits click through the as component', async () => {
+    const wrapper = mount(AmberButton, { props: { as: LinkStub, to: '/x' } })
+    await wrapper.trigger('click')
+    expect(wrapper.emitted('click')).toHaveLength(1)
+  })
+
+  it.each(['disabled', 'loading'] as const)(
+    'renders a bare anchor instead of the as component while %s',
+    (state) => {
+      const wrapper = mount(AmberButton, { props: { as: LinkStub, to: '/x', [state]: true } })
+      expect(wrapper.findComponent(LinkStub).exists()).toBe(false)
+      expect(wrapper.element.tagName).toBe('A')
+      expect(wrapper.attributes('href')).toBeUndefined()
+    },
+  )
 })
