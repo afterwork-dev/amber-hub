@@ -37,9 +37,7 @@
 
       <div class="amber-flex amber-justify-end amber-gap-2">
         <AmberButton :as="RouterLink" :to="{ name: 'login' }">Log in instead</AmberButton>
-        <AmberButton type="submit" variant="primary" :loading="loading" :disabled="loading">
-          Register
-        </AmberButton>
+        <AmberButton type="submit" variant="primary" :loading="loading"> Register </AmberButton>
       </div>
     </form>
   </AmberCard>

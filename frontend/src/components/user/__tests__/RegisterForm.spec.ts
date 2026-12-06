@@ -54,17 +54,25 @@ describe('RegisterForm', () => {
     expect(push).toHaveBeenCalledWith({ name: 'dashboard' })
   })
 
-  it('disables the Register button while the submission is in flight', async () => {
+  it('shows the Register button as busy and blocks a second submit while in flight', async () => {
     vi.mocked(register).mockReturnValue(new Promise(() => {}))
 
-    const wrapper = mountRegisterForm()
+    const wrapper = mount(RegisterForm, {
+      attachTo: document.body,
+      global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
+    })
     await fillValidForm(wrapper)
-    await wrapper.find('form').trigger('submit.prevent')
+    const button = wrapper.find<HTMLButtonElement>('button[type="submit"]')
+    button.element.click()
     await wrapper.vm.$nextTick()
 
-    const button = wrapper.find('button[type="submit"]')
-    expect(button.attributes('disabled')).toBeDefined()
     expect(button.attributes('aria-busy')).toBe('true')
+    expect(register).toHaveBeenCalledTimes(1)
+
+    button.element.click()
+    await wrapper.vm.$nextTick()
+    expect(register).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
   })
 
   it('shows a friendly error message when registration fails for a non-conflict reason', async () => {
