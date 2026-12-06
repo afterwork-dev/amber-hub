@@ -1,58 +1,54 @@
 <template>
-  <v-card max-width="480" width="100%">
-    <v-card-item>
-      <v-card-title>Register</v-card-title>
-    </v-card-item>
-    <v-card-text>
-      <form @submit.prevent="handleSubmit">
-        <div class="mb-4">
-          <v-text-field
-            v-model="username"
-            label="Username"
-            variant="outlined"
-            autocomplete="username"
-            :error-messages="usernameError ? [usernameError] : []"
-          />
-        </div>
-        <div class="mb-4">
-          <v-text-field
-            v-model="password"
-            label="Password"
-            variant="outlined"
-            type="password"
-            autocomplete="new-password"
-            :error-messages="passwordError ? [passwordError] : []"
-          />
-        </div>
-        <div class="mb-4">
-          <v-text-field
-            v-model="passwordConfirmation"
-            label="Confirm Password"
-            variant="outlined"
-            type="password"
-            autocomplete="new-password"
-            :error-messages="passwordConfirmationError ? [passwordConfirmationError] : []"
-          />
-        </div>
+  <AmberCard style="max-width: 480px; width: 100%">
+    <template #title>Register</template>
+    <form @submit.prevent="handleSubmit">
+      <AmberTextField
+        v-model="username"
+        class="amber-mb-4"
+        label="Username"
+        autocomplete="username"
+        :error="usernameError ?? undefined"
+      />
+      <AmberTextField
+        v-model="password"
+        class="amber-mb-4"
+        label="Password"
+        type="password"
+        autocomplete="new-password"
+        :error="passwordError ?? undefined"
+      />
+      <AmberTextField
+        v-model="passwordConfirmation"
+        class="amber-mb-4"
+        label="Confirm Password"
+        type="password"
+        autocomplete="new-password"
+        :error="passwordConfirmationError ?? undefined"
+      />
 
-        <p v-if="error && !usernameError" role="alert" class="text-error" data-testid="form-error">
-          {{ error }}
-        </p>
+      <AmberStatusMessage
+        v-if="error && !usernameError"
+        variant="error"
+        class="amber-mb-4"
+        data-testid="form-error"
+      >
+        {{ error }}
+      </AmberStatusMessage>
 
-        <div class="d-flex justify-end ga-2">
-          <v-btn variant="tonal" :to="{ name: 'login' }">Log in instead</v-btn>
-          <v-btn type="submit" color="primary" :loading="loading" :disabled="loading">
-            Register
-          </v-btn>
-        </div>
-      </form>
-    </v-card-text>
-  </v-card>
+      <div class="amber-flex amber-justify-end amber-gap-2">
+        <AmberButton :as="RouterLink" :to="{ name: 'login' }">Log in instead</AmberButton>
+        <AmberButton type="submit" variant="primary" :loading="loading" :disabled="loading">
+          Register
+        </AmberButton>
+      </div>
+    </form>
+  </AmberCard>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
+import { AmberButton, AmberCard, AmberStatusMessage, AmberTextField } from '@amber-hub/ui'
 import { useRegister } from '../../composables/useRegister'
 
 const router = useRouter()

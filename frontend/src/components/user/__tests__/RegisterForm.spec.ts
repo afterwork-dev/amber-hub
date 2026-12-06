@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import RegisterForm from '../RegisterForm.vue'
-import { vuetify } from '../../../plugins/vuetify'
 import { HttpClientError } from '../../../services/httpClient'
 
 vi.mock('../../../services/userService', () => ({
@@ -10,7 +9,8 @@ vi.mock('../../../services/userService', () => ({
 }))
 
 const push = vi.fn()
-vi.mock('vue-router', () => ({
+vi.mock('vue-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vue-router')>()),
   useRouter: () => ({ push }),
 }))
 
@@ -19,7 +19,7 @@ import { register } from '../../../services/userService'
 const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 function mountRegisterForm() {
-  return mount(RegisterForm, { global: { plugins: [vuetify] } })
+  return mount(RegisterForm, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } } })
 }
 
 async function fillValidForm(wrapper: ReturnType<typeof mountRegisterForm>) {
@@ -62,10 +62,9 @@ describe('RegisterForm', () => {
     await wrapper.find('form').trigger('submit.prevent')
     await wrapper.vm.$nextTick()
 
-    const button = wrapper
-      .findAllComponents({ name: 'VBtn' })
-      .find((b) => b.attributes('type') === 'submit')!
-    expect(button.props('disabled')).toBe(true)
+    const button = wrapper.find('button[type="submit"]')
+    expect(button.attributes('disabled')).toBeDefined()
+    expect(button.attributes('aria-busy')).toBe('true')
   })
 
   it('shows a friendly error message when registration fails for a non-conflict reason', async () => {
@@ -77,8 +76,9 @@ describe('RegisterForm', () => {
     await flushPromises()
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('An unexpected error occurred')
+    const alert = wrapper.find('[data-testid="form-error"]')
+    expect(alert.attributes('role')).toBe('alert')
+    expect(alert.text()).toBe('An unexpected error occurred')
     expect(push).not.toHaveBeenCalled()
   })
 
@@ -117,7 +117,8 @@ describe('RegisterForm', () => {
     await flushPromises()
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.text()).toContain('This username is already taken')
+    const usernameField = wrapper.findAllComponents({ name: 'AmberTextField' })[0]!
+    expect(usernameField.props('error')).toBe('This username is already taken')
     expect(wrapper.find('[data-testid="form-error"]').exists()).toBe(false)
 
     const [usernameInput, passwordInput, confirmInput] = wrapper.findAll('input')
