@@ -52,3 +52,14 @@ export type {
   AmberTableProps,
   AmberTableSort,
 } from './components/tableTypes'
+export { default as AmberToast } from './components/AmberToast.vue'
+export type { AmberToastProps } from './components/AmberToast.vue'
+export { default as AmberToastHost } from './components/AmberToastHost.vue'
+export type { AmberToastHostProps } from './components/AmberToastHost.vue'
+export { useToast } from './components/useToast'
+export type {
+  AmberToastAction,
+  AmberToastOptions,
+  AmberToastVariant,
+  AmberToaster,
+} from './components/useToast'
