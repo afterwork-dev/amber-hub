@@ -218,3 +218,33 @@ describe('AmberButton with to and as', () => {
     },
   )
 })
+
+describe('AmberButton icon-only on phones', () => {
+  it('marks a button with a leading icon, and keeps the label in the markup', () => {
+    const wrapper = mount(AmberButton, {
+      props: {
+        iconOnlyOnPhone: true,
+        leadingIcon: markRaw(Plus),
+        trailingIcon: markRaw(ArrowRight),
+      },
+      slots: { default: 'Hello, Ada' },
+    })
+    expect(wrapper.classes()).toContain('amber-button--icon-only-on-phone')
+    expect(wrapper.get('.amber-button__label').text()).toBe('Hello, Ada')
+    expect(wrapper.text()).toBe('Hello, Ada')
+    expect(wrapper.findAll('.amber-button__icon--trailing')).toHaveLength(1)
+  })
+
+  it('is an ordinary button without a leading icon', () => {
+    const wrapper = mount(AmberButton, {
+      props: { iconOnlyOnPhone: true },
+      slots: { default: 'Save' },
+    })
+    expect(wrapper.classes()).not.toContain('amber-button--icon-only-on-phone')
+  })
+
+  it('is off by default', () => {
+    const wrapper = mount(AmberButton, { props: { leadingIcon: markRaw(Plus) } })
+    expect(wrapper.classes()).not.toContain('amber-button--icon-only-on-phone')
+  })
+})
