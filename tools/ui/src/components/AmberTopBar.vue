@@ -36,7 +36,6 @@ function registerMenuButton(target: Element | ComponentPublicInstance | null) {
       @click="shell.openDrawer()"
     />
     <div v-if="$slots.start" class="amber-top-bar__start"><slot name="start" /></div>
-    <span class="amber-app-mark" aria-hidden="true" />
     <span class="amber-top-bar__name">{{ appName }}</span>
     <nav v-if="$slots.default" class="amber-top-bar__nav" :aria-label="navLabel">
       <slot />

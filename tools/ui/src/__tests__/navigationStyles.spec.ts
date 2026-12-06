@@ -34,6 +34,13 @@ describe('styles.css navigation', () => {
     expect(css.match(/rgba?\(/g)).toHaveLength(1)
   })
 
+  it('has no app mark, and stretches the drawer down a growing body', () => {
+    expect(css).not.toContain('.amber-app-mark')
+    expect(css).toContain('  height: calc(100dvh - 2 * var(--amber-space-4));')
+    expect(css).toContain('.amber-app-shell__body > .amber-nav-drawer {\n  align-self: stretch;\n}')
+    expect(css).toContain('.amber-app-shell__body {\n  flex: 1 1 auto;')
+  })
+
   it('keeps one reduced-motion block', () => {
     expect(css.split(marker)).toHaveLength(2)
   })

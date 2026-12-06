@@ -328,8 +328,7 @@ text-secondary. Actions are aligned to the end, 8px apart, with the primary acti
 ### 4.9 Top navigation bar
 
 The top bar is 72px tall, with a card fill, `radius-xl` and elevation 1, and sits within
-the page margins. From the start: the app mark (24px accent tile, radius-sm) and name
-(subheading 600 text-primary), then section links (body, weight 500, text-secondary). The
+the page margins. From the start: the name (subheading 600 text-primary), then section links (body, weight 500, text-secondary). The
 active section is accent-500 text at weight 600, with `aria-current="page"`. At the end:
 icon buttons and the avatar, all with 48px targets.
 
@@ -337,7 +336,7 @@ icon buttons and the avatar, all with 48px targets.
   - `AmberTopBar` takes `appName`, `navLabel` (default "Sections") and `menuLabel` (default
     "Open navigation"); the default slot holds the section links inside a `<nav>` labelled by
     `navLabel`, and the `end` slot sits at the end edge;
-  - a `start` slot sits after the menu button and before the app mark, for a leading action
+  - a `start` slot sits after the menu button and before the name, for a leading action
     such as a Back icon button; its wrapper is rendered only when the slot has content;
   - links are `AmberNavItem`s: an `<a>` with `href` (or a string `to`), or, with `as`, any
     component such as a router link, which receives whichever of `to` and `href` were given;
@@ -359,7 +358,8 @@ The drawer has a card fill and `radius-xl`, and is 280–320px wide on desktop (
 288px). Below 1024px it hides behind a menu icon button in the top bar and opens as an
 overlay with a scrim.
 
-- **Header:** app mark and name.
+- **Header:** the name, optional. Leave it out where the top bar already names the area,
+  such as a settings page.
 - **Sections:** an overline label (text-muted), followed by nav items.
 - **Nav item:** 44px tall, `radius-sm`, 20px inline padding, body text-secondary. Hover:
   raised fill. Active: accent-tint fill, accent-400 text at weight 600,
@@ -369,8 +369,8 @@ overlay with a scrim.
   chevron-right.
 
 - **Drawer details** [derived]:
-  - `AmberNavDrawer` takes `appName` and `label` (default "Main") and renders a `<nav>` of 288px
-    width as a flex column: the header, the default slot (the sections) in an area that scrolls
+  - `AmberNavDrawer` takes an optional `appName` and `label` (default "Main") and renders a
+    `<nav>` of 288px width as a flex column: the header (only with `appName`), the default slot (the sections) in an area that scrolls
     vertically, and an `account` slot whose pinned wrapper is rendered only when the slot has
     content;
   - `AmberNavSection` takes `label` and renders a `role="group"` labelled (`aria-labelledby`, a
@@ -395,6 +395,10 @@ overlay with a scrim.
 - The top bar sits across the full width inside the margins, 24px above the body (16px block
   padding in phone size, 24px otherwise). In wide mode the body has the 288px drawer column and
   the content area with a 24px gap; in narrow mode it has only the content area.
+- The body grows to fill the shell, and in wide mode the drawer stretches to the body's full
+  height, so a shell that fills the page (such as with `amber-grow` in a flex column) gives a
+  drawer that runs to the bottom of the screen. The overlay drawer in narrow mode is the
+  screen's height less 16px above and below.
 - The content area is a `<main>` with a 12-column grid (24px column and row gap); pages place
   their children with `grid-column: span N`.
 - In narrow mode the menu button opens the drawer as an overlay that covers the shell's own box

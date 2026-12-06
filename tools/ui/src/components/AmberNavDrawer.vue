@@ -3,11 +3,12 @@ import { inject } from 'vue'
 import { appShellKey } from './appShell'
 
 export interface AmberNavDrawerProps {
-  appName: string
+  appName?: string
   label?: string
 }
 
 withDefaults(defineProps<AmberNavDrawerProps>(), {
+  appName: undefined,
   label: 'Main',
 })
 
@@ -16,8 +17,7 @@ const shell = inject(appShellKey, undefined)
 
 <template>
   <nav :id="shell?.drawerId" class="amber-nav-drawer" :aria-label="label">
-    <div class="amber-nav-drawer__header">
-      <span class="amber-app-mark" aria-hidden="true" />
+    <div v-if="appName" class="amber-nav-drawer__header">
       <span class="amber-nav-drawer__name">{{ appName }}</span>
     </div>
     <div class="amber-nav-drawer__sections"><slot /></div>
