@@ -4,13 +4,14 @@ import { RouterLink, useRoute } from 'vue-router'
 import {
   AmberAccountSwitcher,
   AmberAppShell,
+  AmberButton,
   AmberIconButton,
   AmberNavDrawer,
   AmberNavItem,
   AmberNavSection,
   AmberTopBar,
 } from '@amber-hub/ui'
-import { Bell } from '@amber-hub/ui/icons'
+import { Bell, User } from '@amber-hub/ui/icons'
 import { pages } from '../pages'
 import { findPreset } from '../viewports'
 
@@ -30,7 +31,8 @@ const query = computed(() => {
       <AmberTopBar app-name="Amber Hub">
         <template #end>
           <AmberIconButton :icon="Bell" ariaLabel="Notifications" dot />
-          <span class="demo-avatar" aria-hidden="true">AL</span>
+          <!-- Shrinks to its icon in phone size (docs/amberui.md 4.1). -->
+          <AmberButton :leading-icon="User" icon-only-on-phone>Ada Lovelace</AmberButton>
         </template>
       </AmberTopBar>
     </template>

@@ -184,6 +184,13 @@ weight 600. An optional leading or trailing icon sits 8px from the label.
   - a disabled link has no `href` and is `aria-disabled`; a disabled or loading `as` link
     renders a bare `<a>` instead of the component, so it can't navigate.
 
+- **Icon-only on phones** [derived]: `iconOnlyOnPhone` lets a button with a leading icon,
+  such as the account button at the end of a top bar, shrink to that icon inside an
+  `AmberAppShell` in phone size (below 768px). It is then a 48px circle (36px for `sm`) with
+  the same fill and states; the label stays as its accessible name, visually hidden, and a
+  trailing icon is hidden. Outside a shell, in wider sizes, or without a leading icon it is an
+  ordinary button. It follows the shell's size class, not the window width.
+
 **Icon button:** circular, 48px, with a raised fill and a 20px icon. A notification dot
 (8px, accent-500) sits at the top right when flagged. It requires `aria-label`. Its hover
 (border fill) and pressed (card fill) follow the secondary button [derived].
