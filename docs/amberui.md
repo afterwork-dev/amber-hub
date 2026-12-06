@@ -720,6 +720,9 @@ Utilities are for the space between and around components.
   their own toast and confirm hosts if they use them.
 - **The gallery** in `tools/ui-gallery/` (`npm run gallery`) shows every token, component,
   state and layout. It's the place to review AmberUI changes.
+- **Growing AmberUI:** when a screen or app needs a component, variant or style that isn't
+  here yet, it's added to AmberUI: first to this document, then to `tools/ui/` with tests, and
+  to the gallery. It isn't built as a one-off in the screen or app.
 - **Vuetify** is being replaced. New UI uses AmberUI only. Until it's gone, the Hub runs both
   side by side: Vuetify's plugin and styles stay loaded, and AmberUI's `amber-` prefixed
   classes don't collide with them. Existing Vuetify screens are migrated one screen or app

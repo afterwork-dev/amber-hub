@@ -14,6 +14,15 @@ its own repository later.
   storage (`backend/apps-data`), which is **derived build output** — written solely by
   `tools/app-build`'s sync step, never edited by hand or committed.
 
+## UI: AmberUI grows with the product
+
+All UI, in the Hub and in apps, is built from AmberUI (`@amber-hub/ui` in `tools/ui/`, spec
+[docs/amberui.md](docs/amberui.md)). If new UI needs a component, variant or style AmberUI
+doesn't have yet, **add it to AmberUI** rather than bolting a one-off into the screen or app:
+spec it in `docs/amberui.md`, build it in `tools/ui/` with tests, and show it in the gallery
+(`tools/ui-gallery/`). Then use it. Do this in its own PR ahead of the screen that needs it,
+where practical. Never add new UI with Vuetify.
+
 When working on files under `apps/`, see [apps/CLAUDE.md](apps/CLAUDE.md). The developer-facing
 guide is [developer.md](developer.md).
 
