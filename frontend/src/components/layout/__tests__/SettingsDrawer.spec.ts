@@ -29,6 +29,14 @@ describe('SettingsDrawer', () => {
     expect(nav.attributes('aria-label')).toBe('Settings')
   })
 
+  it('has no header and no section label, since the top bar already says Settings', async () => {
+    const wrapper = await mountSettingsDrawer()
+
+    expect(wrapper.find('.amber-nav-drawer__header').exists()).toBe(false)
+    expect(wrapper.find('.amber-nav-section').exists()).toBe(false)
+    expect(wrapper.text()).toBe('API Key')
+  })
+
   it('lists exactly one entry, "API Key", linking to the settings page', async () => {
     const wrapper = await mountSettingsDrawer()
 
