@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import LoginForm from '../LoginForm.vue'
-import { vuetify } from '../../../plugins/vuetify'
 import { HttpClientError } from '../../../services/httpClient'
 
 vi.mock('../../../services/userService', () => ({
@@ -10,7 +9,8 @@ vi.mock('../../../services/userService', () => ({
 }))
 
 const push = vi.fn()
-vi.mock('vue-router', () => ({
+vi.mock('vue-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vue-router')>()),
   useRouter: () => ({ push }),
 }))
 
@@ -19,7 +19,7 @@ import { login } from '../../../services/userService'
 const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 function mountLoginForm() {
-  return mount(LoginForm, { global: { plugins: [vuetify] } })
+  return mount(LoginForm, { global: { stubs: { RouterLink: true } } })
 }
 
 async function fillValidForm(wrapper: ReturnType<typeof mountLoginForm>) {
@@ -54,18 +54,23 @@ describe('LoginForm', () => {
     expect(push).toHaveBeenCalledWith({ name: 'dashboard' })
   })
 
-  it('disables the Login button while the submission is in flight', async () => {
+  it('shows the Login button as busy and ignores further clicks while the submission is in flight', async () => {
     vi.mocked(login).mockReturnValue(new Promise(() => {}))
 
-    const wrapper = mountLoginForm()
+    const wrapper = mount(LoginForm, {
+      global: { stubs: { RouterLink: true } },
+      attachTo: document.body,
+    })
     await fillValidForm(wrapper)
-    await wrapper.find('form').trigger('submit.prevent')
+    const button = wrapper.find('button[type="submit"]')
+    ;(button.element as HTMLButtonElement).click()
     await wrapper.vm.$nextTick()
 
-    const button = wrapper
-      .findAllComponents({ name: 'VBtn' })
-      .find((b) => b.attributes('type') === 'submit')!
-    expect(button.props('disabled')).toBe(true)
+    expect(button.attributes('aria-busy')).toBe('true')
+    ;(button.element as HTMLButtonElement).click()
+    await wrapper.vm.$nextTick()
+    expect(login).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
   })
 
   it('blocks submission and shows inline errors when required fields are empty', async () => {
@@ -89,7 +94,9 @@ describe('LoginForm', () => {
     await flushPromises()
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.find('[data-testid="form-error"]').exists()).toBe(true)
+    const formError = wrapper.find('[data-testid="form-error"]')
+    expect(formError.exists()).toBe(true)
+    expect(formError.attributes('role')).toBe('alert')
     expect(wrapper.text()).toContain('Invalid username or password')
 
     const [usernameInput, passwordInput] = wrapper.findAll('input')
