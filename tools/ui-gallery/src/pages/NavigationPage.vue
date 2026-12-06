@@ -7,7 +7,7 @@ import {
   AmberNavSection,
   AmberTopBar,
 } from '@amber-hub/ui'
-import { Bell } from '@amber-hub/ui/icons'
+import { ArrowLeft, Bell } from '@amber-hub/ui/icons'
 </script>
 
 <template>
@@ -19,6 +19,13 @@ import { Bell } from '@amber-hub/ui/icons'
     <template #end>
       <AmberIconButton :icon="Bell" ariaLabel="Notifications" dot />
       <span class="demo-avatar" aria-hidden="true">AL</span>
+    </template>
+  </AmberTopBar>
+
+  <h2 class="section-heading">Top bar with a start action</h2>
+  <AmberTopBar app-name="Settings">
+    <template #start>
+      <AmberIconButton :icon="ArrowLeft" ariaLabel="Back" href="#" />
     </template>
   </AmberTopBar>
 

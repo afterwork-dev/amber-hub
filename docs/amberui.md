@@ -188,6 +188,9 @@ weight 600. An optional leading or trailing icon sits 8px from the label.
 (8px, accent-500) sits at the top right when flagged. It requires `aria-label`. Its hover
 (border fill) and pressed (card fill) follow the secondary button [derived].
 
+- **Icon button as a link** [derived]: like the button (4.1), `href`, `to` and `as` make it an
+  `<a>` or the given component, such as a router link for a Back button; a disabled link has no
+  `href`, is `aria-disabled` and takes the disabled look.
 - **Icon button `sm`** [derived]: 36px with a 16px icon, for dense rows such as table row
   actions (4.15). An invisible 4px overhang keeps the 44px hit area. Fill, states and dot are
   the same as the default size.
@@ -334,6 +337,8 @@ icon buttons and the avatar, all with 48px targets.
   - `AmberTopBar` takes `appName`, `navLabel` (default "Sections") and `menuLabel` (default
     "Open navigation"); the default slot holds the section links inside a `<nav>` labelled by
     `navLabel`, and the `end` slot sits at the end edge;
+  - a `start` slot sits after the menu button and before the app mark, for a leading action
+    such as a Back icon button; its wrapper is rendered only when the slot has content;
   - links are `AmberNavItem`s: an `<a>` with `href` (or a string `to`), or, with `as`, any
     component such as a router link, which receives whichever of `to` and `href` were given;
     `active` sets `aria-current="page"` and the `amber-nav-item--active` class, and wins over a
@@ -707,6 +712,8 @@ so a utility on a component overrides its default.
 - **Text:** `amber-type-{display,heading,subheading,body,caption,overline}` apply a type style
   (2.4); `amber-text-{primary,secondary,muted,success,warning,error}` set the text colour;
   `amber-text-center`, `amber-text-end`.
+- **Grid:** `amber-col-span-{1..12}` sets `grid-column: span N`, for placing a page's
+  children in the app shell's 12-column content area.
 - **Accessibility:** `amber-sr-only` hides content visually but keeps it for screen readers.
 
 Prefer a component's own layout when it has one (a card's padding, a dialog's actions row).

@@ -42,6 +42,12 @@ describe('styles.css utilities', () => {
     expect(rule('.amber-sr-only')).toContain('clip: rect(0, 0, 0, 0);')
   })
 
+  it('has a column span for every one of the 12 grid columns', () => {
+    for (let n = 1; n <= 12; n++) {
+      expect(rule(`.amber-col-span-${n}`)).toContain(`grid-column: span ${n} / span ${n};`)
+    }
+  })
+
   it('comes after the component rules, so a utility wins over a component default', () => {
     expect(css.indexOf('.amber-sr-only {')).toBeGreaterThan(css.indexOf('.amber-segmented {'))
   })
