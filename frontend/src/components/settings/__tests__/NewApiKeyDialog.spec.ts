@@ -1,49 +1,36 @@
 import { describe, it, expect } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { createVuetify } from 'vuetify'
-import { VTextField } from 'vuetify/components/VTextField'
-import { VSelect } from 'vuetify/components/VSelect'
-import { VBtn } from 'vuetify/components/VBtn'
-import { VAlert } from 'vuetify/components/VAlert'
 import NewApiKeyDialog from '../NewApiKeyDialog.vue'
 
-// The dialog teleports its content out of the wrapper's DOM, so everything below queries the
-// component tree rather than rendered HTML.
 function mountDialog(props: Record<string, unknown> = {}) {
   return mount(NewApiKeyDialog, {
     props: { modelValue: true, ...props },
-    global: { plugins: [createVuetify({ theme: false })] },
   })
 }
 
-function description(wrapper: VueWrapper) {
-  const found = wrapper
-    .findAllComponents(VTextField)
-    .find((candidate) => candidate.props('label') === 'Description')
-
-  if (!found) throw new Error('no Description field')
-  return found
+function controlLabelled(wrapper: VueWrapper, label: string, tag: 'input' | 'select') {
+  const found = wrapper.findAll('label').find((candidate) => candidate.text() === label)
+  if (!found) throw new Error(`no ${label} label`)
+  return wrapper.get<HTMLInputElement & HTMLSelectElement>(`${tag}#${found.attributes('for')}`)
 }
 
-function validity(wrapper: VueWrapper) {
-  const found = wrapper
-    .findAllComponents(VSelect)
-    .find((candidate) => candidate.props('label') === 'Validity')
-
-  if (!found) throw new Error('no Validity select')
-  return found
-}
+const description = (wrapper: VueWrapper) => controlLabelled(wrapper, 'Description', 'input')
+const validity = (wrapper: VueWrapper) => controlLabelled(wrapper, 'Validity', 'select')
 
 function button(wrapper: VueWrapper, text: string) {
-  const found = wrapper
-    .findAllComponents(VBtn)
-    .find((candidate) => candidate.props('text') === text)
-
+  const found = wrapper.findAll('button').find((candidate) => candidate.text() === text)
   if (!found) throw new Error(`no button labelled "${text}"`)
   return found
 }
 
 describe('NewApiKeyDialog fields', () => {
+  it('opens as a modal titled New API key', () => {
+    const dialog = mountDialog().get('dialog')
+
+    expect(dialog.attributes('open')).toBeDefined()
+    expect(dialog.get('h2').text()).toBe('New API key')
+  })
+
   it('offers a description field and a validity select', () => {
     const wrapper = mountDialog()
 
@@ -52,18 +39,18 @@ describe('NewApiKeyDialog fields', () => {
   })
 
   it('opens with an empty description', () => {
-    expect(description(mountDialog()).props('modelValue')).toBe('')
+    expect(description(mountDialog()).element.value).toBe('')
   })
 
   it('offers exactly 30, 60 and 90 days', () => {
-    const items = validity(mountDialog()).props('items') as { title: string; value: number }[]
+    const options = validity(mountDialog()).findAll('option')
 
-    expect(items.map((item) => item.title)).toEqual(['30 days', '60 days', '90 days'])
-    expect(items.map((item) => item.value)).toEqual([30, 60, 90])
+    expect(options.map((option) => option.text())).toEqual(['30 days', '60 days', '90 days'])
+    expect(options.map((option) => option.attributes('value'))).toEqual(['30', '60', '90'])
   })
 
   it('preselects 30 days', () => {
-    expect(validity(mountDialog()).props('modelValue')).toBe(30)
+    expect(validity(mountDialog()).element.value).toBe('30')
   })
 })
 
@@ -81,7 +68,7 @@ describe('NewApiKeyDialog submission', () => {
     const wrapper = mountDialog()
 
     await description(wrapper).setValue('CI pipeline')
-    await validity(wrapper).setValue(60)
+    await validity(wrapper).setValue('60')
     await button(wrapper, 'Create').trigger('click')
     await flushPromises()
 
@@ -100,7 +87,7 @@ describe('NewApiKeyDialog submission', () => {
     expect(wrapper.emitted('create')?.[0]).toEqual([{ validityDays: 30 }])
   })
 
-  it('does not emit create when the description exceeds 200 characters', async () => {
+  it('does not emit create and explains why when the description exceeds 200 characters', async () => {
     const wrapper = mountDialog()
 
     await description(wrapper).setValue('x'.repeat(201))
@@ -108,6 +95,16 @@ describe('NewApiKeyDialog submission', () => {
     await flushPromises()
 
     expect(wrapper.emitted('create')).toBeUndefined()
+    expect(description(wrapper).attributes('aria-invalid')).toBe('true')
+    expect(wrapper.text()).toContain('Keep the description to 200 characters or fewer.')
+  })
+
+  it('does not flag a long description until Create is clicked', async () => {
+    const wrapper = mountDialog()
+
+    await description(wrapper).setValue('x'.repeat(201))
+
+    expect(description(wrapper).attributes('aria-invalid')).toBeUndefined()
   })
 
   it('accepts a description of exactly 200 characters', async () => {
@@ -131,15 +128,16 @@ describe('NewApiKeyDialog submission', () => {
 })
 
 describe('NewApiKeyDialog while saving', () => {
-  it('disables and spins the create button', () => {
+  it('shows the Create button as busy and ignores clicks', async () => {
     const wrapper = mountDialog({ saving: true })
 
-    expect(button(wrapper, 'Create').props('disabled')).toBe(true)
-    expect(button(wrapper, 'Create').props('loading')).toBe(true)
+    expect(button(wrapper, 'Create').attributes('aria-busy')).toBe('true')
+    await button(wrapper, 'Create').trigger('click')
+    expect(wrapper.emitted('create')).toBeUndefined()
   })
 
-  it('leaves the create button active when idle', () => {
-    expect(button(mountDialog(), 'Create').props('disabled')).toBe(false)
+  it('leaves the Create button active when idle', () => {
+    expect(button(mountDialog(), 'Create').attributes('aria-busy')).toBeUndefined()
   })
 })
 
@@ -147,30 +145,32 @@ describe('NewApiKeyDialog error handling', () => {
   it('shows the error message without clearing the inputs', async () => {
     const wrapper = mountDialog()
     await description(wrapper).setValue('CI pipeline')
-    await validity(wrapper).setValue(90)
+    await validity(wrapper).setValue('90')
 
     await wrapper.setProps({ error: 'The API key could not be created.' })
 
-    expect(wrapper.findComponent(VAlert).text()).toContain('could not be created')
-    expect(description(wrapper).props('modelValue')).toBe('CI pipeline')
-    expect(validity(wrapper).props('modelValue')).toBe(90)
+    expect(wrapper.get('[role="alert"]').text()).toContain('could not be created')
+    expect(description(wrapper).element.value).toBe('CI pipeline')
+    expect(validity(wrapper).element.value).toBe('90')
   })
 
   it('shows no alert when there is no error', () => {
-    expect(mountDialog().findComponent(VAlert).exists()).toBe(false)
+    expect(mountDialog().find('[role="alert"]').exists()).toBe(false)
   })
 })
 
 describe('NewApiKeyDialog reset', () => {
-  it('clears the inputs back to their defaults when the dialog closes', async () => {
+  it('clears the inputs and errors back to their defaults when the dialog closes', async () => {
     const wrapper = mountDialog()
-    await description(wrapper).setValue('CI pipeline')
-    await validity(wrapper).setValue(90)
+    await description(wrapper).setValue('x'.repeat(201))
+    await validity(wrapper).setValue('90')
+    await button(wrapper, 'Create').trigger('click')
 
     await wrapper.setProps({ modelValue: false })
     await wrapper.setProps({ modelValue: true })
 
-    expect(description(wrapper).props('modelValue')).toBe('')
-    expect(validity(wrapper).props('modelValue')).toBe(30)
+    expect(description(wrapper).element.value).toBe('')
+    expect(description(wrapper).attributes('aria-invalid')).toBeUndefined()
+    expect(validity(wrapper).element.value).toBe('30')
   })
 })
