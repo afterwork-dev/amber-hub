@@ -28,7 +28,7 @@ describe('AppFrontendHost', () => {
     vi.mocked(useAppFrontendLoader).mockReturnValue({ load, unload, loading, error })
   })
 
-  it('shows a loading state while the load is pending', async () => {
+  it('shows a centred AmberUI loading state while the load is pending', async () => {
     loading.value = true
     const wrapper = mount(AppFrontendHost, {
       props: { appId: 'widget-app', entry: 'frontend/index.js' },
@@ -36,8 +36,19 @@ describe('AppFrontendHost', () => {
     await flushPromises()
 
     const status = wrapper.get('[role="status"]')
-    expect(status.find('.amber-spinner').exists()).toBe(true)
-    expect(status.text()).toContain('Loading…')
+    expect(status.classes()).toContain('amber-loading-state')
+    expect(status.find('.amber-spinner--32').exists()).toBe(true)
+    expect(status.text()).toBe('Loading…')
+  })
+
+  it('names the app in the loading state when its name is given', async () => {
+    loading.value = true
+    const wrapper = mount(AppFrontendHost, {
+      props: { appId: 'widget-app', entry: 'frontend/index.js', appName: 'Widget' },
+    })
+    await flushPromises()
+
+    expect(wrapper.get('[role="status"]').text()).toBe('Loading Widget…')
   })
 
   it("passes the component's own container element to the loader and calls load with appId/entry", async () => {

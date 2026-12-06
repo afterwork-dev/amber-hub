@@ -1,6 +1,11 @@
 <template>
   <div class="amber-col-span-12">
-    <AppFrontendHost v-if="frontend" :app-id="props.appId" :entry="frontend.entry" />
+    <AppFrontendHost
+      v-if="frontend"
+      :app-id="props.appId"
+      :entry="frontend.entry"
+      :app-name="displayName"
+    />
     <h1 v-else-if="displayName" class="amber-type-heading amber-m-0">{{ displayName }}</h1>
   </div>
 </template>
