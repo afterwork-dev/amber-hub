@@ -1,30 +1,27 @@
 <template>
-  <AppBar>
-    <v-spacer />
-    <v-menu>
-      <template #activator="{ props: menuProps }">
-        <v-btn
-          class="text-none mr-4"
-          variant="tonal"
-          prepend-icon="mdi-account"
-          v-bind="menuProps"
-        >
-          Hello, {{ authStore.username }}
-        </v-btn>
-      </template>
-      <v-list>
-        <v-list-item title="Settings" :to="{ name: 'settings-api-key' }" />
-        <v-list-item title="Logout" @click="logout" />
-      </v-list>
-    </v-menu>
-  </AppBar>
+  <AmberTopBar app-name="Amber Hub">
+    <template #end>
+      <AmberMenu>
+        <template #trigger="{ props: triggerProps }">
+          <AmberButton :leading-icon="User" icon-only-on-phone v-bind="triggerProps">
+            Hello, {{ authStore.username }}
+          </AmberButton>
+        </template>
+        <AmberMenuItem @select="router.push({ name: 'settings-api-key' })">Settings</AmberMenuItem>
+        <AmberMenuItem @select="logout">Logout</AmberMenuItem>
+      </AmberMenu>
+    </template>
+  </AmberTopBar>
 </template>
 
 <script setup lang="ts">
-import AppBar from './AppBar.vue'
+import { useRouter } from 'vue-router'
+import { AmberButton, AmberMenu, AmberMenuItem, AmberTopBar } from '@amber-hub/ui'
+import { User } from '@amber-hub/ui/icons'
 import { useAuthStore } from '../../stores/authStore'
 import { useLogout } from '../../composables/useLogout'
 
+const router = useRouter()
 const authStore = useAuthStore()
 const { logout } = useLogout()
 </script>

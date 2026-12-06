@@ -1,12 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { h } from 'vue'
 import { mount } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { createPinia, setActivePinia } from 'pinia'
-import { VApp } from 'vuetify/components'
 import HomeDrawer from '../HomeDrawer.vue'
-import { vuetify } from '../../../plugins/vuetify'
 import { useAppsStore } from '../../../stores/appsStore'
+
+const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 function createTestRouter() {
   return createRouter({
@@ -24,11 +23,16 @@ function createTestRouter() {
   })
 }
 
-function mountHomeDrawer(router: ReturnType<typeof createTestRouter>) {
-  return mount(VApp, {
-    slots: { default: () => h(HomeDrawer) },
-    global: { plugins: [vuetify, router] },
-  })
+async function mountHomeDrawer(path = '/') {
+  const router = createTestRouter()
+  router.push(path)
+  await router.isReady()
+  const wrapper = mount(HomeDrawer, { global: { plugins: [router] } })
+  return { wrapper, router }
+}
+
+function item(wrapper: Awaited<ReturnType<typeof mountHomeDrawer>>['wrapper'], text: string) {
+  return wrapper.findAll('.amber-nav-item').find((link) => link.text() === text)
 }
 
 describe('HomeDrawer', () => {
@@ -36,96 +40,92 @@ describe('HomeDrawer', () => {
     setActivePinia(createPinia())
   })
 
-  it('renders "Dashboard" first, then a divider, then one item per installed app', async () => {
-    const router = createTestRouter()
-    router.push('/')
-    await router.isReady()
+  it('renders an AmberUI navigation drawer without a header, since the top bar names the Hub', async () => {
+    const { wrapper } = await mountHomeDrawer()
+
+    expect(wrapper.find('nav.amber-nav-drawer').exists()).toBe(true)
+    expect(wrapper.find('.amber-nav-drawer__header').exists()).toBe(false)
+  })
+
+  it('renders "Dashboard" first, then an "Apps" section with one item per installed app', async () => {
     useAppsStore().apps = [
-      { id: 'sample-app', displayName: 'Sample App' },
-      { id: 'todo-list', displayName: 'To-Do List' },
+      { id: 'sample-app', displayName: 'Sample App', frontend: null },
+      { id: 'todo-list', displayName: 'To-Do List', frontend: null },
     ]
 
-    const wrapper = mountHomeDrawer(router)
+    const { wrapper } = await mountHomeDrawer()
 
-    const items = wrapper.findAllComponents({ name: 'VListItem' })
-    expect(items.map((item) => item.text())).toEqual(['Dashboard', 'Sample App', 'To-Do List'])
-    expect(wrapper.findComponent({ name: 'VDivider' }).exists()).toBe(true)
+    expect(wrapper.findAll('.amber-nav-item').map((link) => link.text())).toEqual([
+      'Dashboard',
+      'Sample App',
+      'To-Do List',
+    ])
+    const section = wrapper.get('.amber-nav-section')
+    expect(section.get('.amber-nav-section__label').text()).toBe('Apps')
+    expect(section.findAll('.amber-nav-item')).toHaveLength(2)
+  })
+
+  it('leaves out the "Apps" section when no apps are installed', async () => {
+    useAppsStore().load = vi.fn()
+
+    const { wrapper } = await mountHomeDrawer()
+
+    expect(wrapper.find('.amber-nav-section').exists()).toBe(false)
   })
 
   it('links "Dashboard" to the dashboard route', async () => {
-    const router = createTestRouter()
-    router.push('/')
-    await router.isReady()
+    const { wrapper } = await mountHomeDrawer()
 
-    const wrapper = mountHomeDrawer(router)
-
-    const dashboardItem = wrapper.findAllComponents({ name: 'VListItem' }).find((item) => item.text() === 'Dashboard')
-    expect(dashboardItem?.props('to')).toEqual({ name: 'dashboard' })
+    expect(item(wrapper, 'Dashboard')?.attributes('href')).toBe('/')
   })
 
-  it('links each app item to its app-view route with the matching appId param', async () => {
-    const router = createTestRouter()
-    router.push('/')
-    await router.isReady()
-    useAppsStore().apps = [{ id: 'sample-app', displayName: 'Sample App' }]
+  it('links each app item to its app-view route', async () => {
+    useAppsStore().apps = [{ id: 'sample-app', displayName: 'Sample App', frontend: null }]
 
-    const wrapper = mountHomeDrawer(router)
+    const { wrapper } = await mountHomeDrawer()
 
-    const appItem = wrapper.findAllComponents({ name: 'VListItem' }).find((item) => item.text() === 'Sample App')
-    expect(appItem?.props('to')).toEqual({ name: 'app-view', params: { appId: 'sample-app' } })
+    expect(item(wrapper, 'Sample App')?.attributes('href')).toBe('/apps/sample-app')
   })
 
   it('loads the apps store on mount when the apps list is empty', async () => {
-    const router = createTestRouter()
-    router.push('/')
-    await router.isReady()
     const appsStore = useAppsStore()
     appsStore.load = vi.fn()
 
-    mountHomeDrawer(router)
+    await mountHomeDrawer()
 
     expect(appsStore.load).toHaveBeenCalledTimes(1)
   })
 
-  it('navigates back to the dashboard route when "Dashboard" is clicked from an app-view route', async () => {
-    const router = createTestRouter()
-    useAppsStore().apps = [{ id: 'sample-app', displayName: 'Sample App' }]
-    router.push('/apps/sample-app')
-    await router.isReady()
+  it('navigates back to the dashboard when "Dashboard" is clicked from an app', async () => {
+    useAppsStore().apps = [{ id: 'sample-app', displayName: 'Sample App', frontend: null }]
+    const { wrapper, router } = await mountHomeDrawer('/apps/sample-app')
 
-    const wrapper = mountHomeDrawer(router)
-    const dashboardLink = wrapper.findAll('a').find((link) => link.text() === 'Dashboard')
-    await dashboardLink?.trigger('click')
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    await wrapper.vm.$nextTick()
+    await item(wrapper, 'Dashboard')?.trigger('click')
+    await flushPromises()
 
     expect(router.currentRoute.value.name).toBe('dashboard')
   })
 
   it('highlights only the app item, not "Dashboard", while viewing an app', async () => {
-    const router = createTestRouter()
-    useAppsStore().apps = [{ id: 'sample-app', displayName: 'Sample App' }]
-    router.push('/apps/sample-app')
-    await router.isReady()
+    useAppsStore().apps = [
+      { id: 'sample-app', displayName: 'Sample App', frontend: null },
+      { id: 'todo-list', displayName: 'To-Do List', frontend: null },
+    ]
 
-    const wrapper = mountHomeDrawer(router)
-    const items = wrapper.findAllComponents({ name: 'VListItem' })
-    const dashboardItem = items.find((item) => item.text() === 'Dashboard')
-    const appItem = items.find((item) => item.text() === 'Sample App')
+    const { wrapper } = await mountHomeDrawer('/apps/sample-app')
 
-    expect(dashboardItem?.classes()).not.toContain('v-list-item--active')
-    expect(appItem?.classes()).toContain('v-list-item--active')
+    expect(item(wrapper, 'Dashboard')?.classes()).not.toContain('amber-nav-item--active')
+    expect(item(wrapper, 'To-Do List')?.classes()).not.toContain('amber-nav-item--active')
+    expect(item(wrapper, 'Sample App')?.classes()).toContain('amber-nav-item--active')
+    expect(item(wrapper, 'Sample App')?.attributes('aria-current')).toBe('page')
   })
 
   it('highlights "Dashboard" while on the dashboard route', async () => {
-    const router = createTestRouter()
-    useAppsStore().apps = [{ id: 'sample-app', displayName: 'Sample App' }]
-    router.push('/')
-    await router.isReady()
+    useAppsStore().apps = [{ id: 'sample-app', displayName: 'Sample App', frontend: null }]
 
-    const wrapper = mountHomeDrawer(router)
-    const dashboardItem = wrapper.findAllComponents({ name: 'VListItem' }).find((item) => item.text() === 'Dashboard')
+    const { wrapper } = await mountHomeDrawer()
 
-    expect(dashboardItem?.classes()).toContain('v-list-item--active')
+    expect(item(wrapper, 'Dashboard')?.classes()).toContain('amber-nav-item--active')
+    expect(item(wrapper, 'Sample App')?.classes()).not.toContain('amber-nav-item--active')
   })
 })

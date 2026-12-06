@@ -1,10 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { h } from 'vue'
 import { mount } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { createPinia, setActivePinia } from 'pinia'
-import { createVuetify } from 'vuetify'
-import { VApp } from 'vuetify/components'
 import NavBar from '../NavBar.vue'
 import { useAuthStore } from '../../../stores/authStore'
 
@@ -13,12 +10,7 @@ vi.mock('../../../composables/useLogout', () => ({
   useLogout: () => ({ logout }),
 }))
 
-const testVuetify = createVuetify({
-  defaults: {
-    VOverlay: { transition: false },
-    VMenu: { transition: false },
-  },
-})
+const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 function createTestRouter() {
   return createRouter({
@@ -28,9 +20,7 @@ function createTestRouter() {
       {
         path: '/settings',
         component: { template: '<router-view />' },
-        children: [
-          { path: '', name: 'settings-api-key', component: { template: '<div />' } },
-        ],
+        children: [{ path: '', name: 'settings-api-key', component: { template: '<div />' } }],
       },
       { path: '/login', name: 'login', component: { template: '<div>Login</div>' } },
     ],
@@ -42,11 +32,8 @@ async function mountNavBar() {
   router.push('/')
   await router.isReady()
 
-  return mount(VApp, {
-    slots: { default: () => h(NavBar) },
-    global: { plugins: [testVuetify, router] },
-    attachTo: document.body,
-  })
+  const wrapper = mount(NavBar, { global: { plugins: [router] }, attachTo: document.body })
+  return { wrapper, router }
 }
 
 function signIn(): void {
@@ -59,10 +46,14 @@ function signIn(): void {
   })
 }
 
-async function openMenu(wrapper: Awaited<ReturnType<typeof mountNavBar>>) {
-  await wrapper.findComponent({ name: 'VBtn' }).trigger('click')
-  await wrapper.vm.$nextTick()
-  return wrapper.findAllComponents({ name: 'VListItem' })
+function trigger(wrapper: Awaited<ReturnType<typeof mountNavBar>>['wrapper']) {
+  return wrapper.get('[aria-haspopup="menu"]')
+}
+
+async function openMenu(wrapper: Awaited<ReturnType<typeof mountNavBar>>['wrapper']) {
+  await trigger(wrapper).trigger('click')
+  await flushPromises()
+  return wrapper.findAll('[role="menuitem"]')
 }
 
 describe('NavBar', () => {
@@ -71,62 +62,72 @@ describe('NavBar', () => {
     logout.mockClear()
   })
 
-  it('renders an app bar with the greeting for the logged-in username', async () => {
+  it('renders the AmberUI top bar named Amber Hub', async () => {
     signIn()
 
-    const wrapper = await mountNavBar()
+    const { wrapper } = await mountNavBar()
 
-    expect(wrapper.findComponent({ name: 'VAppBar' }).exists()).toBe(true)
-    expect(wrapper.text()).toContain('Hello, alice')
+    expect(wrapper.find('header.amber-top-bar').exists()).toBe(true)
+    expect(wrapper.get('.amber-top-bar__name').text()).toBe('Amber Hub')
   })
 
-  it('renders a generic round user icon', async () => {
+  it('shows the greeting for the logged-in username on the menu button, with a user icon', async () => {
     signIn()
 
-    const wrapper = await mountNavBar()
+    const { wrapper } = await mountNavBar()
 
-    expect(wrapper.findComponent({ name: 'VBtn' }).props('prependIcon')).toBe('mdi-account')
+    expect(trigger(wrapper).text()).toBe('Hello, alice')
+    expect(trigger(wrapper).find('svg').exists()).toBe(true)
   })
 
-  it('opens a dropdown with "Settings" above "Logout" when the button is clicked', async () => {
+  it('shrinks the menu button to its icon on phones, keeping the greeting as its name', async () => {
     signIn()
 
-    const items = await openMenu(await mountNavBar())
+    const { wrapper } = await mountNavBar()
 
+    expect(trigger(wrapper).classes()).toContain('amber-button--icon-only-on-phone')
+    expect(trigger(wrapper).get('.amber-button__label').text()).toBe('Hello, alice')
+  })
+
+  it('opens a menu with "Settings" above "Logout" when the button is clicked', async () => {
+    signIn()
+    const { wrapper } = await mountNavBar()
+
+    const items = await openMenu(wrapper)
+
+    expect(trigger(wrapper).attributes('aria-expanded')).toBe('true')
     expect(items.map((item) => item.text())).toEqual(['Settings', 'Logout'])
   })
 
-  it('links "Settings" to the settings page', async () => {
+  it('goes to the settings page when "Settings" is chosen', async () => {
     signIn()
+    const { wrapper, router } = await mountNavBar()
 
-    const items = await openMenu(await mountNavBar())
-    const settingsItem = items.find((item) => item.text() === 'Settings')
+    const items = await openMenu(wrapper)
+    await items[0]?.trigger('click')
+    await flushPromises()
 
-    expect(settingsItem?.find('a').attributes('href')).toBe('/settings')
+    expect(router.currentRoute.value.name).toBe('settings-api-key')
+    expect(trigger(wrapper).attributes('aria-expanded')).toBe('false')
   })
 
-  it('closes the dropdown when clicking outside of it', async () => {
+  it('closes the menu when clicking outside of it', async () => {
     signIn()
+    const { wrapper } = await mountNavBar()
+    await openMenu(wrapper)
 
-    const wrapper = await mountNavBar()
-    const button = wrapper.findComponent({ name: 'VBtn' })
-    await button.trigger('click')
-    await wrapper.vm.$nextTick()
-    expect(document.querySelector('.v-overlay--active')).not.toBeNull()
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    await flushPromises()
 
-    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
-    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    await wrapper.vm.$nextTick()
-    expect(document.querySelector('.v-overlay--active')).toBeNull()
+    expect(trigger(wrapper).attributes('aria-expanded')).toBe('false')
   })
 
-  it('calls logout when "Logout" is clicked', async () => {
+  it('calls logout when "Logout" is chosen', async () => {
     signIn()
+    const { wrapper } = await mountNavBar()
 
-    const items = await openMenu(await mountNavBar())
-    const logoutItem = items.find((item) => item.text() === 'Logout')
-    await logoutItem?.trigger('click')
+    const items = await openMenu(wrapper)
+    await items[1]?.trigger('click')
 
     expect(logout).toHaveBeenCalled()
   })

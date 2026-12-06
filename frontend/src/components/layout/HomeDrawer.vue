@@ -1,22 +1,30 @@
 <template>
-  <v-navigation-drawer permanent>
-    <v-list>
-      <v-list-item title="Dashboard" :to="{ name: 'dashboard' }" exact />
-      <v-divider class="my-2" />
-      <v-list-item
+  <!-- No header: the top bar already names the Hub. -->
+  <AmberNavDrawer>
+    <AmberNavItem :as="RouterLink" :to="{ name: 'dashboard' }" :active="route.name === 'dashboard'">
+      Dashboard
+    </AmberNavItem>
+    <AmberNavSection v-if="appsStore.apps.length > 0" label="Apps">
+      <AmberNavItem
         v-for="app in appsStore.apps"
         :key="app.id"
-        :title="app.displayName"
+        :as="RouterLink"
         :to="{ name: 'app-view', params: { appId: app.id } }"
-      />
-    </v-list>
-  </v-navigation-drawer>
+        :active="route.name === 'app-view' && route.params.appId === app.id"
+      >
+        {{ app.displayName }}
+      </AmberNavItem>
+    </AmberNavSection>
+  </AmberNavDrawer>
 </template>
 
 <script setup lang="ts">
 import { onMounted } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
+import { AmberNavDrawer, AmberNavItem, AmberNavSection } from '@amber-hub/ui'
 import { useAppsStore } from '../../stores/appsStore'
 
+const route = useRoute()
 const appsStore = useAppsStore()
 
 onMounted(() => {
