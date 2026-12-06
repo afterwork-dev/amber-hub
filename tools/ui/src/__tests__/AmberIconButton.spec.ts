@@ -25,6 +25,17 @@ describe('AmberIconButton', () => {
     expect(wrapper.find('svg').attributes('width')).toBe('20')
   })
 
+  it('is the default size unless sm is asked for', () => {
+    const plain = mount(AmberIconButton, { props: { icon: Bell, ariaLabel: 'Notifications' } })
+    expect(plain.classes()).not.toContain('amber-icon-button--sm')
+
+    const small = mount(AmberIconButton, {
+      props: { icon: Bell, ariaLabel: 'Notifications', size: 'sm' },
+    })
+    expect(small.classes()).toContain('amber-icon-button--sm')
+    expect(small.find('svg').attributes('width')).toBe('16')
+  })
+
   it('renders the dot only when asked', () => {
     const plain = mount(AmberIconButton, { props: { icon: Bell, ariaLabel: 'Notifications' } })
     expect(plain.find('.amber-icon-button__dot').exists()).toBe(false)

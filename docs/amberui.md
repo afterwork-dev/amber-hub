@@ -188,6 +188,10 @@ weight 600. An optional leading or trailing icon sits 8px from the label.
 (8px, accent-500) sits at the top right when flagged. It requires `aria-label`. Its hover
 (border fill) and pressed (card fill) follow the secondary button [derived].
 
+- **Icon button `sm`** [derived]: 36px with a 16px icon, for dense rows such as table row
+  actions (4.15). An invisible 4px overhang keeps the 44px hit area. Fill, states and dot are
+  the same as the default size.
+
 ### 4.2 Text input
 
 The input is 48px tall, uses `radius-md` and 16px inline padding. It has a card fill, a 1px
@@ -299,6 +303,8 @@ text-secondary. Actions are aligned to the end, 8px apart, with the primary acti
     slot has content; `persistent` turns off closing by Escape and scrim click;
   - it is a native `<dialog>` opened with `showModal()`, so it sits in the top layer, makes the
     page inert and works inside a shadow root;
+  - it sets `margin: auto` itself, the browser's own centring for a modal, so a host page's CSS
+    reset (such as Vuetify's) can't pin it to the top-left corner;
   - all content and padding sit in a `.amber-dialog__panel` wrapper, so a click whose
     `pointerdown` and `click` both target the `<dialog>` itself is a scrim click, and a text
     selection drag that ends outside does not close it;

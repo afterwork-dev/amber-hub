@@ -25,6 +25,12 @@ const states = [
   { id: 'loading', label: 'Loading', class: '' },
 ] as const
 const iconStates = states.filter((state) => state.id !== 'loading')
+const iconRows = [
+  { id: 'md', label: 'Without dot', size: 'md', dot: false },
+  { id: 'md-dot', label: 'With dot', size: 'md', dot: true },
+  { id: 'sm', label: 'Size sm', size: 'sm', dot: false },
+  { id: 'sm-dot', label: 'Size sm, with dot', size: 'sm', dot: true },
+] as const
 const surfaces = [
   { surface: 'canvas', fill: 'raised' },
   { surface: 'base', fill: 'raised' },
@@ -92,13 +98,14 @@ const surfaces = [
       </tr>
     </thead>
     <tbody>
-      <tr v-for="dot in [false, true]" :key="String(dot)">
-        <th scope="row">{{ dot ? 'With dot' : 'Without dot' }}</th>
+      <tr v-for="row in iconRows" :key="row.id">
+        <th scope="row">{{ row.label }}</th>
         <td v-for="state in iconStates" :key="state.id">
           <AmberIconButton
             :icon="Bell"
             ariaLabel="Notifications"
-            :dot="dot"
+            :size="row.size"
+            :dot="row.dot"
             :class="state.class"
             :disabled="state.id === 'disabled'"
           />
