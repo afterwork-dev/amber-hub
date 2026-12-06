@@ -439,6 +439,27 @@ interrupting.
 - **Use:** use toasts for outcomes of the user's own actions. Never use one for an error
   the user must fix in a form; that belongs in the field (4.2) or a status message (4.7).
 
+- **Toast details** [derived]:
+  - an app or the Hub wraps its root content in one `AmberToastHost`, inside its shadow root;
+    it renders the live region (`role="region"`, `aria-live="polite"`, labelled
+    "Notifications" unless `label` says otherwise) and any component below it calls
+    `useToast()` to get `show(options)`, which returns an id, and `dismiss(id)`;
+  - `show` takes `message`, `variant` (default `neutral`), an optional
+    `action: { label, onClick }` and `closeLabel` (default "Close"); the action runs its
+    `onClick` and then closes the toast;
+  - `AmberToast` is the single toast, used by the host and on its own in the gallery; its
+    `duration` prop overrides the timing in milliseconds, or `false` to stay;
+  - warning and error toasts carry `role="alert"`, which overrides the polite region;
+  - the status icons are drawn as in the status message details (4.7);
+  - the close button is a transparent 36px circle with a 16px Lucide `X` in text-secondary
+    and a 44px hit area, because the icon button's raised fill would vanish on the raised
+    toast; its hover and pressed fills follow the icon button;
+  - the action and close buttons overlap the padding by 6px, so a one-line toast is 56px
+    tall;
+  - the minimum width is min(280px, 100%), so a toast never overflows a narrow container;
+  - the region is `position: fixed` at `z-index: 1000`, and other toasts slide into place
+    (normal duration) when one closes.
+
 ### 4.13 Menu
 
 A menu is a short list of actions that opens from a button, such as the user menu or a
@@ -557,6 +578,33 @@ monthly values.
   (768px) widths. The columns that remain scroll horizontally.
 - **Accessibility:** it uses semantic `<table>`, `<thead>`, `<th scope="col">` and
   `<tbody>`, and a `<caption>` that can be visually hidden.
+
+- **Table details** [derived]:
+  - `AmberTable` is generic over the row type and takes `columns`, `rows`, `rowKey` (a field
+    name or a function) and a required `caption`, with `hideCaption` to hide it visually;
+  - a column has `key`, `title`, and optionally `value` (the display text, formatted by the
+    app), `numeric`, `main`, `sortable`, `sortValue` (what it sorts by, so a formatted column
+    still sorts by the raw number or date; defaults to `row[key]`) and `hideBelow`
+    (`'tablet'` or `'phone'`); without a `main` column, the first column is the main one;
+  - the table sorts its rows itself; `v-model:sort` (`{ key, order }` or `null`) is optional,
+    a newly sorted column starts ascending, and empty values stay last in both directions;
+  - the unsorted and descending chevron is Lucide `ChevronDown`, ascending is `ChevronUp`,
+    sitting 4px after the header text;
+  - a `cell-{key}` slot replaces a cell's content and gets `row` and `value`; an `actions` slot
+    adds the trailing row actions column, whose header label is `actionsLabel` ("Actions");
+  - a link or button in the main cell with the global `amber-table__row-link` class stretches
+    over the row; row actions sit above it;
+  - `interactive` turns on the hover fill and `selectedKeys` marks selected rows; the table
+    doesn't select rows itself;
+  - `footer` maps column keys to text, such as totals;
+  - `error` wins over `loading`; the body states span every column, the empty state defaults to
+    an `Inbox` icon with `emptyTitle` ("No entries yet") and `emptyDescription`, and an `empty`
+    slot replaces it, such as for "Nothing matches these filters";
+  - the refresh spinner sits in the last header cell, 4px from its end;
+  - the header row is always sticky, so it pins as soon as the container has a height;
+  - cells don't wrap, so columns that don't fit scroll; the body states stay pinned to the
+    visible width (a size container on the table and `100cqi`);
+  - "below tablet" and "below phone" mean viewport widths under 1024px and 768px.
 
 ### 4.16 Empty state
 

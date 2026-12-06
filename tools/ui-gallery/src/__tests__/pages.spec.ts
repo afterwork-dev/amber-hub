@@ -24,7 +24,7 @@ describe('page registry', () => {
     ])
   })
 
-  it('has the Buttons, Text input & select, Switch, checkbox & radio, Card, badge & feedback, Dialog, Top bar & drawer and Menu Components pages and the App shell, Dashboard and Form Layouts pages', () => {
+  it('has the Buttons, Text input & select, Switch, checkbox & radio, Card, badge & feedback, Dialog, Top bar & drawer, Table, Toast and Menu Components pages and the App shell, Dashboard and Form Layouts pages', () => {
     expect(pages.filter((page) => page.group === 'Components')).toEqual([
       { group: 'Components', title: 'Buttons', path: '/components/buttons' },
       { group: 'Components', title: 'Text input & select', path: '/components/text-input' },
@@ -32,6 +32,8 @@ describe('page registry', () => {
       { group: 'Components', title: 'Card, badge & feedback', path: '/components/card-feedback' },
       { group: 'Components', title: 'Dialog', path: '/components/dialog' },
       { group: 'Components', title: 'Top bar & drawer', path: '/components/navigation' },
+      { group: 'Components', title: 'Table', path: '/components/table' },
+      { group: 'Components', title: 'Toast', path: '/components/toast' },
       { group: 'Components', title: 'Menu', path: '/components/menu' },
     ])
     expect(pages.filter((page) => page.group === 'Layouts')).toEqual([
