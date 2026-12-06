@@ -18,6 +18,7 @@ const components: Record<string, () => Promise<RouteComponent>> = {
   '/components/navigation': () => import('./pages/NavigationPage.vue'),
   '/components/toast': () => import('./pages/ToastPage.vue'),
   '/components/menu': () => import('./pages/MenuPage.vue'),
+  '/components/segmented-control': () => import('./pages/SegmentedControlPage.vue'),
   '/layouts/app-shell': () => import('./pages/AppShellPage.vue'),
   '/layouts/dashboard': () => import('./pages/DashboardPage.vue'),
   '/layouts/form': () => import('./pages/FormPage.vue'),

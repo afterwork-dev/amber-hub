@@ -541,6 +541,29 @@ such as "Month / Year".
 - **Use:** use it for switching what's shown. Never use it for actions or for more than
   five options; use a select instead.
 
+- **Segmented control details** [derived]:
+  - `AmberSegmentedControl` takes `items` (`value`, `label`, `icon`, `ariaLabel`, `disabled`),
+    `v-model`, `size` (`md` or `sm`), `block` and `disabled`. It's named with `aria-label` or
+    `aria-labelledby`; there's no visible group label, as a segmented control usually sits beside
+    what it switches. It warns without a name, for an icon-only segment without `ariaLabel`, and
+    for fewer than two or more than five items;
+  - segments are buttons with `role="radio"` and `aria-checked`. Only the selected segment is
+    in the tab order, or the first enabled one when nothing is selected. The arrow keys skip
+    disabled segments. A disabled segment, or a disabled control, uses the native `disabled`
+    attribute;
+  - the selected fill is one element positioned from the selected segment's box. It slides only
+    when the selection changes, not on mount or when fonts or the container resize it;
+  - a label reserves the width of its weight-600 version, so selecting doesn't change a
+    segment's width or shift its neighbours;
+  - hover has no effect on the selected segment, so its accent-tint fill stays visible;
+  - `sm` uses caption-size text and 16px icons, like the `sm` button, and each 28px segment has
+    a 44px hit area. Icon-only segments use 8px inline padding, so they're 36px (28px when `sm`)
+    wide;
+  - when the container is too narrow, labels end in an ellipsis rather than overflow. Four
+    labels such as the Treasury categories (All, Gold, Collectible, Inheritance) don't fit at
+    phone width: use a select there;
+  - under reduced motion the fill doesn't slide, because `--amber-duration-fast` is 0ms.
+
 ### 4.15 Table
 
 A table shows rows of records that people compare by column, such as transactions or

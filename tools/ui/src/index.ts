@@ -70,3 +70,8 @@ export type { AmberMenuItemProps } from './components/AmberMenuItem.vue'
 export { default as AmberMenuGroup } from './components/AmberMenuGroup.vue'
 export type { AmberMenuGroupProps } from './components/AmberMenuGroup.vue'
 export { default as AmberMenuSeparator } from './components/AmberMenuSeparator.vue'
+export { default as AmberSegmentedControl } from './components/AmberSegmentedControl.vue'
+export type {
+  AmberSegmentedControlProps,
+  AmberSegmentedItem,
+} from './components/AmberSegmentedControl.vue'
