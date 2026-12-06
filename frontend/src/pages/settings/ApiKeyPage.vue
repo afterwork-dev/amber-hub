@@ -1,5 +1,5 @@
 <template>
-  <div class="amber-p-6">
+  <div class="amber-col-span-12">
     <div
       class="amber-flex amber-flex-wrap amber-items-center amber-justify-between amber-gap-4 amber-mb-6"
     >
