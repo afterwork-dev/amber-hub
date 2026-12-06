@@ -31,6 +31,9 @@ export default tseslint.config(
     rules: {
       'max-depth': ['warn', 3],
       'vue/multi-word-component-names': 'off',
+      // AmberUI components take a required `ariaLabel` prop. Written `aria-label`, vue-tsc
+      // reads it as the native attribute and reports the prop as missing.
+      'vue/attribute-hyphenation': ['warn', 'always', { ignore: ['ariaLabel'] }],
     },
   },
   {

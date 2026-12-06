@@ -175,6 +175,14 @@ weight 600. An optional leading or trailing icon sits 8px from the label.
   - danger has no hover or pressed change, because no token exists for one.
 - **Spinner colours in a button** [derived]: the in-button spinner (4.11) uses the raised
   track and accent-500 arc, and in the primary button the accent-600 track and on-accent arc.
+- **Form and link buttons** [derived]:
+  - `type` (`button`, `submit` or `reset`) defaults to `button`; a loading `submit` or `reset`
+    button does not submit or reset its form, so a form can't be sent twice;
+  - with `href` the button is an `<a>`; with `as` it renders that component, such as a router
+    link, which receives whichever of `to` and `href` were given, like the nav item (4.9);
+    without `as`, a string `to` becomes the `href`. `@amber-hub/ui` never imports `vue-router`;
+  - a disabled link has no `href` and is `aria-disabled`; a disabled or loading `as` link
+    renders a bare `<a>` instead of the component, so it can't navigate.
 
 **Icon button:** circular, 48px, with a raised fill and a 20px icon. A notification dot
 (8px, accent-500) sits at the top right when flagged. It requires `aria-label`. Its hover

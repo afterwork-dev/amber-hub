@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { AmberButton, AmberIconButton } from '@amber-hub/ui'
 import { ArrowRight, Bell, Plus } from '@amber-hub/ui/icons'
+import { ref } from 'vue'
+import { RouterLink } from 'vue-router'
+
+const submitting = ref(false)
 
 const variants = ['primary', 'secondary', 'ghost', 'danger'] as const
 const sizes = [
@@ -69,6 +73,15 @@ const surfaces = [
     <AmberButton href="#link">Secondary link</AmberButton>
     <AmberButton href="#link" disabled>Disabled link</AmberButton>
   </div>
+
+  <h2 class="section-heading">In a form</h2>
+  <form class="button-row" @submit.prevent="submitting = true">
+    <AmberButton :as="RouterLink" to="/foundations/colour">Router link to Colour</AmberButton>
+    <AmberButton type="submit" variant="primary" :loading="submitting">Submit</AmberButton>
+    <AmberButton v-if="submitting" variant="ghost" @click="submitting = false"
+      >Stop loading</AmberButton
+    >
+  </form>
 
   <h2 class="section-heading">Icon button</h2>
   <table class="state-table">
