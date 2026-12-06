@@ -19,6 +19,7 @@ const components: Record<string, () => Promise<RouteComponent>> = {
   '/layouts/app-shell': () => import('./pages/AppShellPage.vue'),
   '/layouts/dashboard': () => import('./pages/DashboardPage.vue'),
   '/layouts/form': () => import('./pages/FormPage.vue'),
+  '/components/table': () => import('./pages/TablePage.vue'),
 }
 
 const router = createRouter({
