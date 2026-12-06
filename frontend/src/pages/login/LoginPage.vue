@@ -1,7 +1,10 @@
 <template>
-  <v-container class="d-flex justify-center align-center" style="min-height: 100vh">
+  <div
+    class="amber-flex amber-justify-center amber-items-center amber-p-4"
+    style="min-height: 100vh"
+  >
     <LoginForm />
-  </v-container>
+  </div>
 </template>
 
 <script setup lang="ts">

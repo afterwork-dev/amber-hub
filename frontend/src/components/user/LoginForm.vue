@@ -1,48 +1,39 @@
 <template>
-  <v-card max-width="480" width="100%">
-    <v-card-item>
-      <v-card-title>Login</v-card-title>
-    </v-card-item>
-    <v-card-text>
-      <form @submit.prevent="handleSubmit">
-        <div class="mb-4">
-          <v-text-field
-            v-model="username"
-            label="Username"
-            variant="outlined"
-            autocomplete="username"
-            :error-messages="usernameError ? [usernameError] : []"
-          />
-        </div>
-        <div class="mb-4">
-          <v-text-field
-            v-model="password"
-            label="Password"
-            variant="outlined"
-            type="password"
-            autocomplete="current-password"
-            :error-messages="passwordError ? [passwordError] : []"
-          />
-        </div>
+  <AmberCard style="max-width: 480px; width: 100%">
+    <template #title>Login</template>
+    <form @submit.prevent="handleSubmit">
+      <AmberTextField
+        v-model="username"
+        class="amber-mb-4"
+        label="Username"
+        autocomplete="username"
+        :error="usernameError ?? undefined"
+      />
+      <AmberTextField
+        v-model="password"
+        class="amber-mb-4"
+        label="Password"
+        type="password"
+        autocomplete="current-password"
+        :error="passwordError ?? undefined"
+      />
 
-        <p v-if="error" role="alert" class="text-error" data-testid="form-error">
-          {{ error }}
-        </p>
+      <AmberStatusMessage v-if="error" variant="error" class="amber-mb-4" data-testid="form-error">
+        {{ error }}
+      </AmberStatusMessage>
 
-        <div class="d-flex justify-end ga-2">
-          <v-btn variant="tonal" :to="{ name: 'register' }">Create an account</v-btn>
-          <v-btn type="submit" color="primary" :loading="loading" :disabled="loading">
-            Login
-          </v-btn>
-        </div>
-      </form>
-    </v-card-text>
-  </v-card>
+      <div class="amber-flex amber-justify-end amber-gap-2">
+        <AmberButton :as="RouterLink" :to="{ name: 'register' }">Create an account</AmberButton>
+        <AmberButton type="submit" variant="primary" :loading="loading"> Login </AmberButton>
+      </div>
+    </form>
+  </AmberCard>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
+import { AmberButton, AmberCard, AmberStatusMessage, AmberTextField } from '@amber-hub/ui'
 import { useLogin } from '../../composables/useLogin'
 
 const router = useRouter()
