@@ -45,6 +45,13 @@ export { default as AmberAccountSwitcher } from './components/AmberAccountSwitch
 export type { AmberAccountSwitcherProps } from './components/AmberAccountSwitcher.vue'
 export { default as AmberAppShell } from './components/AmberAppShell.vue'
 export type { AmberAppShellProps } from './components/AmberAppShell.vue'
+export { default as AmberTable } from './components/AmberTable.vue'
+export type {
+  AmberTableColumn,
+  AmberTableKey,
+  AmberTableProps,
+  AmberTableSort,
+} from './components/tableTypes'
 export { default as AmberToast } from './components/AmberToast.vue'
 export type { AmberToastProps } from './components/AmberToast.vue'
 export { default as AmberToastHost } from './components/AmberToastHost.vue'
