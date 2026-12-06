@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import { createRouter, createMemoryHistory, RouterView } from 'vue-router'
 import { h } from 'vue'
 import { VApp } from 'vuetify/components'
+import { AmberToastHost } from '@amber-hub/ui'
 import SettingsPage from '../SettingsPage.vue'
 import ApiKeyPage from '../ApiKeyPage.vue'
 import { vuetify } from '../../../plugins/vuetify'
@@ -27,7 +28,8 @@ async function mountSettingsPage() {
   await router.isReady()
 
   return mount(VApp, {
-    slots: { default: () => h(RouterView) },
+    // As in App.vue: the API key page shows toasts, so it needs a toast host above it.
+    slots: { default: () => h(AmberToastHost, null, { default: () => h(RouterView) }) },
     global: { plugins: [vuetify, router] },
   })
 }

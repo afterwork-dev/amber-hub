@@ -1,11 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { createVuetify } from 'vuetify'
-import { VProgressCircular } from 'vuetify/components/VProgressCircular'
-import { VAlert } from 'vuetify/components/VAlert'
-import { VDataTable } from 'vuetify/components/VDataTable'
-import { VBtn } from 'vuetify/components/VBtn'
-import { VChip } from 'vuetify/components/VChip'
 import ApiKeyList from '../ApiKeyList.vue'
 import { formatApiKeyDate } from '../../../utils/formatApiKey'
 
@@ -29,29 +23,34 @@ const keys = [
 function mountList(props: Record<string, unknown> = {}) {
   return mount(ApiKeyList, {
     props: { apiKeys: keys, loading: false, error: null, ...props },
-    global: { plugins: [createVuetify({ theme: false })] },
   })
 }
 
-function table(wrapper: VueWrapper) {
-  return wrapper.findComponent(VDataTable)
+function bodyRows(wrapper: VueWrapper) {
+  return wrapper.findAll('tbody tr.amber-table__row')
+}
+
+function deleteButtons(wrapper: VueWrapper) {
+  return wrapper
+    .findAll('button')
+    .filter((button) => String(button.attributes('aria-label') ?? '').startsWith('Delete key'))
 }
 
 describe('ApiKeyList states', () => {
-  it('shows a loading indicator while loading', () => {
+  it('shows a loading placeholder while loading', () => {
     const wrapper = mountList({ loading: true, apiKeys: [] })
 
-    expect(wrapper.findComponent(VProgressCircular).exists()).toBe(true)
-    expect(table(wrapper).exists()).toBe(false)
+    const loading = wrapper.get('[aria-busy="true"]')
+    expect(loading.text()).toContain('Loading your API keys')
+    expect(bodyRows(wrapper)).toHaveLength(0)
   })
 
-  it('shows an error with a Retry action that emits retry', async () => {
+  it('shows an error with a Try again action that emits retry', async () => {
     const wrapper = mountList({ error: 'Your API keys could not be loaded.', apiKeys: [] })
 
-    const alert = wrapper.findComponent(VAlert)
-    expect(alert.exists()).toBe(true)
+    expect(wrapper.get('[role="alert"]').text()).toContain('could not be loaded')
 
-    const retry = wrapper.findAllComponents(VBtn).find((btn) => btn.props('text') === 'Retry')
+    const retry = wrapper.findAll('button').find((button) => button.text() === 'Try again')
     await retry?.trigger('click')
 
     expect(wrapper.emitted('retry')).toHaveLength(1)
@@ -61,16 +60,18 @@ describe('ApiKeyList states', () => {
     const wrapper = mountList({ apiKeys: [] })
 
     expect(wrapper.text()).toContain('No API keys yet')
-    expect(table(wrapper).exists()).toBe(false)
+    expect(wrapper.text()).toContain('Select “New” to create your first API key.')
+    expect(bodyRows(wrapper)).toHaveLength(0)
   })
 })
 
 describe('ApiKeyList table', () => {
-  it('renders one row per key with the four columns', () => {
+  it('renders one row per key with the four columns and a labelled actions column', () => {
     const wrapper = mountList()
 
-    expect(table(wrapper).exists()).toBe(true)
-    expect(table(wrapper).props('items')).toHaveLength(2)
+    const headers = wrapper.findAll('thead th').map((th) => th.text())
+    expect(headers).toEqual(['Description', 'Created', 'Expires', 'Status', 'Key actions'])
+    expect(bodyRows(wrapper)).toHaveLength(2)
   })
 
   it('shows the placeholder for an empty description', () => {
@@ -107,40 +108,39 @@ describe('ApiKeyList status', () => {
   it('marks a future-expiry key Active and a past-expiry key Expired', () => {
     const wrapper = mountList({ apiKeys: statusKeys })
 
-    const chipText = wrapper.findAllComponents(VChip).map((chip) => chip.text())
-    expect(chipText).toContain('Active')
-    expect(chipText).toContain('Expired')
+    const [active, expired] = wrapper.findAll('.amber-badge')
+    expect(active?.text()).toBe('Active')
+    expect(active?.classes()).toContain('amber-badge--success')
+    expect(expired?.text()).toBe('Expired')
   })
 
-  it('dims the expired row', () => {
-    const wrapper = mountList({ apiKeys: statusKeys })
+  it('dims the expired row only', () => {
+    const [activeRow, expiredRow] = bodyRows(mountList({ apiKeys: statusKeys }))
 
-    expect(wrapper.html()).toContain('text-medium-emphasis')
+    expect(activeRow?.findAll('.amber-text-muted')).toHaveLength(0)
+    expect(expiredRow?.findAll('.amber-text-muted').map((cell) => cell.text())).toEqual([
+      'stale',
+      formatApiKeyDate(statusKeys[1].createdAt),
+      formatApiKeyDate(statusKeys[1].expiresAt),
+    ])
   })
 })
 
 describe('ApiKeyList delete action', () => {
-  it('offers a delete button per row that emits delete with the row', async () => {
+  it('offers a small delete button per row that emits delete with the row', async () => {
     const wrapper = mountList()
+    const buttons = deleteButtons(wrapper)
 
-    const deleteButtons = wrapper
-      .findAllComponents(VBtn)
-      .filter((btn) => String(btn.attributes('aria-label') ?? '').startsWith('Delete key'))
+    expect(buttons).toHaveLength(keys.length)
+    expect(buttons[0].classes()).toContain('amber-icon-button--sm')
 
-    expect(deleteButtons).toHaveLength(keys.length)
-
-    await deleteButtons[0].trigger('click')
+    await buttons[0].trigger('click')
 
     expect(wrapper.emitted('delete')?.[0]).toEqual([keys[0]])
   })
 
   it('labels each delete button with the key’s description', () => {
-    const wrapper = mountList()
-
-    const labels = wrapper
-      .findAllComponents(VBtn)
-      .map((btn) => btn.attributes('aria-label'))
-      .filter((label): label is string => Boolean(label?.startsWith('Delete key')))
+    const labels = deleteButtons(mountList()).map((button) => button.attributes('aria-label'))
 
     expect(labels).toContain('Delete key CI pipeline')
     expect(labels).toContain('Delete key No description')

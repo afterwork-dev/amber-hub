@@ -1,48 +1,42 @@
 <template>
-  <v-toolbar flat>
-    <v-toolbar-title tag="h2">API Keys</v-toolbar-title>
+  <div class="amber-p-6">
+    <div
+      class="amber-flex amber-flex-wrap amber-items-center amber-justify-between amber-gap-4 amber-mb-6"
+    >
+      <h2 class="amber-type-subheading amber-text-primary amber-m-0">API Keys</h2>
+      <AmberButton variant="primary" @click="openDialog">New</AmberButton>
+    </div>
 
-    <template #append>
-      <v-btn text="New" variant="flat" color="primary" @click="openDialog" />
-    </template>
-  </v-toolbar>
+    <api-key-list
+      :api-keys="apiKeys"
+      :loading="listLoading"
+      :error="listError"
+      @retry="loadList"
+      @delete="onDeleteRequest"
+    />
 
-  <api-key-list
-    :api-keys="apiKeys"
-    :loading="listLoading"
-    :error="listError"
-    @retry="loadList"
-    @delete="onDeleteRequest"
-  />
+    <new-api-key-dialog
+      v-model="dialogOpen"
+      :error="createError"
+      :saving="saving"
+      @create="onCreate"
+    />
 
-  <new-api-key-dialog
-    v-model="dialogOpen"
-    :error="createError"
-    :saving="saving"
-    @create="onCreate"
-  />
+    <delete-api-key-dialog
+      v-model="deleteDialogOpen"
+      :api-key="keyToDelete"
+      :deleting="deleting"
+      :error="deleteError"
+      @confirm="onConfirmDelete"
+    />
 
-  <delete-api-key-dialog
-    v-model="deleteDialogOpen"
-    :api-key="keyToDelete"
-    :deleting="deleting"
-    :error="deleteError"
-    @confirm="onConfirmDelete"
-  />
-
-  <api-key-reveal-dialog v-model="revealOpen" :api-key="createdKey ?? ''" />
-
-  <v-snackbar v-model="confirmationVisible" timeout="4000" role="status" aria-live="polite">
-    API key created
-  </v-snackbar>
-
-  <v-snackbar v-model="deletedVisible" timeout="4000" role="status" aria-live="polite">
-    API key deleted
-  </v-snackbar>
+    <api-key-reveal-dialog v-model="revealOpen" :api-key="createdKey ?? ''" />
+  </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { AmberButton, useToast } from '@amber-hub/ui'
 import ApiKeyList from '../../components/settings/ApiKeyList.vue'
 import ApiKeyRevealDialog from '../../components/settings/ApiKeyRevealDialog.vue'
 import DeleteApiKeyDialog from '../../components/settings/DeleteApiKeyDialog.vue'
@@ -63,11 +57,11 @@ const {
 } = useApiKeyList()
 const { deleting, error: deleteError, remove: deleteKey } = useDeleteApiKey()
 
+const toast = useToast()
+
 const dialogOpen = ref(false)
-const confirmationVisible = ref(false)
 
 const deleteDialogOpen = ref(false)
-const deletedVisible = ref(false)
 const keyToDelete = ref<ApiKeySummary | null>(null)
 
 // The only place the plaintext key ever lives; closing the reveal dialog destroys it.
@@ -94,7 +88,7 @@ async function onCreate(input: CreateApiKeyInput): Promise<void> {
   addToList(created)
   dialogOpen.value = false
   createdKey.value = created.key
-  confirmationVisible.value = true
+  toast.show({ message: 'API key created' })
 }
 
 function onDeleteRequest(apiKey: ApiKeySummary): void {
@@ -113,6 +107,6 @@ async function onConfirmDelete(): Promise<void> {
   removeFromList(target.id)
   deleteDialogOpen.value = false
   keyToDelete.value = null
-  deletedVisible.value = true
+  toast.show({ message: 'API key deleted' })
 }
 </script>
