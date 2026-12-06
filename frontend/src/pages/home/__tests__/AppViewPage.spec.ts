@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { createPinia, setActivePinia } from 'pinia'
-import { vuetify } from '../../../plugins/vuetify'
 import AppViewPage from '../AppViewPage.vue'
 import { useAppsStore } from '../../../stores/appsStore'
 
@@ -37,7 +36,7 @@ describe('AppViewPage', () => {
 
     const wrapper = mount(AppViewPage, {
       props: { appId: 'sample-app' },
-      global: { plugins: [vuetify, router] },
+      global: { plugins: [router] },
     })
 
     expect(wrapper.text()).toContain('Sample App')
@@ -51,7 +50,7 @@ describe('AppViewPage', () => {
 
     mount(AppViewPage, {
       props: { appId: 'unknown-app' },
-      global: { plugins: [vuetify, router] },
+      global: { plugins: [router] },
     })
     await new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -69,7 +68,7 @@ describe('AppViewPage', () => {
 
     mount(AppViewPage, {
       props: { appId: 'sample-app' },
-      global: { plugins: [vuetify, router] },
+      global: { plugins: [router] },
     })
     await new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -87,7 +86,7 @@ describe('AppViewPage', () => {
 
     const wrapper = mount(AppViewPage, {
       props: { appId: 'widget-app' },
-      global: { plugins: [vuetify, router] },
+      global: { plugins: [router] },
     })
 
     const host = wrapper.findComponent({ name: 'AppFrontendHost' })
@@ -104,7 +103,7 @@ describe('AppViewPage', () => {
 
     const wrapper = mount(AppViewPage, {
       props: { appId: 'sample-app' },
-      global: { plugins: [vuetify, router] },
+      global: { plugins: [router] },
     })
 
     expect(wrapper.text()).toContain('Sample App')
