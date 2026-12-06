@@ -384,6 +384,27 @@ interrupting.
 - **Use:** use toasts for outcomes of the user's own actions. Never use one for an error
   the user must fix in a form; that belongs in the field (4.2) or a status message (4.7).
 
+- **Toast details** [derived]:
+  - an app or the Hub wraps its root content in one `AmberToastHost`, inside its shadow root;
+    it renders the live region (`role="region"`, `aria-live="polite"`, labelled
+    "Notifications" unless `label` says otherwise) and any component below it calls
+    `useToast()` to get `show(options)`, which returns an id, and `dismiss(id)`;
+  - `show` takes `message`, `variant` (default `neutral`), an optional
+    `action: { label, onClick }` and `closeLabel` (default "Close"); the action runs its
+    `onClick` and then closes the toast;
+  - `AmberToast` is the single toast, used by the host and on its own in the gallery; its
+    `duration` prop overrides the timing in milliseconds, or `false` to stay;
+  - warning and error toasts carry `role="alert"`, which overrides the polite region;
+  - the status icons are drawn as in the status message details (4.7);
+  - the close button is a transparent 36px circle with a 16px Lucide `X` in text-secondary
+    and a 44px hit area, because the icon button's raised fill would vanish on the raised
+    toast; its hover and pressed fills follow the icon button;
+  - the action and close buttons overlap the padding by 6px, so a one-line toast is 56px
+    tall;
+  - the minimum width is min(280px, 100%), so a toast never overflows a narrow container;
+  - the region is `position: fixed` at `z-index: 1000`, and other toasts slide into place
+    (normal duration) when one closes.
+
 ### 4.13 Menu
 
 A menu is a short list of actions that opens from a button, such as the user menu or a

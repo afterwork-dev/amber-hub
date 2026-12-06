@@ -803,6 +803,142 @@
   }
 }
 
+/* toast */
+.amber-toast-region {
+  position: fixed;
+  z-index: 1000;
+  right: 0;
+  bottom: calc(var(--amber-space-6) + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--amber-space-2);
+  pointer-events: none;
+}
+
+.amber-toast {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--amber-space-2);
+  min-width: min(280px, 100%);
+  max-width: min(480px, calc(100% - 32px));
+  padding: var(--amber-space-4);
+  border-radius: var(--amber-radius-md);
+  background: var(--amber-raised);
+  box-shadow: var(--amber-elevation-2);
+  pointer-events: auto;
+}
+
+.amber-toast--success {
+  --amber-status-color: var(--amber-success);
+}
+
+.amber-toast--warning {
+  --amber-status-color: var(--amber-warning);
+}
+
+.amber-toast--error {
+  --amber-status-color: var(--amber-error);
+}
+
+.amber-toast--info {
+  --amber-status-color: var(--amber-info);
+}
+
+.amber-toast__icon {
+  flex: none;
+  margin-inline-end: var(--amber-space-2);
+  border-radius: var(--amber-radius-full);
+  background: var(--amber-status-color);
+  color: var(--amber-canvas);
+}
+
+.amber-toast__icon circle {
+  display: none;
+}
+
+.amber-toast__message {
+  flex: 1;
+  min-width: 0;
+  color: var(--amber-text-primary);
+  font-size: var(--amber-type-body-size);
+  font-weight: var(--amber-type-body-weight);
+  line-height: var(--amber-type-body-line-height);
+  overflow-wrap: break-word;
+}
+
+/* the 36px buttons overlap the padding so a one-line toast stays 56px tall */
+.amber-toast__action,
+.amber-toast__close {
+  flex: none;
+  margin-block: -6px;
+}
+
+.amber-toast__close {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--amber-radius-full);
+  background: transparent;
+  color: var(--amber-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--amber-duration-fast) var(--amber-easing),
+    box-shadow var(--amber-duration-fast) var(--amber-easing);
+}
+
+/* a 44px hit area around the 36px button */
+.amber-toast__close::before {
+  position: absolute;
+  inset: -4px;
+  content: '';
+}
+
+.amber-toast__close:is(:hover, .amber-is-hover) {
+  background: var(--amber-border);
+}
+
+.amber-toast__close:is(:active, .amber-is-pressed) {
+  background: var(--amber-card);
+}
+
+.amber-toast__close:is(:focus-visible, .amber-is-focus) {
+  outline: 1px solid var(--amber-accent-500);
+  box-shadow: var(--amber-focus-ring);
+}
+
+.amber-toast-enter-active {
+  transition:
+    opacity var(--amber-duration-normal) var(--amber-easing),
+    transform var(--amber-duration-normal) var(--amber-easing);
+}
+
+.amber-toast-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.amber-toast-leave-active {
+  transition: opacity var(--amber-duration-fast) var(--amber-easing);
+}
+
+.amber-toast-leave-to {
+  opacity: 0;
+}
+
+.amber-toast-move {
+  transition: transform var(--amber-duration-normal) var(--amber-easing);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .amber-dialog {
     animation: none;

@@ -33,3 +33,14 @@ export type { AmberConfirmDialogProps } from './components/AmberConfirmDialog.vu
 export { default as AmberConfirmHost } from './components/AmberConfirmHost.vue'
 export { useConfirm } from './components/useConfirm'
 export type { AmberConfirmOptions } from './components/useConfirm'
+export { default as AmberToast } from './components/AmberToast.vue'
+export type { AmberToastProps } from './components/AmberToast.vue'
+export { default as AmberToastHost } from './components/AmberToastHost.vue'
+export type { AmberToastHostProps } from './components/AmberToastHost.vue'
+export { useToast } from './components/useToast'
+export type {
+  AmberToastAction,
+  AmberToastOptions,
+  AmberToastVariant,
+  AmberToaster,
+} from './components/useToast'

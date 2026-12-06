@@ -24,4 +24,5 @@ export const pages: readonly GalleryPage[] = [
   { group: 'Components', title: 'Switch, checkbox & radio', path: '/components/selection' },
   { group: 'Components', title: 'Card, badge & feedback', path: '/components/card-feedback' },
   { group: 'Components', title: 'Dialog', path: '/components/dialog' },
+  { group: 'Components', title: 'Toast', path: '/components/toast' },
 ]
