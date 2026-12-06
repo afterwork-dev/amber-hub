@@ -1107,6 +1107,7 @@
   top: var(--amber-space-4);
   z-index: 1;
   max-width: calc(100% - 2 * var(--amber-shell-margin));
+  height: calc(100dvh - 2 * var(--amber-space-4));
   max-height: calc(100dvh - 2 * var(--amber-space-4));
   margin: var(--amber-space-4) 0 0;
   margin-inline-start: var(--amber-shell-margin);

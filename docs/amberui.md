@@ -397,7 +397,8 @@ overlay with a scrim.
   the content area with a 24px gap; in narrow mode it has only the content area.
 - The body grows to fill the shell, and in wide mode the drawer stretches to the body's full
   height, so a shell that fills the page (such as with `amber-grow` in a flex column) gives a
-  drawer that runs to the bottom of the screen.
+  drawer that runs to the bottom of the screen. The overlay drawer in narrow mode is the
+  screen's height less 16px above and below.
 - The content area is a `<main>` with a 12-column grid (24px column and row gap); pages place
   their children with `grid-column: span N`.
 - In narrow mode the menu button opens the drawer as an overlay that covers the shell's own box

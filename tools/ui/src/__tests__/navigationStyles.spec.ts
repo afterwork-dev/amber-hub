@@ -36,6 +36,7 @@ describe('styles.css navigation', () => {
 
   it('has no app mark, and stretches the drawer down a growing body', () => {
     expect(css).not.toContain('.amber-app-mark')
+    expect(css).toContain('  height: calc(100dvh - 2 * var(--amber-space-4));')
     expect(css).toContain('.amber-app-shell__body > .amber-nav-drawer {\n  align-self: stretch;\n}')
     expect(css).toContain('.amber-app-shell__body {\n  flex: 1 1 auto;')
   })
