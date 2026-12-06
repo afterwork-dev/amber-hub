@@ -1,8 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { createVuetify } from 'vuetify'
-import { VBtn } from 'vuetify/components/VBtn'
-import { VToolbar } from 'vuetify/components/VToolbar'
+import { defineComponent, h } from 'vue'
+import { AmberToastHost } from '@amber-hub/ui'
 import ApiKeyPage from '../ApiKeyPage.vue'
 import ApiKeyRevealDialog from '../../../components/settings/ApiKeyRevealDialog.vue'
 import NewApiKeyDialog from '../../../components/settings/NewApiKeyDialog.vue'
@@ -25,17 +24,28 @@ const created = {
   expiresAt: '2026-09-30T10:00:00.000Z',
 }
 
+// The page shows toasts, so it is mounted below a toast host, as in App.vue.
+const PageInHost = defineComponent({
+  render: () => h(AmberToastHost, null, { default: () => h(ApiKeyPage) }),
+})
+
+const mounted: VueWrapper[] = []
+
 function mountPage() {
-  return mount(ApiKeyPage, { global: { plugins: [createVuetify({ theme: false })] } })
+  const wrapper = mount(PageInHost, { attachTo: document.body })
+  mounted.push(wrapper)
+  return wrapper
 }
 
 function newButton(wrapper: VueWrapper) {
-  const found = wrapper
-    .findAllComponents(VBtn)
-    .find((candidate) => candidate.props('text') === 'New')
+  const found = wrapper.findAll('button').find((candidate) => candidate.text() === 'New')
 
   if (!found) throw new Error('no New button')
   return found
+}
+
+function toastText(): string {
+  return document.body.querySelector('.amber-toast-region')?.textContent ?? ''
 }
 
 function dialog(wrapper: VueWrapper) {
@@ -51,6 +61,10 @@ async function createKey(wrapper: VueWrapper) {
   dialog(wrapper).vm.$emit('create', { validityDays: 30 })
   await flushPromises()
 }
+
+afterEach(() => {
+  for (const wrapper of mounted.splice(0)) wrapper.unmount()
+})
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -148,19 +162,47 @@ describe('ApiKeyPage delete', () => {
   })
 })
 
-describe('ApiKeyPage bar', () => {
-  it('shows a bar titled "API Keys"', () => {
-    const wrapper = mountPage()
-
-    expect(wrapper.findComponent(VToolbar).exists()).toBe(true)
-    expect(wrapper.findComponent(VToolbar).text()).toContain('API Keys')
+describe('ApiKeyPage header', () => {
+  it('shows a heading titled "API Keys"', () => {
+    expect(mountPage().get('h2').text()).toBe('API Keys')
   })
 
-  it('offers a primary "New" button in the bar', () => {
-    const button = newButton(mountPage())
+  it('offers a primary "New" button', () => {
+    expect(newButton(mountPage()).classes()).toContain('amber-button--primary')
+  })
+})
 
-    expect(button.props('color')).toBe('primary')
-    expect(button.props('variant')).toBe('flat')
+describe('ApiKeyPage toasts', () => {
+  it('confirms a created key with a toast', async () => {
+    vi.mocked(createApiKey).mockResolvedValue(created)
+    const wrapper = mountPage()
+
+    await createKey(wrapper)
+
+    expect(toastText()).toContain('API key created')
+  })
+
+  it('confirms a deleted key with a toast', async () => {
+    vi.mocked(listApiKeys).mockResolvedValue([existingKey])
+    vi.mocked(deleteApiKey).mockResolvedValue(undefined)
+    const wrapper = mountPage()
+    await flushPromises()
+
+    list(wrapper).vm.$emit('delete', existingKey)
+    await flushPromises()
+    deleteDialog(wrapper).vm.$emit('confirm')
+    await flushPromises()
+
+    expect(toastText()).toContain('API key deleted')
+  })
+
+  it('shows no toast when creation fails', async () => {
+    vi.mocked(createApiKey).mockRejectedValue(new Error('boom'))
+    const wrapper = mountPage()
+
+    await createKey(wrapper)
+
+    expect(toastText()).not.toContain('API key created')
   })
 })
 

@@ -1,56 +1,41 @@
 <template>
-  <div class="api-key-list py-4">
-    <div v-if="loading" class="api-key-list-state" aria-live="polite">
-      <v-progress-circular indeterminate color="primary" aria-label="Loading your API keys" />
-      <p class="mt-4">Loading your API keys…</p>
-    </div>
+  <AmberTable
+    :columns="columns"
+    :rows="apiKeys"
+    row-key="id"
+    caption="API keys"
+    hide-caption
+    :loading="loading"
+    :error="error"
+    loading-label="Loading your API keys"
+    actions-label="Key actions"
+    empty-title="No API keys yet"
+    empty-description="Select “New” to create your first API key."
+    @retry="emit('retry')"
+  >
+    <template v-for="key in DIMMED_COLUMNS" :key="key" #[`cell-${key}`]="{ row, value }">
+      <span :class="{ 'amber-text-muted': isExpired(row) }">{{ value }}</span>
+    </template>
 
-    <v-alert v-else-if="error" type="error" variant="tonal" role="alert">
-      <p>{{ error }}</p>
-      <v-btn text="Retry" variant="text" class="mt-2 px-0" @click="emit('retry')" />
-    </v-alert>
+    <template #cell-status="{ row }">
+      <AmberBadge v-if="isExpired(row)" status="info">Expired</AmberBadge>
+      <AmberBadge v-else status="success">Active</AmberBadge>
+    </template>
 
-    <v-data-table
-      v-else-if="apiKeys.length > 0"
-      class="api-key-table"
-      :headers="headers"
-      :items="apiKeys"
-      :items-per-page="-1"
-      :mobile="false"
-      :row-props="rowProps"
-      item-value="id"
-      hide-default-footer
-    >
-      <template #[`item.status`]="{ item }">
-        <v-chip
-          :color="apiKeyStatus(item.expiresAt) === 'active' ? 'success' : undefined"
-          size="small"
-          label
-        >
-          {{ apiKeyStatus(item.expiresAt) === 'active' ? 'Active' : 'Expired' }}
-        </v-chip>
-      </template>
-
-      <template #[`item.actions`]="{ item }">
-        <v-btn
-          :aria-label="`Delete key ${formatApiKeyDescription(item.description)}`"
-          icon="mdi-delete"
-          variant="text"
-          size="small"
-          density="comfortable"
-          @click="emit('delete', item)"
-        />
-      </template>
-    </v-data-table>
-
-    <div v-else class="api-key-list-state">
-      <h2 class="text-h6">No API keys yet</h2>
-      <p class="text-medium-emphasis mt-2">Select “New” to create your first API key.</p>
-    </div>
-  </div>
+    <template #actions="{ row }">
+      <AmberIconButton
+        :icon="Trash2"
+        :ariaLabel="`Delete key ${formatApiKeyDescription(row.description)}`"
+        size="sm"
+        @click="emit('delete', row)"
+      />
+    </template>
+  </AmberTable>
 </template>
 
 <script setup lang="ts">
+import { AmberBadge, AmberIconButton, AmberTable, type AmberTableColumn } from '@amber-hub/ui'
+import { Trash2 } from '@amber-hub/ui/icons'
 import type { ApiKeySummary } from '../../services/apiKeyService'
 import { apiKeyStatus, formatApiKeyDate, formatApiKeyDescription } from '../../utils/formatApiKey'
 
@@ -62,30 +47,21 @@ defineProps<{
 
 const emit = defineEmits<{ retry: []; delete: [apiKey: ApiKeySummary] }>()
 
-const headers = [
+const columns: AmberTableColumn<ApiKeySummary>[] = [
   {
-    title: 'Description',
     key: 'description',
-    value: (item: ApiKeySummary) => formatApiKeyDescription(item.description),
-    sortable: false,
+    title: 'Description',
+    value: (item) => formatApiKeyDescription(item.description),
   },
-  {
-    title: 'Created',
-    key: 'createdAt',
-    value: (item: ApiKeySummary) => formatApiKeyDate(item.createdAt),
-    sortable: false,
-  },
-  {
-    title: 'Expires',
-    key: 'expiresAt',
-    value: (item: ApiKeySummary) => formatApiKeyDate(item.expiresAt),
-    sortable: false,
-  },
-  { title: 'Status', key: 'status', sortable: false },
-  { title: '', key: 'actions', sortable: false, align: 'end' as const },
+  { key: 'createdAt', title: 'Created', value: (item) => formatApiKeyDate(item.createdAt) },
+  { key: 'expiresAt', title: 'Expires', value: (item) => formatApiKeyDate(item.expiresAt) },
+  { key: 'status', title: 'Status' },
 ]
 
-function rowProps({ item }: { item: ApiKeySummary }): Record<string, unknown> {
-  return apiKeyStatus(item.expiresAt) === 'expired' ? { class: 'text-medium-emphasis' } : {}
+// An expired key's text is dimmed; its badge already says Expired.
+const DIMMED_COLUMNS = ['description', 'createdAt', 'expiresAt'] as const
+
+function isExpired(apiKey: ApiKeySummary): boolean {
+  return apiKeyStatus(apiKey.expiresAt) === 'expired'
 }
 </script>
