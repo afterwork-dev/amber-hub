@@ -7,6 +7,7 @@ describe('styles.css dialog', () => {
   it('has the dialog rules', () => {
     for (const selector of [
       '.amber-dialog {',
+      'margin: auto;',
       '.amber-dialog::backdrop',
       'rgba(0, 0, 0, 0.6)',
       '.amber-dialog__panel',

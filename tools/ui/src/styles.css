@@ -168,6 +168,18 @@
   cursor: not-allowed;
 }
 
+/* sm: 36px for dense rows, with the 44px hit area kept by an invisible overhang */
+.amber-icon-button--sm {
+  width: 36px;
+  height: 36px;
+}
+
+.amber-icon-button--sm::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
 .amber-icon-button__dot {
   position: absolute;
   top: 0;
@@ -745,6 +757,8 @@
 }
 
 .amber-dialog {
+  /* The browser centres a modal with margin: auto; set it here so a host reset can't undo it. */
+  margin: auto;
   width: min(480px, calc(100% - 32px));
   max-width: none;
   max-height: calc(100% - 32px);

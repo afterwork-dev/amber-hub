@@ -192,7 +192,12 @@ const retries = ref(0)
     actions-label="Entry actions"
   >
     <template #actions="{ row }">
-      <AmberIconButton :icon="Trash2" :ariaLabel="`Delete ${row.name}`" @click="removeEntry(row)" />
+      <AmberIconButton
+        :icon="Trash2"
+        :ariaLabel="`Delete ${row.name}`"
+        size="sm"
+        @click="removeEntry(row)"
+      />
     </template>
     <template #empty>
       <AmberEmptyState

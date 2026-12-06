@@ -20,6 +20,8 @@ describe('styles.css', () => {
   it('has the button, icon button and spinner rules and a reduced-motion block', () => {
     expect(css).toContain('.amber-button')
     expect(css).toContain('.amber-icon-button')
+    expect(css).toContain('.amber-icon-button--sm {\n  width: 36px;\n  height: 36px;\n}')
+    expect(css).toContain('.amber-icon-button--sm::before')
     expect(css).toContain('.amber-button__spinner')
     expect(css).toContain('@media (prefers-reduced-motion: reduce)')
   })
