@@ -3,7 +3,6 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import RegisterPage from '../RegisterPage.vue'
-import { vuetify } from '../../../plugins/vuetify'
 
 function createTestRouter() {
   return createRouter({
@@ -16,49 +15,55 @@ function createTestRouter() {
   })
 }
 
+function mountPage() {
+  return mount(RegisterPage, { global: { plugins: [createTestRouter()] } })
+}
+
 describe('RegisterPage', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
   })
 
   it('renders a single card centered on the page', () => {
-    const wrapper = mount(RegisterPage, { global: { plugins: [vuetify, createTestRouter()] } })
+    const wrapper = mountPage()
 
-    const cards = wrapper.findAllComponents({ name: 'VCard' })
-    expect(cards).toHaveLength(1)
-
-    const container = wrapper.findComponent({ name: 'VContainer' })
-    expect(container.classes()).toContain('justify-center')
-    expect(container.classes()).toContain('align-center')
+    expect(wrapper.findAllComponents({ name: 'AmberCard' })).toHaveLength(1)
+    expect(wrapper.classes()).toContain('amber-justify-center')
+    expect(wrapper.classes()).toContain('amber-items-center')
   })
 
-  it('shows a "Register" card headline, then outlined inputs labeled per field in order', () => {
-    const wrapper = mount(RegisterPage, { global: { plugins: [vuetify, createTestRouter()] } })
+  it('shows a "Register" card title, then text fields labeled per field in order', () => {
+    const wrapper = mountPage()
 
-    const cardTitle = wrapper.findComponent({ name: 'VCardTitle' })
-    expect(cardTitle.text()).toBe('Register')
+    expect(wrapper.find('.amber-card__title').text()).toBe('Register')
 
-    const textFields = wrapper.findAllComponents({ name: 'VTextField' })
+    const textFields = wrapper.findAllComponents({ name: 'AmberTextField' })
     expect(textFields.map((field) => field.props('label'))).toEqual([
       'Username',
       'Password',
       'Confirm Password',
     ])
-    for (const field of textFields) {
-      expect(field.props('variant')).toBe('outlined')
-    }
+    expect(textFields.map((field) => field.props('type'))).toEqual(['text', 'password', 'password'])
+    expect(wrapper.findAll('input').map((input) => input.attributes('autocomplete'))).toEqual([
+      'username',
+      'new-password',
+      'new-password',
+    ])
   })
 
-  it('shows the Register button bottom-right of the card with a secondary "Log in instead" button to its left', () => {
-    const wrapper = mount(RegisterPage, { global: { plugins: [vuetify, createTestRouter()] } })
+  it('shows the primary Register button at the end with a secondary "Log in instead" button before it', () => {
+    const wrapper = mountPage()
 
-    const buttons = wrapper.findAllComponents({ name: 'VBtn' })
+    const buttons = wrapper.findAllComponents({ name: 'AmberButton' })
     expect(buttons).toHaveLength(2)
     expect(buttons[0]?.text()).toBe('Log in instead')
+    expect(buttons[0]?.props('variant')).toBe('secondary')
     expect(buttons[1]?.text()).toContain('Register')
+    expect(buttons[1]?.props('variant')).toBe('primary')
+    expect(buttons[1]?.attributes('type')).toBe('submit')
 
-    const buttonWrapper = buttons[1]?.element.closest('.d-flex')
-    expect(buttons[0]?.element.closest('.d-flex')).toBe(buttonWrapper)
-    expect(buttonWrapper?.classList.contains('justify-end')).toBe(true)
+    const row = buttons[1]?.element.parentElement
+    expect(buttons[0]?.element.parentElement).toBe(row)
+    expect(row?.classList.contains('amber-justify-end')).toBe(true)
   })
 })

@@ -3,7 +3,6 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import RegisterForm from '../RegisterForm.vue'
-import { vuetify } from '../../../plugins/vuetify'
 
 vi.mock('../../../services/userService', () => ({
   register: vi.fn(),
@@ -34,11 +33,10 @@ describe('RegisterForm navigation', () => {
     const router = createTestRouter()
     await router.push('/register')
     await router.isReady()
-    const wrapper = mount(RegisterForm, { global: { plugins: [vuetify, router] } })
+    const wrapper = mount(RegisterForm, { global: { plugins: [router] } })
 
-    const button = wrapper.findAllComponents({ name: 'VBtn' })[0]!
-    expect(button.props('variant')).toBe('tonal')
-    expect(button.props('color')).toBeUndefined()
+    const button = wrapper.findAllComponents({ name: 'AmberButton' })[0]!
+    expect(button.props('variant')).toBe('secondary')
     expect(button.element.tagName).toBe('A')
     expect(button.attributes('href')).toBe('/login')
     expect(button.text()).toBe('Log in instead')
