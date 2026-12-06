@@ -7,7 +7,7 @@
       :to="{ name: 'settings-api-key' }"
       :active="route.name === 'settings-api-key'"
     >
-      API Key
+      API Keys
     </AmberNavItem>
   </AmberNavDrawer>
 </template>

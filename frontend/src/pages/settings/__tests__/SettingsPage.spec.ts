@@ -48,7 +48,7 @@ describe('SettingsPage', () => {
 
     await wrapper.get('[aria-label="Open navigation"]').trigger('click')
 
-    expect(wrapper.get('.amber-nav-drawer').text()).toContain('API Key')
+    expect(wrapper.get('.amber-nav-drawer').text()).toContain('API Keys')
     wrapper.unmount()
   })
 
