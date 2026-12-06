@@ -1,10 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { h } from 'vue'
 import { mount } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
-import { VApp } from 'vuetify/components'
 import SettingsBar from '../SettingsBar.vue'
-import { vuetify } from '../../../plugins/vuetify'
 
 function createTestRouter() {
   return createRouter({
@@ -21,25 +18,22 @@ async function mountSettingsBar() {
   router.push('/settings')
   await router.isReady()
 
-  return mount(VApp, {
-    slots: { default: () => h(SettingsBar) },
-    global: { plugins: [vuetify, router] },
-  })
+  return mount(SettingsBar, { global: { plugins: [router] } })
 }
 
 describe('SettingsBar', () => {
-  it('renders an app bar titled "Settings"', async () => {
+  it('renders a top bar titled "Settings"', async () => {
     const wrapper = await mountSettingsBar()
 
-    expect(wrapper.findComponent({ name: 'VAppBar' }).exists()).toBe(true)
-    expect(wrapper.text()).toContain('Settings')
+    expect(wrapper.get('header.amber-top-bar').exists()).toBe(true)
+    expect(wrapper.get('.amber-top-bar__name').text()).toBe('Settings')
   })
 
-  it('renders a back control pointing at the home page', async () => {
+  it('renders a back link pointing at the home page', async () => {
     const wrapper = await mountSettingsBar()
 
-    const back = wrapper.find('[aria-label="Back"]')
-    expect(back.exists()).toBe(true)
+    const back = wrapper.get('[aria-label="Back"]')
+    expect(back.element.tagName).toBe('A')
     expect(back.attributes('href')).toBe('/')
   })
 
@@ -47,6 +41,6 @@ describe('SettingsBar', () => {
     const wrapper = await mountSettingsBar()
 
     expect(wrapper.text()).not.toContain('Hello,')
-    expect(wrapper.findComponent({ name: 'VMenu' }).exists()).toBe(false)
+    expect(wrapper.find('.amber-top-bar__end').exists()).toBe(false)
   })
 })

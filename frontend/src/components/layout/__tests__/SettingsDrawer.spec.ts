@@ -1,10 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { h } from 'vue'
 import { mount } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
-import { VApp } from 'vuetify/components'
 import SettingsDrawer from '../SettingsDrawer.vue'
-import { vuetify } from '../../../plugins/vuetify'
 
 function createTestRouter() {
   return createRouter({
@@ -16,37 +13,49 @@ function createTestRouter() {
   })
 }
 
-async function mountSettingsDrawer() {
+async function mountSettingsDrawer(path = '/settings') {
   const router = createTestRouter()
-  router.push('/settings')
+  router.push(path)
   await router.isReady()
 
-  return mount(VApp, {
-    slots: { default: () => h(SettingsDrawer) },
-    global: { plugins: [vuetify, router] },
-  })
+  return mount(SettingsDrawer, { global: { plugins: [router] } })
 }
 
 describe('SettingsDrawer', () => {
-  it('renders a permanent navigation drawer', async () => {
+  it('renders a navigation drawer labelled Settings', async () => {
     const wrapper = await mountSettingsDrawer()
 
-    expect(wrapper.findComponent({ name: 'VNavigationDrawer' }).props('permanent')).toBe(true)
+    const nav = wrapper.get('nav.amber-nav-drawer')
+    expect(nav.attributes('aria-label')).toBe('Settings')
   })
 
-  it('lists exactly one entry, "API Key", linking to the settings page', async () => {
+  it('has no header and no section label, since the top bar already says Settings', async () => {
     const wrapper = await mountSettingsDrawer()
 
-    const items = wrapper.findAllComponents({ name: 'VListItem' })
+    expect(wrapper.find('.amber-nav-drawer__header').exists()).toBe(false)
+    expect(wrapper.find('.amber-nav-section').exists()).toBe(false)
+    expect(wrapper.text()).toBe('API Keys')
+  })
+
+  it('lists exactly one entry, "API Keys", linking to the settings page', async () => {
+    const wrapper = await mountSettingsDrawer()
+
+    const items = wrapper.findAll('.amber-nav-item')
     expect(items).toHaveLength(1)
-    expect(items[0]?.text()).toBe('API Key')
-    expect(items[0]?.find('a').attributes('href')).toBe('/settings')
+    expect(items[0]?.text()).toBe('API Keys')
+    expect(items[0]?.attributes('href')).toBe('/settings')
   })
 
-  it('shows "API Key" as selected while the settings page is displayed', async () => {
-    const wrapper = await mountSettingsDrawer()
+  it('shows "API Keys" as selected while the settings page is displayed', async () => {
+    const item = (await mountSettingsDrawer()).get('.amber-nav-item')
 
-    const item = wrapper.findComponent({ name: 'VListItem' })
-    expect(item.classes()).toContain('v-list-item--active')
+    expect(item.classes()).toContain('amber-nav-item--active')
+    expect(item.attributes('aria-current')).toBe('page')
+  })
+
+  it('does not mark "API Keys" as selected on another page', async () => {
+    const item = (await mountSettingsDrawer('/')).get('.amber-nav-item')
+
+    expect(item.classes()).not.toContain('amber-nav-item--active')
   })
 })

@@ -1,16 +1,18 @@
 <template>
-  <AppBar>
-    <v-btn
-      icon="mdi-arrow-left"
-      variant="text"
-      aria-label="Back"
-      :to="{ name: 'dashboard' }"
-      class="ml-2"
-    />
-    <v-app-bar-title>Settings</v-app-bar-title>
-  </AppBar>
+  <AmberTopBar app-name="Settings">
+    <template #start>
+      <AmberIconButton
+        :icon="ArrowLeft"
+        ariaLabel="Back"
+        :as="RouterLink"
+        :to="{ name: 'dashboard' }"
+      />
+    </template>
+  </AmberTopBar>
 </template>
 
 <script setup lang="ts">
-import AppBar from './AppBar.vue'
+import { RouterLink } from 'vue-router'
+import { AmberIconButton, AmberTopBar } from '@amber-hub/ui'
+import { ArrowLeft } from '@amber-hub/ui/icons'
 </script>
