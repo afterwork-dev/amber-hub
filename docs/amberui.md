@@ -443,6 +443,15 @@ take.
   - while it waits, the spinner keeps its space but is `visibility: hidden`, so the layout
     doesn't jump and it stays out of the accessibility tree.
 
+- **Loading state** [derived]: for a section or page that is loading and whose layout isn't
+  known yet, so skeletons can't copy it (such as an app's frontend loading in the Hub).
+  `AmberLoadingState` takes `label` (default "Loading…") and lays out like the empty state
+  (4.16): a centred column, at most 400px wide, with 48px vertical padding, holding a 32px
+  spinner and, 16px below, the label in body text-secondary. The whole state appears after
+  300ms and keeps its space with `visibility: hidden` while it waits. It is a
+  `role="status"` live region with `aria-busy="true"`, and the visible label names it, so the
+  spinner inside is `aria-hidden`.
+
 ### 4.12 Toast
 
 A toast briefly confirms something that just happened, such as "Entry saved", without
