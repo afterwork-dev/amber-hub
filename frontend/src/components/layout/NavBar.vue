@@ -3,7 +3,7 @@
     <template #end>
       <AmberMenu>
         <template #trigger="{ props: triggerProps }">
-          <AmberButton :leading-icon="User" v-bind="triggerProps">
+          <AmberButton :leading-icon="User" icon-only-on-phone v-bind="triggerProps">
             Hello, {{ authStore.username }}
           </AmberButton>
         </template>

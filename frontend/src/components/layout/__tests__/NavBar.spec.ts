@@ -80,6 +80,15 @@ describe('NavBar', () => {
     expect(trigger(wrapper).find('svg').exists()).toBe(true)
   })
 
+  it('shrinks the menu button to its icon on phones, keeping the greeting as its name', async () => {
+    signIn()
+
+    const { wrapper } = await mountNavBar()
+
+    expect(trigger(wrapper).classes()).toContain('amber-button--icon-only-on-phone')
+    expect(trigger(wrapper).get('.amber-button__label').text()).toBe('Hello, alice')
+  })
+
   it('opens a menu with "Settings" above "Logout" when the button is clicked', async () => {
     signIn()
     const { wrapper } = await mountNavBar()
