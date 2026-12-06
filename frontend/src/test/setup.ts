@@ -19,3 +19,12 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
   this.removeAttribute('open')
   this.dispatchEvent(new Event('close'))
 }
+
+// jsdom has no popover API, so AmberMenu's showPopover() and hidePopover() only toggle a
+// `data-popover-open` attribute here.
+HTMLElement.prototype.showPopover ??= function (this: HTMLElement) {
+  this.setAttribute('data-popover-open', '')
+}
+HTMLElement.prototype.hidePopover ??= function (this: HTMLElement) {
+  this.removeAttribute('data-popover-open')
+}

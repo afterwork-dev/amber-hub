@@ -1,12 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { h } from 'vue'
 import { mount } from '@vue/test-utils'
 import { createRouter, createMemoryHistory, RouterView } from 'vue-router'
 import { createPinia, setActivePinia } from 'pinia'
-import { VApp } from 'vuetify/components'
 import HomePage from '../HomePage.vue'
 import DashboardPage from '../DashboardPage.vue'
-import { vuetify } from '../../../plugins/vuetify'
 
 const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -23,30 +20,40 @@ function createTestRouter() {
   })
 }
 
-function mountHomePage(router: ReturnType<typeof createTestRouter>) {
-  return mount(VApp, {
-    slots: { default: () => h(RouterView) },
-    global: { plugins: [vuetify, router] },
-  })
-}
-
 describe('HomePage', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
   })
 
-  it('renders the navigation bar, the permanent drawer, and the dashboard by default', async () => {
+  async function mountHomePage() {
     const router = createTestRouter()
     router.push('/')
     await router.isReady()
-
-    const wrapper = mountHomePage(router)
+    const wrapper = mount(RouterView, { global: { plugins: [router] }, attachTo: document.body })
     await flushPromises()
-    await wrapper.vm.$nextTick()
+    return wrapper
+  }
 
-    expect(wrapper.findComponent({ name: 'VAppBar' }).exists()).toBe(true)
-    expect(wrapper.findComponent({ name: 'VNavigationDrawer' }).props('permanent')).toBe(true)
-    expect(wrapper.findComponent(DashboardPage).exists()).toBe(true)
-    expect(wrapper.text()).not.toContain('Greeting')
+  it('renders the AmberUI app shell with the top bar and the dashboard by default', async () => {
+    const wrapper = await mountHomePage()
+
+    const shell = wrapper.get('.amber-app-shell')
+    expect(shell.classes()).toContain('amber-grow')
+    expect(shell.get('.amber-top-bar__name').text()).toBe('Amber Hub')
+    expect(shell.find('main.amber-app-shell__content').findComponent(DashboardPage).exists()).toBe(
+      true,
+    )
+    wrapper.unmount()
+  })
+
+  it('opens the drawer from the menu button on a narrow screen', async () => {
+    // jsdom has no layout, so the shell measures 0px wide and is in narrow mode.
+    const wrapper = await mountHomePage()
+    expect(wrapper.find('.amber-nav-drawer').exists()).toBe(false)
+
+    await wrapper.get('[aria-label="Open navigation"]').trigger('click')
+
+    expect(wrapper.get('.amber-nav-drawer').text()).toContain('Dashboard')
+    wrapper.unmount()
   })
 })
