@@ -26,6 +26,20 @@ describe('AmberNavDrawer', () => {
     expect(wrapper.get('.amber-nav-drawer__account').find('button').exists()).toBe(true)
   })
 
+  it('has no app mark, and no header without appName', () => {
+    expect(
+      mount(AmberNavDrawer, { props: { appName: 'Treasury' } })
+        .find('.amber-app-mark')
+        .exists(),
+    ).toBe(false)
+
+    const wrapper = mount(AmberNavDrawer, {
+      slots: { default: () => h(AmberNavItem, { href: '#' }, () => 'API Key') },
+    })
+    expect(wrapper.find('.amber-nav-drawer__header').exists()).toBe(false)
+    expect(wrapper.get('.amber-nav-drawer__sections').text()).toBe('API Key')
+  })
+
   it('renders the account wrapper only with the account slot', () => {
     const wrapper = mount(AmberNavDrawer, { props: { appName: 'Treasury', label: 'Menu' } })
     expect(wrapper.attributes('aria-label')).toBe('Menu')

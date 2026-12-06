@@ -818,15 +818,7 @@
   }
 }
 
-/* navigation: app mark, nav item, top bar, drawer, account switcher */
-.amber-app-mark {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--amber-radius-sm);
-  background: var(--amber-accent-500);
-}
-
+/* navigation: nav item, top bar, drawer, account switcher */
 .amber-nav-item {
   box-sizing: border-box;
   display: flex;
@@ -951,6 +943,10 @@
   overflow-y: auto;
 }
 
+.amber-nav-drawer__sections:first-child {
+  padding-top: var(--amber-space-4);
+}
+
 .amber-nav-drawer__account {
   flex: none;
   padding: var(--amber-space-4);
@@ -1070,6 +1066,7 @@
 }
 
 .amber-app-shell__body {
+  flex: 1 1 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
@@ -1078,6 +1075,11 @@
 
 .amber-app-shell:not(.amber-app-shell--narrow) > .amber-app-shell__body {
   grid-template-columns: 288px minmax(0, 1fr);
+}
+
+/* The drawer column runs the full height of the body, which fills a shell that grows. */
+.amber-app-shell__body > .amber-nav-drawer {
+  align-self: stretch;
 }
 
 .amber-app-shell__content {

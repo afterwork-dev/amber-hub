@@ -12,19 +12,19 @@ describe('AmberTopBar', () => {
     expect(wrapper.element.tagName).toBe('HEADER')
     expect(wrapper.classes()).toEqual(['amber-top-bar'])
     expect(wrapper.get('.amber-top-bar__name').text()).toBe('Treasury')
-    expect(wrapper.get('.amber-app-mark').attributes('aria-hidden')).toBe('true')
+    expect(wrapper.find('.amber-app-mark').exists()).toBe(false)
     expect(wrapper.get('nav').attributes('aria-label')).toBe('Areas')
     expect(wrapper.get('.amber-top-bar__end').text()).toBe('Bell')
   })
 
-  it('renders the start slot before the app mark, and no wrapper without it', () => {
+  it('renders the start slot before the name, and no wrapper without it', () => {
     const withStart = mount(AmberTopBar, {
       props: { appName: 'Settings' },
       slots: { start: '<button>Back</button>' },
     })
     const start = withStart.get('.amber-top-bar__start')
     expect(start.text()).toBe('Back')
-    expect(start.element.nextElementSibling?.classList.contains('amber-app-mark')).toBe(true)
+    expect(start.element.nextElementSibling?.classList.contains('amber-top-bar__name')).toBe(true)
 
     const without = mount(AmberTopBar, { props: { appName: 'Settings' } })
     expect(without.find('.amber-top-bar__start').exists()).toBe(false)
