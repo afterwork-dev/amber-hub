@@ -22,6 +22,8 @@ export { default as AmberStatusMessage } from './components/AmberStatusMessage.v
 export type { AmberStatusMessageProps } from './components/AmberStatusMessage.vue'
 export { default as AmberSpinner } from './components/AmberSpinner.vue'
 export type { AmberSpinnerProps } from './components/AmberSpinner.vue'
+export { default as AmberLoadingState } from './components/AmberLoadingState.vue'
+export type { AmberLoadingStateProps } from './components/AmberLoadingState.vue'
 export { default as AmberEmptyState } from './components/AmberEmptyState.vue'
 export type { AmberEmptyStateProps } from './components/AmberEmptyState.vue'
 export { default as AmberSkeleton } from './components/AmberSkeleton.vue'

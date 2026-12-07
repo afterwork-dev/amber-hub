@@ -5,6 +5,7 @@ import {
   AmberButton,
   AmberCard,
   AmberEmptyState,
+  AmberLoadingState,
   AmberSkeleton,
   AmberSpinner,
   AmberStatusMessage,
@@ -97,6 +98,13 @@ function reset() {
     <AmberButton variant="primary" size="sm" loading>Primary</AmberButton>
     <AmberButton loading>Secondary</AmberButton>
     <AmberButton size="sm" loading>Secondary</AmberButton>
+  </div>
+
+  <h2 class="section-heading">Loading state</h2>
+  <div class="card-row">
+    <AmberCard class="sample-card">
+      <AmberLoadingState label="Loading Treasury…" />
+    </AmberCard>
   </div>
 
   <h2 class="section-heading">Empty state</h2>

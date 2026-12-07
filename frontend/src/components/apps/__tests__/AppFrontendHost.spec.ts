@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { ref, type Ref } from 'vue'
-import { vuetify } from '../../../plugins/vuetify'
 import AppFrontendHost from '../AppFrontendHost.vue'
 
 vi.mock('../../../composables/useAppFrontendLoader', () => ({
@@ -29,46 +28,57 @@ describe('AppFrontendHost', () => {
     vi.mocked(useAppFrontendLoader).mockReturnValue({ load, unload, loading, error })
   })
 
-  it('shows a loading state while the load is pending', async () => {
+  it('shows a centred AmberUI loading state while the load is pending', async () => {
     loading.value = true
     const wrapper = mount(AppFrontendHost, {
       props: { appId: 'widget-app', entry: 'frontend/index.js' },
-      global: { plugins: [vuetify] },
     })
     await flushPromises()
 
-    expect(wrapper.find('[role="status"]').exists()).toBe(true)
+    const status = wrapper.get('[role="status"]')
+    expect(status.classes()).toContain('amber-loading-state')
+    expect(status.find('.amber-spinner--32').exists()).toBe(true)
+    expect(status.text()).toBe('Loading…')
+  })
+
+  it('names the app in the loading state when its name is given', async () => {
+    loading.value = true
+    const wrapper = mount(AppFrontendHost, {
+      props: { appId: 'widget-app', entry: 'frontend/index.js', appName: 'Widget' },
+    })
+    await flushPromises()
+
+    expect(wrapper.get('[role="status"]').text()).toBe('Loading Widget…')
   })
 
   it("passes the component's own container element to the loader and calls load with appId/entry", async () => {
     const wrapper = mount(AppFrontendHost, {
       props: { appId: 'widget-app', entry: 'frontend/index.js' },
-      global: { plugins: [vuetify] },
     })
     await flushPromises()
 
-    const containerArg = vi.mocked(useAppFrontendLoader).mock.calls[0]?.[0] as Ref<HTMLElement | null>
+    const containerArg = vi.mocked(useAppFrontendLoader).mock
+      .calls[0]?.[0] as Ref<HTMLElement | null>
     expect(containerArg.value).toBeInstanceOf(HTMLElement)
     expect(wrapper.element.contains(containerArg.value)).toBe(true)
     expect(load).toHaveBeenCalledWith('widget-app', 'frontend/index.js')
   })
 
-  it('renders a v-alert error state instead of a blank container on failure', async () => {
+  it('renders an AmberUI error message instead of a blank container on failure', async () => {
     error.value = 'Failed to load app frontend'
     const wrapper = mount(AppFrontendHost, {
       props: { appId: 'widget-app', entry: 'frontend/index.js' },
-      global: { plugins: [vuetify] },
     })
     await flushPromises()
 
-    expect(wrapper.findComponent({ name: 'VAlert' }).exists()).toBe(true)
+    const message = wrapper.get('.amber-status-message--error')
+    expect(message.attributes('role')).toBe('alert')
     expect(wrapper.text()).toContain('Failed to load app frontend')
   })
 
   it('calls unmount when the component unmounts', async () => {
     const wrapper = mount(AppFrontendHost, {
       props: { appId: 'widget-app', entry: 'frontend/index.js' },
-      global: { plugins: [vuetify] },
     })
     await flushPromises()
 
