@@ -18,6 +18,12 @@ const categories: AmberSegmentedItem<string>[] = [
   { value: 'inheritance', label: 'Inheritance' },
 ]
 
+const filter = ref('all')
+const filters: AmberSegmentedItem<string>[] = [
+  { value: 'all', label: 'All' },
+  ...categories.slice(1),
+]
+
 const chart = ref('bar')
 const charts: AmberSegmentedItem<string>[] = [
   { value: 'bar', label: 'Bars', icon: ChartColumn },
@@ -67,8 +73,23 @@ onMounted(() => {
   <p class="result">Period: {{ period }} · Category: {{ category }}</p>
   <p class="note">
     When a container is too narrow for the segments, labels end in an ellipsis. At phone width, four
-    long labels don't fit: use a select there.
+    long labels don't fit: use selectOnPhone, below.
   </p>
+
+  <h2 class="section-heading">Select on phones</h2>
+  <p class="note">
+    With select-on-phone, the control is a select with the same items below 768px of window width.
+    Make the window narrow to see it switch.
+  </p>
+  <div class="row">
+    <AmberSegmentedControl
+      v-model="filter"
+      :items="filters"
+      select-on-phone
+      aria-label="Treasury filter"
+    />
+  </div>
+  <p class="result">Filter: {{ filter }}</p>
 
   <h2 class="section-heading">Icons</h2>
   <div class="row">

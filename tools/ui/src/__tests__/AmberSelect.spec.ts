@@ -108,4 +108,37 @@ describe('AmberSelect', () => {
     expect(wrapper.find('select').classes()).not.toContain('extra')
     expect(wrapper.find('select').attributes('name')).toBe('pick')
   })
+
+  it('shows a disabled placeholder option while nothing is chosen', () => {
+    const wrapper = mount(AmberSelect, {
+      props: { items, label: 'Pick', placeholder: 'Choose one', modelValue: null },
+    })
+    const select = wrapper.get('select').element as HTMLSelectElement
+    const options = wrapper.findAll('option')
+    expect(options[0]?.text()).toBe('Choose one')
+    expect(options[0]?.attributes('disabled')).toBeDefined()
+    expect(select.selectedIndex).toBe(0)
+    expect(wrapper.classes()).toContain('amber-select--placeholder')
+  })
+
+  it('selects the matching item past the placeholder and emits the right value', async () => {
+    const wrapper = mount(AmberSelect, {
+      props: { items, label: 'Pick', placeholder: 'Choose one', modelValue: 2 },
+    })
+    const select = wrapper.get('select')
+    expect((select.element as HTMLSelectElement).selectedIndex).toBe(2)
+    expect(wrapper.classes()).not.toContain('amber-select--placeholder')
+    ;(select.element as HTMLSelectElement).selectedIndex = 1
+    await select.trigger('change')
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([1])
+  })
+
+  it('goes back to the placeholder when the value is cleared', async () => {
+    const wrapper = mount(AmberSelect, {
+      props: { items, label: 'Pick', placeholder: 'Choose one', modelValue: 2 },
+    })
+    await wrapper.setProps({ modelValue: null })
+    expect((wrapper.get('select').element as HTMLSelectElement).selectedIndex).toBe(0)
+    expect(wrapper.classes()).toContain('amber-select--placeholder')
+  })
 })

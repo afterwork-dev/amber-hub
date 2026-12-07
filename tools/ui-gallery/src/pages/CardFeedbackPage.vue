@@ -16,6 +16,12 @@ const statuses = ['success', 'warning', 'error', 'info'] as const
 const spinnerSizes = [16, 20, 32] as const
 const surfaces = ['canvas', 'base', 'card', 'raised'] as const
 
+const assets = [
+  { name: 'MSCI World ETF', total: '€ 1.284,16' },
+  { name: 'Dividend fund', total: '€ 412,90' },
+]
+const opened = ref<string>()
+
 const dismissed = ref<string[]>([])
 function dismiss(id: string) {
   dismissed.value = [...dismissed.value, id]
@@ -41,6 +47,29 @@ function reset() {
       <template #actions><AmberButton variant="primary">Open workspace</AmberButton></template>
     </AmberCard>
   </div>
+
+  <h2 class="section-heading">Interactive card</h2>
+  <div class="card-row">
+    <AmberCard v-for="asset in assets" :key="asset.name" interactive class="sample-card">
+      <template #title>
+        <h3 class="amber-type-body amber-m-0">
+          <button type="button" class="amber-card__link" @click="opened = asset.name">
+            {{ asset.name }}
+          </button>
+        </h3>
+      </template>
+      <p class="amber-type-subheading amber-text-primary amber-m-0">{{ asset.total }}</p>
+    </AmberCard>
+    <AmberCard interactive class="sample-card amber-is-focus">
+      <template #title>
+        <h3 class="amber-type-body amber-m-0">
+          <button type="button" class="amber-card__link" tabindex="-1">Focused</button>
+        </h3>
+      </template>
+      <p class="amber-type-subheading amber-text-primary amber-m-0">€ 980,50</p>
+    </AmberCard>
+  </div>
+  <p class="sample-text amber-mt-4">Opened: {{ opened ?? '—' }}</p>
 
   <h2 class="section-heading">Badge</h2>
   <div class="row">

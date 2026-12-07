@@ -10,6 +10,8 @@ import {
   watch,
   type Component,
 } from 'vue'
+import AmberSelect from './AmberSelect.vue'
+import { PHONE_QUERY, useMediaQuery } from './media'
 
 export interface AmberSegmentedItem<T extends string | number = string | number> {
   value: T
@@ -26,6 +28,7 @@ export interface AmberSegmentedControlProps<T extends string | number = string |
   size?: 'md' | 'sm'
   block?: boolean
   disabled?: boolean
+  selectOnPhone?: boolean
 }
 
 const props = withDefaults(defineProps<AmberSegmentedControlProps<T>>(), {
@@ -34,6 +37,7 @@ const props = withDefaults(defineProps<AmberSegmentedControlProps<T>>(), {
   size: 'md',
   block: false,
   disabled: false,
+  selectOnPhone: false,
 })
 
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
@@ -84,6 +88,25 @@ function select(item: AmberSegmentedItem<T>) {
 
 const root = useTemplateRef<HTMLElement>('root')
 
+// With selectOnPhone, phone-width viewports get a select instead, because the labels of four or
+// five segments don't fit there.
+const phone = useMediaQuery(PHONE_QUERY)
+const asSelect = computed(() => props.selectOnPhone && phone.value)
+const selectItems = computed(() =>
+  props.items.map((item) => ({
+    value: item.value,
+    label: item.label ?? item.ariaLabel ?? String(item.value),
+    disabled: item.disabled,
+  })),
+)
+
+const selectValue = computed(() => props.modelValue as T | undefined)
+
+function onSelectChange(value: T) {
+  const item = props.items.find((candidate) => candidate.value === value)
+  if (item) select(item)
+}
+
 // Read in DOM order: a v-for template ref array doesn't promise the items' order.
 const segments = () => [
   ...(root.value?.querySelectorAll<HTMLButtonElement>(':scope > .amber-segmented__segment') ?? []),
@@ -133,8 +156,9 @@ function observe() {
 
 watch([selectedIndex, () => props.size, () => props.block], measure, { flush: 'post' })
 watch(
-  () => props.items,
+  [() => props.items, asSelect],
   () => {
+    animated.value = false
     measure()
     observe()
   },
@@ -154,7 +178,16 @@ onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
+  <AmberSelect
+    v-if="asSelect"
+    :items="selectItems"
+    :model-value="selectValue"
+    :aria-label="ariaLabel"
+    :disabled="disabled"
+    @update:model-value="onSelectChange"
+  />
   <div
+    v-else
     ref="root"
     role="radiogroup"
     class="amber-segmented"

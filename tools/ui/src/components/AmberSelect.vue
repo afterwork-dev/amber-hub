@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="T extends string | number">
+import { computed } from 'vue'
 import { ChevronDown } from '../icons'
 import { useField } from './useField'
 
@@ -10,8 +11,9 @@ export interface AmberSelectItem<T extends string | number> {
 
 export interface AmberSelectProps<T extends string | number = string | number> {
   items: AmberSelectItem<T>[]
-  modelValue?: T
+  modelValue?: T | null
   label?: string
+  placeholder?: string
   ariaLabel?: string
   hint?: string
   error?: string
@@ -24,6 +26,7 @@ defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<AmberSelectProps<T>>(), {
   modelValue: undefined,
   label: undefined,
+  placeholder: undefined,
   ariaLabel: undefined,
   hint: undefined,
   error: undefined,
@@ -35,8 +38,15 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
 
 const { controlId, hasError, hintId, errorId, describedBy } = useField('AmberSelect', props)
 
+const selectedIndex = computed(() =>
+  props.items.findIndex((item) => item.value === props.modelValue),
+)
+// With a placeholder and no matching value, the placeholder option is the one shown.
+const showingPlaceholder = computed(() => Boolean(props.placeholder) && selectedIndex.value === -1)
+
 function onChange(event: Event) {
-  const item = props.items[(event.target as HTMLSelectElement).selectedIndex]
+  const offset = props.placeholder ? 1 : 0
+  const item = props.items[(event.target as HTMLSelectElement).selectedIndex - offset]
   if (item) emit('update:modelValue', item.value)
 }
 </script>
@@ -49,6 +59,7 @@ function onChange(event: Event) {
       {
         'amber-select--error': hasError,
         'amber-select--disabled': disabled,
+        'amber-select--placeholder': showingPlaceholder,
       },
     ]"
     :style="$attrs.style as string"
@@ -59,13 +70,16 @@ function onChange(event: Event) {
         v-bind="{ ...$attrs, class: undefined, style: undefined }"
         :id="controlId"
         class="amber-select__control"
-        :value="modelValue"
+        :value="showingPlaceholder ? '' : modelValue"
         :disabled="disabled"
         :aria-label="!label && ariaLabel ? ariaLabel : undefined"
         :aria-describedby="describedBy"
         :aria-invalid="hasError ? 'true' : undefined"
         @change="onChange"
       >
+        <option v-if="placeholder" value="" disabled>
+          {{ placeholder }}
+        </option>
         <option
           v-for="item in items"
           :key="item.value"

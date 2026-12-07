@@ -11,12 +11,14 @@ export interface AmberDialogProps {
   modelValue?: boolean
   title?: string
   persistent?: boolean
+  size?: 'md' | 'lg'
 }
 
 const props = withDefaults(defineProps<AmberDialogProps>(), {
   modelValue: false,
   title: undefined,
   persistent: false,
+  size: 'md',
 })
 
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
@@ -99,6 +101,7 @@ onBeforeUnmount(() => {
   <dialog
     ref="dialog"
     class="amber-dialog"
+    :class="{ 'amber-dialog--lg': size === 'lg' }"
     role="dialog"
     aria-modal="true"
     :aria-labelledby="titleId"
@@ -113,7 +116,12 @@ onBeforeUnmount(() => {
         <slot name="title">{{ title }}</slot>
       </h2>
       <div v-if="$slots.default" class="amber-dialog__body"><slot /></div>
-      <div v-if="$slots.actions" class="amber-dialog__actions"><slot name="actions" /></div>
+      <div v-if="$slots.actions || $slots['actions-start']" class="amber-dialog__actions">
+        <div v-if="$slots['actions-start']" class="amber-dialog__actions-start">
+          <slot name="actions-start" />
+        </div>
+        <slot name="actions" />
+      </div>
     </div>
   </dialog>
 </template>

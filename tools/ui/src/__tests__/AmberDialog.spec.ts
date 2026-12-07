@@ -126,4 +126,24 @@ describe('AmberDialog', () => {
     wrapper.unmount()
     expect(close).toHaveBeenCalledTimes(1)
   })
+
+  it('adds amber-dialog--lg for size lg', () => {
+    expect(
+      mount(AmberDialog, { props: { size: 'lg' } })
+        .get('dialog')
+        .classes(),
+    ).toContain('amber-dialog--lg')
+  })
+
+  it('puts the actions-start slot first in the actions row', () => {
+    const wrapper = mount(AmberDialog, {
+      slots: { 'actions-start': 'Delete', actions: 'Save' },
+    })
+    const actions = wrapper.get('.amber-dialog__actions')
+    expect(actions.element.firstElementChild?.className).toBe('amber-dialog__actions-start')
+    expect(actions.get('.amber-dialog__actions-start').text()).toBe('Delete')
+    expect(actions.text()).toBe('DeleteSave')
+    const startOnly = mount(AmberDialog, { slots: { 'actions-start': 'Delete' } })
+    expect(startOnly.find('.amber-dialog__actions').exists()).toBe(true)
+  })
 })

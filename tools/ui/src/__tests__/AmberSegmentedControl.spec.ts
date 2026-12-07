@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AmberSegmentedControl, type AmberSegmentedItem } from '../index'
 import { CalendarDays } from '../icons'
@@ -271,5 +271,94 @@ describe('AmberSegmentedControl', () => {
       },
     })
     expect(warnings(spy).some((w) => w.includes('two to five items'))).toBe(true)
+  })
+
+  describe('selectOnPhone', () => {
+    const categories: AmberSegmentedItem<string>[] = [
+      { value: 'all', label: 'All' },
+      { value: 'gold', label: 'Gold' },
+      { value: 'collectible', label: 'Collectible' },
+      { value: 'inheritance', label: 'Inheritance' },
+    ]
+
+    function stubPhone(initial: boolean) {
+      const listeners: ((event: MediaQueryListEvent) => void)[] = []
+      const list = {
+        matches: initial,
+        addEventListener: (_: string, listener: (event: MediaQueryListEvent) => void) =>
+          listeners.push(listener),
+        removeEventListener: vi.fn(),
+      }
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn((query: string) => {
+          expect(query).toBe('(max-width: 767.98px)')
+          return list
+        }),
+      )
+      return (matches: boolean) => {
+        list.matches = matches
+        for (const listener of listeners) listener({ matches } as MediaQueryListEvent)
+      }
+    }
+
+    function mountFilter(selectOnPhone = true) {
+      const value = ref('all')
+      const wrapper = mount(
+        defineComponent({
+          setup: () => () =>
+            h(AmberSegmentedControl, {
+              modelValue: value.value,
+              'onUpdate:modelValue': (next: string | number) => (value.value = String(next)),
+              items: categories,
+              ariaLabel: 'Category',
+              selectOnPhone,
+            }),
+        }),
+        { attachTo: document.body },
+      )
+      return { wrapper, value }
+    }
+
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('renders a labelled select with the same items at phone width', async () => {
+      stubPhone(true)
+      const { wrapper, value } = mountFilter()
+      await nextTick()
+      expect(wrapper.find('[role="radiogroup"]').exists()).toBe(false)
+      const select = wrapper.get('select')
+      expect(select.attributes('aria-label')).toBe('Category')
+      expect(wrapper.findAll('option').map((option) => option.text())).toEqual([
+        'All',
+        'Gold',
+        'Collectible',
+        'Inheritance',
+      ])
+      ;(select.element as HTMLSelectElement).selectedIndex = 2
+      await select.trigger('change')
+      expect(value.value).toBe('collectible')
+    })
+
+    it('switches between segments and select as the viewport crosses phone width', async () => {
+      const setPhone = stubPhone(false)
+      const { wrapper } = mountFilter()
+      await nextTick()
+      expect(wrapper.find('[role="radiogroup"]').exists()).toBe(true)
+      setPhone(true)
+      await nextTick()
+      expect(wrapper.find('select').exists()).toBe(true)
+      setPhone(false)
+      await nextTick()
+      expect(wrapper.find('[role="radiogroup"]').exists()).toBe(true)
+      expect(wrapper.find('select').exists()).toBe(false)
+    })
+
+    it('keeps the segments at phone width without selectOnPhone', async () => {
+      stubPhone(true)
+      const { wrapper } = mountFilter(false)
+      await nextTick()
+      expect(wrapper.find('[role="radiogroup"]').exists()).toBe(true)
+    })
   })
 })

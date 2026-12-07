@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { AmberSelect, AmberTextField } from '@amber-hub/ui'
-import { Search } from '@amber-hub/ui/icons'
+import { AmberIconButton, AmberSelect, AmberTextField } from '@amber-hub/ui'
+import { Diff, Search } from '@amber-hub/ui/icons'
 
 const items = [
   { value: 'amber', label: 'Amber' },
@@ -29,6 +29,23 @@ const textValues = ref<Record<string, string>>({
   hint: '',
   icon: '',
 })
+const amount = ref('1.234,56')
+const weight = ref('')
+const signed = ref('-250,00')
+const signedError = ref('12,5')
+function flip(value: string) {
+  return value.startsWith('-') ? value.slice(1) : `-${value}`
+}
+
+const locations = [
+  { value: 'safe', label: 'Home safe' },
+  { value: 'bank', label: 'Bank deposit box' },
+  { value: 'vault', label: 'Vault' },
+]
+const location = ref<string | null>(null)
+const placeholderError = ref<string | null>(null)
+const placeholderDisabled = ref<string | null>(null)
+
 const selectValues = ref<Record<string, string | undefined>>({
   default: undefined,
   focus: undefined,
@@ -56,6 +73,54 @@ const selectValues = ref<Record<string, string | undefined>>({
     </figure>
   </div>
 
+  <h2 class="section-heading">Suffix and trailing control</h2>
+  <div class="field-grid">
+    <figure class="field-cell">
+      <AmberTextField v-model="amount" label="Purchase value" suffix="€" inputmode="decimal" />
+    </figure>
+    <figure class="field-cell">
+      <AmberTextField v-model="weight" label="Weight" suffix="kg" placeholder="0,0" />
+    </figure>
+    <figure class="field-cell">
+      <AmberTextField
+        v-model="signed"
+        label="Amount"
+        suffix="€"
+        inputmode="decimal"
+        hint="Negative amounts are liabilities"
+      >
+        <template #trailing>
+          <AmberIconButton
+            :icon="Diff"
+            size="sm"
+            ariaLabel="Switch between asset and liability"
+            @click="signed = flip(signed)"
+          />
+        </template>
+      </AmberTextField>
+    </figure>
+    <figure class="field-cell">
+      <AmberTextField
+        v-model="signedError"
+        label="Amount"
+        suffix="€"
+        error="Enter an amount in euros, for example 1.234,56."
+      >
+        <template #trailing>
+          <AmberIconButton
+            :icon="Diff"
+            size="sm"
+            ariaLabel="Switch between asset and liability"
+            @click="signedError = flip(signedError)"
+          />
+        </template>
+      </AmberTextField>
+    </figure>
+    <figure class="field-cell">
+      <AmberTextField model-value="250,00" label="Disabled" suffix="€" disabled />
+    </figure>
+  </div>
+
   <h2 class="section-heading">Select</h2>
   <div class="field-grid">
     <figure v-for="state in selectStates" :key="state.id" class="field-cell">
@@ -70,6 +135,37 @@ const selectValues = ref<Record<string, string | undefined>>({
       />
     </figure>
   </div>
+
+  <h2 class="section-heading">Select placeholder</h2>
+  <div class="field-grid">
+    <figure class="field-cell">
+      <AmberSelect
+        v-model="location"
+        label="Location"
+        placeholder="Choose a location"
+        :items="locations"
+      />
+    </figure>
+    <figure class="field-cell">
+      <AmberSelect
+        v-model="placeholderError"
+        label="Location"
+        placeholder="Choose a location"
+        :items="locations"
+        error="A location is required."
+      />
+    </figure>
+    <figure class="field-cell">
+      <AmberSelect
+        v-model="placeholderDisabled"
+        label="Disabled"
+        placeholder="Choose a location"
+        :items="locations"
+        disabled
+      />
+    </figure>
+  </div>
+  <p class="note">Location: {{ location ?? 'nothing chosen' }}</p>
 </template>
 
 <style scoped>
@@ -92,5 +188,10 @@ const selectValues = ref<Record<string, string | undefined>>({
 
 .field-cell {
   margin: 0;
+}
+
+.note {
+  margin: var(--amber-space-4) 0 0;
+  color: var(--amber-text-secondary);
 }
 </style>

@@ -101,6 +101,8 @@ test('sizes follow the spec: 48/40px, sm 36/28px with a 44px hit area', async ({
   const small = page.getByRole('radiogroup', { name: 'Small period' })
   expect((await box(small)).height).toBe(36)
   const segment = small.getByRole('radio', { name: 'Quarter' })
+  // page.mouse works in viewport coordinates, so the segment has to be on screen.
+  await segment.scrollIntoViewIfNeeded()
   const segmentBox = await box(segment)
   expect(segmentBox.height).toBe(28)
   // A point 7px above the segment is outside it but inside its hit area.
