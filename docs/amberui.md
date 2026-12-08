@@ -217,12 +217,24 @@ raised border, body text in text-primary and a text-muted placeholder.
 - **Leading icon and focus over error** [derived]: a leading icon is 20px, text-muted and
   sits 16px from the start edge, with the text starting 8px after it. While focused, the
   focus styling (accent-500 border plus ring) wins over the error border.
+- **Suffix and trailing control** [derived]: for amounts and similar fields.
+  - `suffix` is a short unit such as "€" or "kg", in body text-muted, 16px from the end edge.
+    It's part of the input's description (`aria-describedby`), so it's read with the field.
+  - The `trailing` slot holds one small control inside the field's end, such as an `sm` icon
+    button (4.1) that flips an amount between asset and liability. The button sits 6px from the
+    end edge, centred in the 48px input; a suffix sits 8px before it.
+  - The input's end padding grows so text never runs under the suffix or the control.
 
 ### 4.3 Select
 
 The select looks the same as the text input, with a trailing chevron-down icon in
 text-muted. Version 1 wraps a native `<select>` for accessibility and mobile behaviour.
 The chevron is 20px and sits 16px from the end edge [derived].
+
+- **Placeholder** [derived]: forms that start with nothing chosen give `placeholder`, such as
+  "Choose a location". It's a disabled first option, shown in text-muted while the value
+  (`null` or `undefined`) matches no item, so the select never looks as if the first item were
+  chosen. It can't be picked again once a value is chosen; to clear a value, set it to `null`.
 
 ### 4.4 Switch, checkbox, radio
 
@@ -263,6 +275,17 @@ card. Header, body and actions are spaced 16px apart.
   - title, body and actions are a flex column with a 16px gap, and the actions sit in a row
     aligned to the start with a 16px gap;
   - the `panel` prop switches the radius to `radius-xl`.
+- **Interactive card** [derived]: a card that opens something, such as an asset in a grid of
+  assets.
+  - It's a summary tile, such as a name and a total, so it's tighter than a content card: 24px
+    padding and 8px between its title and body.
+  - With `interactive`, the card shows a raised fill on hover and the focus ring (with its
+    accent outline) while its link has keyboard focus. Pressing returns it to the card fill.
+  - It holds one link or button with the global class `amber-card__link`, usually inside the
+    card's heading, such as `<h2><button class="amber-card__link">Gold bar</button></h2>`. The
+    link stretches over the whole card, like the table's row link (4.15), so the whole card is
+    the click target while the heading stays a heading and the link keeps its own name.
+  - The link is unstyled: it takes the text style of where it sits.
 
 ### 4.6 Badge
 
@@ -331,6 +354,15 @@ text-secondary. Actions are aligned to the end, 8px apart, with the primary acti
     `Promise<boolean>`;
   - confirms requested while one is open are queued and open one after another, each promise
     resolving once.
+- **Wide dialog, scrolling and start actions** [derived]:
+  - `size="lg"` widens the dialog to min(960px, 100% − 32px), for forms with rows of fields,
+    such as a month of net worth entries. The default `md` is the 480px dialog;
+  - the dialog is at most the viewport height minus 32px. When the content is taller, only the
+    body scrolls, so the title and the actions stay in view. The scroll area reaches the
+    panel's edges, so field focus rings aren't clipped;
+  - an `actions-start` slot puts a secondary action at the start of the actions row, such as
+    "Delete month" beside Cancel and Save. On phones (below 768px) it takes a row of its own
+    above the other actions, so they stay together at the end.
 
 ### 4.9 Top navigation bar
 
@@ -602,6 +634,11 @@ such as "Month / Year".
     labels such as the Treasury categories (All, Gold, Collectible, Inheritance) don't fit at
     phone width: use a select there;
   - under reduced motion the fill doesn't slide, because `--amber-duration-fast` is 0ms.
+- **Select on phones** [derived]: with `selectOnPhone`, the control renders as a select (4.3)
+  with the same items, value and `aria-label` at viewport widths below 768px, the same phone
+  width as the table (4.15), and as segments above. Use it for filters whose labels don't fit at
+  phone width, such as the Treasury categories. An icon-only segment uses its `ariaLabel` as the
+  option text. It follows the viewport, so it works inside an app's shadow root.
 
 ### 4.15 Table
 
@@ -716,6 +753,28 @@ Skeletons hold the place of content during a first load, so the layout doesn't j
   - the 300ms delay always applies, and the container keeps its space with
     `visibility: hidden` while it waits.
 
+### 4.18 Page header [derived]
+
+A page header is the title row at the top of a page or an app's view, such as "Treasury" with
+a "New" button, or an asset's name with Back and a "more" menu.
+
+- **Layout:** a row, at least 48px tall, with items centred. An optional leading control (such
+  as a Back icon button) comes first, then the title, then the actions at the end, 8px apart
+  with the primary action last. Leading, title and actions are 16px apart.
+- **Title:** heading type (2.4) in text-primary, subheading on phones (below 768px). It stays on
+  one line.
+- **Narrow widths:** the title takes the space the leading control and the actions leave, and
+  ends in an ellipsis there, as long as that is at least 160px. When it isn't, such as two text
+  buttons on a phone, the actions wrap onto a second row, aligned to the end, 8px below.
+- **Accessibility:** it's a `<header>`, and the title is an `<h1>` (or `<h2>` with
+  `level="2"`), since it names the page.
+
+- **Page header details** [derived]:
+  - `AmberPageHeader` takes `title` (or a `title` slot), `level` (1 or 2, default 1), and the
+    `leading` and `actions` slots, and renders their wrappers only when the slot has content;
+  - it has no fill, border or padding: it sits at the top of the page's content, which owns the
+    space around it.
+
 ## 5. Utilities
 
 A small set of utility classes in `styles.css` covers spacing, flex layout and text, so screens
@@ -732,8 +791,12 @@ so a utility on a component overrides its default.
 - **Text:** `amber-type-{display,heading,subheading,body,caption,overline}` apply a type style
   (2.4); `amber-text-{primary,secondary,muted,success,warning,error}` set the text colour;
   `amber-text-center`, `amber-text-end`.
-- **Grid:** `amber-col-span-{1..12}` sets `grid-column: span N`, for placing a page's
-  children in the app shell's 12-column content area.
+- **Grid:** `amber-grid` is a 12-column grid with the 24px gutter (2.5), like the app shell's
+  content area. `amber-col-span-{1..12}` sets `grid-column: span N` in either.
+  `amber-col-span-tablet-{1..12}` applies below 1024px and `amber-col-span-phone-{1..12}` below
+  768px, the table's breakpoints (4.15); the phone class wins over the tablet one. A grid of
+  cards that is four across on desktop, two on tablet and one on phone is
+  `amber-col-span-3 amber-col-span-tablet-6 amber-col-span-phone-12`.
 - **Accessibility:** `amber-sr-only` hides content visually but keeps it for screen readers.
 
 Prefer a component's own layout when it has one (a card's padding, a dialog's actions row).

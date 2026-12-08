@@ -190,6 +190,57 @@
   background: var(--amber-accent-500);
 }
 
+/*
+ * page header: the title row at the top of a page or app view, with an optional leading control
+ * (such as Back) and actions at the end. The title keeps at least 160px before it truncates; when
+ * the actions don't leave it that much, they wrap below it.
+ */
+.amber-page-header {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--amber-space-2) var(--amber-space-4);
+  min-height: var(--amber-space-12);
+}
+
+.amber-page-header__leading {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--amber-space-2);
+}
+
+.amber-page-header__title {
+  flex: 1 1 160px;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--amber-text-primary);
+  font-size: var(--amber-type-heading-size);
+  font-weight: var(--amber-type-heading-weight);
+  line-height: var(--amber-type-heading-line-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.amber-page-header__actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--amber-space-2);
+  margin-left: auto;
+}
+
+@media (max-width: 767.98px) {
+  .amber-page-header__title {
+    font-size: var(--amber-type-subheading-size);
+    font-weight: var(--amber-type-subheading-weight);
+    line-height: var(--amber-type-subheading-line-height);
+  }
+}
+
 /* text field and select: shared field parts */
 .amber-text-field,
 .amber-select {
@@ -278,6 +329,37 @@
 
 .amber-select__chevron {
   right: var(--amber-space-4);
+}
+
+/* nothing chosen yet: the placeholder shows in text-muted, the options keep their own colour */
+.amber-select--placeholder .amber-select__control {
+  color: var(--amber-text-muted);
+}
+
+.amber-select__control option {
+  color: var(--amber-text-primary);
+}
+
+/* text field end: a unit suffix and an optional trailing control, such as an sm icon button */
+.amber-text-field__end {
+  position: absolute;
+  top: 50%;
+  right: var(--amber-space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--amber-space-2);
+  transform: translateY(-50%);
+}
+
+.amber-text-field__end--trailing {
+  right: 6px;
+}
+
+.amber-text-field__suffix {
+  color: var(--amber-text-muted);
+  font-size: var(--amber-type-body-size);
+  line-height: var(--amber-type-body-line-height);
+  pointer-events: none;
 }
 
 /* error */
@@ -493,6 +575,58 @@
 
 .amber-card--panel {
   border-radius: var(--amber-radius-xl);
+}
+
+/*
+ * Interactive card: one link or button inside it, marked amber-card__link, stretches over the
+ * whole card (like the table's row link), so the card opens something while its heading stays a
+ * real heading. The card shows hover and focus for it.
+ */
+.amber-card--interactive {
+  position: relative;
+  /* a summary tile, not a content card: tighter padding, and the value sits close to its name */
+  gap: var(--amber-space-2);
+  padding: var(--amber-space-6);
+  cursor: pointer;
+  transition: background-color var(--amber-duration-fast) var(--amber-easing);
+}
+
+.amber-card--interactive:hover {
+  background: var(--amber-raised);
+}
+
+.amber-card--interactive:has(.amber-card__link:active) {
+  background: var(--amber-card);
+}
+
+.amber-card--interactive:has(.amber-card__link:focus-visible),
+.amber-card--interactive.amber-is-focus {
+  outline: 1px solid var(--amber-accent-500);
+  box-shadow: var(--amber-elevation-1), var(--amber-focus-ring);
+}
+
+.amber-card__link {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.amber-card__link:focus-visible {
+  outline: none;
+}
+
+.amber-card__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
 }
 
 .amber-card__title {
@@ -801,10 +935,21 @@
   background: rgba(0, 0, 0, 0.6);
 }
 
+.amber-dialog--lg {
+  width: min(960px, calc(100% - 32px));
+}
+
+/*
+ * The panel is as tall as the dialog allows. When the content is taller, only the body scrolls,
+ * so the title and the actions stay in view. The body reaches out to the panel's edges (negative
+ * margin, matching padding) so focus rings on its fields aren't clipped by the scroll box.
+ */
 .amber-dialog__panel {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--amber-space-4);
+  max-height: calc(100dvh - 32px);
   padding: var(--amber-space-8);
 }
 
@@ -817,6 +962,11 @@
 }
 
 .amber-dialog__body {
+  min-height: 0;
+  margin: calc(-1 * var(--amber-space-1)) calc(-1 * var(--amber-space-8));
+  padding: var(--amber-space-1) var(--amber-space-8);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   color: var(--amber-text-secondary);
   font-size: var(--amber-type-body-size);
   font-weight: var(--amber-type-body-weight);
@@ -826,8 +976,23 @@
 .amber-dialog__actions {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--amber-space-2);
+}
+
+/* a secondary action on the start side, such as "Delete month" beside Cancel and Save */
+.amber-dialog__actions-start {
+  display: flex;
+  gap: var(--amber-space-2);
+  margin-right: auto;
+}
+
+/* on phones it takes its own row, so Cancel and Save stay together at the end below it */
+@media (max-width: 767.98px) {
+  .amber-dialog__actions-start {
+    flex-basis: 100%;
+  }
 }
 
 @keyframes amber-dialog-in {
@@ -1796,7 +1961,14 @@
  * 16px, the same as Vuetify's mb-4. There are no steps 3, 5, 7 and so on: round to the scale.
  */
 
-/* grid: place a child of the app shell's 12-column content area */
+/* grid: a 12-column grid with the 24px gutter (2.5), like the app shell's content area */
+.amber-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--amber-space-6);
+}
+
+/* grid: place a child of a 12-column grid (amber-grid or the app shell's content area) */
 .amber-col-span-1 {
   grid-column: span 1 / span 1;
 }
@@ -1843,6 +2015,107 @@
 
 .amber-col-span-12 {
   grid-column: span 12 / span 12;
+}
+
+/* below tablet (1024px), then below phone (768px): phone comes last so it wins */
+@media (max-width: 1023.98px) {
+  .amber-col-span-tablet-1 {
+    grid-column: span 1 / span 1;
+  }
+
+  .amber-col-span-tablet-2 {
+    grid-column: span 2 / span 2;
+  }
+
+  .amber-col-span-tablet-3 {
+    grid-column: span 3 / span 3;
+  }
+
+  .amber-col-span-tablet-4 {
+    grid-column: span 4 / span 4;
+  }
+
+  .amber-col-span-tablet-5 {
+    grid-column: span 5 / span 5;
+  }
+
+  .amber-col-span-tablet-6 {
+    grid-column: span 6 / span 6;
+  }
+
+  .amber-col-span-tablet-7 {
+    grid-column: span 7 / span 7;
+  }
+
+  .amber-col-span-tablet-8 {
+    grid-column: span 8 / span 8;
+  }
+
+  .amber-col-span-tablet-9 {
+    grid-column: span 9 / span 9;
+  }
+
+  .amber-col-span-tablet-10 {
+    grid-column: span 10 / span 10;
+  }
+
+  .amber-col-span-tablet-11 {
+    grid-column: span 11 / span 11;
+  }
+
+  .amber-col-span-tablet-12 {
+    grid-column: span 12 / span 12;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .amber-col-span-phone-1 {
+    grid-column: span 1 / span 1;
+  }
+
+  .amber-col-span-phone-2 {
+    grid-column: span 2 / span 2;
+  }
+
+  .amber-col-span-phone-3 {
+    grid-column: span 3 / span 3;
+  }
+
+  .amber-col-span-phone-4 {
+    grid-column: span 4 / span 4;
+  }
+
+  .amber-col-span-phone-5 {
+    grid-column: span 5 / span 5;
+  }
+
+  .amber-col-span-phone-6 {
+    grid-column: span 6 / span 6;
+  }
+
+  .amber-col-span-phone-7 {
+    grid-column: span 7 / span 7;
+  }
+
+  .amber-col-span-phone-8 {
+    grid-column: span 8 / span 8;
+  }
+
+  .amber-col-span-phone-9 {
+    grid-column: span 9 / span 9;
+  }
+
+  .amber-col-span-phone-10 {
+    grid-column: span 10 / span 10;
+  }
+
+  .amber-col-span-phone-11 {
+    grid-column: span 11 / span 11;
+  }
+
+  .amber-col-span-phone-12 {
+    grid-column: span 12 / span 12;
+  }
 }
 
 .amber-sr-only {

@@ -1,7 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { AmberTextField } from '../index'
-import { Search } from '../icons'
+import { h } from 'vue'
+import { AmberIconButton, AmberTextField } from '../index'
+import { Diff, Search } from '../icons'
 
 describe('AmberTextField', () => {
   it('syncs the input value with modelValue', async () => {
@@ -97,5 +98,41 @@ describe('AmberTextField', () => {
     expect(wrapper.classes()).toContain('extra')
     expect(wrapper.find('input').classes()).not.toContain('extra')
     expect(wrapper.find('input').attributes('name')).toBe('email')
+  })
+
+  it('shows a suffix after the text, describes the input with it and pads the input', () => {
+    const wrapper = mount(AmberTextField, {
+      props: { label: 'Amount', suffix: '€', hint: 'In euros' },
+    })
+    const suffix = wrapper.get('.amber-text-field__suffix')
+    expect(suffix.text()).toBe('€')
+    const input = wrapper.get('input')
+    expect(input.attributes('aria-describedby')).toBe(
+      `${suffix.attributes('id')} ${input.attributes('id')}-hint`,
+    )
+    expect(input.attributes('style')).toContain('padding-right: calc(var(--amber-space-4) + 1ch')
+    expect(wrapper.find('.amber-text-field__end--trailing').exists()).toBe(false)
+  })
+
+  it('renders a trailing control after the suffix and makes room for both', () => {
+    const wrapper = mount(AmberTextField, {
+      props: { label: 'Amount', suffix: '€' },
+      slots: {
+        trailing: () => h(AmberIconButton, { icon: Diff, ariaLabel: 'Switch sign', size: 'sm' }),
+      },
+    })
+    const end = wrapper.get('.amber-text-field__end')
+    expect(end.classes()).toContain('amber-text-field__end--trailing')
+    expect(end.element.children[0]?.className).toBe('amber-text-field__suffix')
+    expect(end.find('button[aria-label="Switch sign"]').exists()).toBe(true)
+    expect(wrapper.get('input').attributes('style')).toContain(
+      'padding-right: calc(6px + 1ch + var(--amber-space-2) + 36px + var(--amber-space-2))',
+    )
+  })
+
+  it('renders no end element and no extra padding without a suffix or trailing slot', () => {
+    const wrapper = mount(AmberTextField, { props: { label: 'Name' } })
+    expect(wrapper.find('.amber-text-field__end').exists()).toBe(false)
+    expect(wrapper.get('input').attributes('style')).toBeUndefined()
   })
 })

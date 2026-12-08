@@ -23,4 +23,10 @@ describe('AmberCard', () => {
   it('adds amber-card--panel for panel', () => {
     expect(mount(AmberCard, { props: { panel: true } }).classes()).toContain('amber-card--panel')
   })
+
+  it('adds amber-card--interactive for interactive', () => {
+    const wrapper = mount(AmberCard, { props: { interactive: true } })
+    expect(wrapper.classes()).toContain('amber-card--interactive')
+    expect(mount(AmberCard).classes()).not.toContain('amber-card--interactive')
+  })
 })

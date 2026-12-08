@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Component } from 'vue'
+import { computed, useSlots, type Component } from 'vue'
 import { useField } from './useField'
 
 export interface AmberTextFieldProps {
@@ -12,6 +12,7 @@ export interface AmberTextFieldProps {
   disabled?: boolean
   placeholder?: string
   leadingIcon?: Component
+  suffix?: string
   id?: string
 }
 
@@ -27,12 +28,35 @@ const props = withDefaults(defineProps<AmberTextFieldProps>(), {
   disabled: false,
   placeholder: undefined,
   leadingIcon: undefined,
+  suffix: undefined,
   id: undefined,
 })
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
 const { controlId, hasError, hintId, errorId, describedBy } = useField('AmberTextField', props)
+
+const slots = useSlots()
+const suffixId = computed(() => `${controlId.value}-suffix`)
+const hasEnd = computed(() => Boolean(props.suffix) || Boolean(slots.trailing))
+// The suffix and trailing control sit over the input's end, so the text has to stop before them:
+// end offset (6px beside a 36px trailing button, 16px otherwise) + suffix + gap + button + 8px.
+// A suffix is a short unit such as "€" or "kg", so its width in ch is close enough.
+const endPadding = computed(() => {
+  if (!hasEnd.value) return undefined
+  const trailing = Boolean(slots.trailing)
+  const parts = [trailing ? '6px' : 'var(--amber-space-4)']
+  if (props.suffix) parts.push(`${props.suffix.length}ch`)
+  if (props.suffix && trailing) parts.push('var(--amber-space-2)')
+  if (trailing) parts.push('36px')
+  parts.push('var(--amber-space-2)')
+  return `calc(${parts.join(' + ')})`
+})
+const inputDescribedBy = computed(
+  () =>
+    [props.suffix ? suffixId.value : '', describedBy.value ?? ''].filter(Boolean).join(' ') ||
+    undefined,
+)
 
 function onInput(event: Event) {
   emit('update:modelValue', (event.target as HTMLInputElement).value)
@@ -69,10 +93,19 @@ function onInput(event: Event) {
         :placeholder="placeholder"
         :disabled="disabled"
         :aria-label="!label && ariaLabel ? ariaLabel : undefined"
-        :aria-describedby="describedBy"
+        :aria-describedby="inputDescribedBy"
         :aria-invalid="hasError ? 'true' : undefined"
+        :style="endPadding ? { paddingRight: endPadding } : undefined"
         @input="onInput"
       />
+      <div
+        v-if="hasEnd"
+        class="amber-text-field__end"
+        :class="{ 'amber-text-field__end--trailing': $slots.trailing }"
+      >
+        <span v-if="suffix" :id="suffixId" class="amber-text-field__suffix">{{ suffix }}</span>
+        <slot name="trailing" />
+      </div>
     </div>
     <p v-if="hint" :id="hintId" class="amber-field__hint">{{ hint }}</p>
     <p v-if="hasError" :id="errorId" class="amber-field__error">{{ error }}</p>
