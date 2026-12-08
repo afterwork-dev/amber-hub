@@ -25,7 +25,7 @@ describe('Treasury frontend entry', () => {
     const headings = root.querySelectorAll('h1')
     expect(headings).toHaveLength(1)
     expect(headings[0]?.textContent).toBe('Treasury')
-    expect(root.querySelectorAll('.v-main')).toHaveLength(1)
+    expect(root.querySelectorAll('table')).toHaveLength(1)
   })
 
   it('injects exactly one stylesheet, inside the shadow root', () => {
@@ -34,6 +34,12 @@ describe('Treasury frontend entry', () => {
     const styles = root.querySelectorAll('style')
     expect(styles).toHaveLength(1)
     expect(styles[0]?.textContent).not.toBe('')
+  })
+
+  it('brings AmberUI’s component styles into the shadow root, where the Hub’s cannot reach', () => {
+    mount(root, { appId: 'treasury' })
+
+    expect(root.querySelector('style')?.textContent).toContain('.amber-table')
   })
 
   it('never writes a stylesheet into the document head (isolation guarantee)', () => {
@@ -62,7 +68,8 @@ describe('Treasury frontend entry', () => {
 
     expect(root.querySelectorAll('style')).toHaveLength(1)
     expect(root.querySelectorAll('h1')).toHaveLength(1)
-    expect(root.querySelectorAll('.v-main')).toHaveLength(1)
+    expect(root.querySelectorAll('table')).toHaveLength(1)
+    expect(root.querySelectorAll('[role="region"][aria-live="polite"]')).toHaveLength(1)
   })
 
   // Feature 014 asserted no network call at all; feature 017 gives the app a list that loads on
@@ -78,7 +85,7 @@ describe('Treasury frontend entry', () => {
     const headings = root.querySelectorAll('h1')
     expect(headings).toHaveLength(1)
     expect(headings[0]?.textContent).toBe('Treasury')
-    expect(root.querySelectorAll('.v-main')).toHaveLength(1)
+    expect(root.querySelectorAll('table')).toHaveLength(1)
     expect(root.textContent).toMatch(/could not be loaded/i)
 
     globalThis.fetch = fetchSpy

@@ -1,9 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { nextTick, ref } from 'vue'
-import { createVuetify } from 'vuetify'
-import { VBtn } from 'vuetify/components/VBtn'
-import { VSnackbar } from 'vuetify/components/VSnackbar'
+import { h, nextTick, ref } from 'vue'
+import { AmberButton, AmberPageHeader, AmberToast, AmberToastHost } from '@amber-hub/ui'
 import type { TreasuryEntry } from '../../shared/types'
 import EntryList from '../EntryList.vue'
 import NewEntryDialog from '../NewEntryDialog.vue'
@@ -58,11 +56,20 @@ beforeEach(() => {
   entries.value = []
 })
 
+// The app calls useToast(), so it mounts below a toast host, as its entry does.
 function mountApp() {
-  return mount(TreasuryApp, {
-    props: { host: createHost() },
-    global: { plugins: [createVuetify({ theme: false })] },
+  const host = createHost()
+  return mount(AmberToastHost, {
+    slots: { default: () => h(TreasuryApp, { host }) },
   })
+}
+
+function newButton(wrapper: ReturnType<typeof mountApp>) {
+  return wrapper.findComponent(AmberPageHeader).get('button')
+}
+
+function toasts(wrapper: ReturnType<typeof mountApp>) {
+  return wrapper.findAllComponents(AmberToast).map((toast) => toast.text())
 }
 
 describe('TreasuryApp', () => {
@@ -73,30 +80,26 @@ describe('TreasuryApp', () => {
     expect(headings[0]?.text()).toBe('Treasury')
   })
 
-  it('renders exactly one header bar', () => {
-    expect(mountApp().findAll('.v-toolbar')).toHaveLength(1)
+  it('renders exactly one page header', () => {
+    expect(mountApp().findAll('header')).toHaveLength(1)
   })
 
   it('puts nothing in the header but the name and the New action', () => {
     const wrapper = mountApp()
 
-    expect(wrapper.findAll('.v-toolbar button').map((node) => node.text())).toEqual(['New'])
+    expect(wrapper.findAll('header button').map((node) => node.text())).toEqual(['New'])
     expect(wrapper.findAll('a')).toHaveLength(0)
   })
 
-  it('renders exactly one content area', () => {
-    expect(mountApp().findAll('.v-main')).toHaveLength(1)
-  })
-
   it('sizes the shell to the space the Hub leaves below it', () => {
-    const layout = mountApp().find('.v-layout')
+    const layout = mountApp().find('.treasury-app')
 
     // Viewport 1000 minus the host's 200px top offset.
     expect(layout.attributes('style')).toContain('height: 800px')
   })
 
   it('re-sizes itself when the viewport changes', async () => {
-    const layout = mountApp().find('.v-layout')
+    const layout = mountApp().find('.treasury-app')
     expect(layout.attributes('style')).toContain('height: 800px')
 
     setViewportHeight(500)
@@ -114,18 +117,15 @@ describe('TreasuryApp', () => {
     expect(withFixedWidth).toHaveLength(0)
   })
 
-  it('presents New as a filled primary action', () => {
-    const classes = mountApp().findComponent(VBtn).classes()
-
-    expect(classes).toContain('bg-primary')
-    expect(classes).toContain('v-btn--variant-flat')
+  it('presents New as the primary action', () => {
+    expect(mountApp().findComponent(AmberButton).props('variant')).toBe('primary')
   })
 
   it('opens the entry dialog from the New action', async () => {
     const wrapper = mountApp()
     expect(wrapper.findComponent(NewEntryDialog).props('modelValue')).toBe(false)
 
-    await wrapper.find('button').trigger('click')
+    await newButton(wrapper).trigger('click')
 
     expect(wrapper.findComponent(NewEntryDialog).props('modelValue')).toBe(true)
   })
@@ -141,14 +141,14 @@ describe('TreasuryApp', () => {
 
   it('closes the dialog and confirms once the entry is stored', async () => {
     const wrapper = mountApp()
-    await wrapper.find('button').trigger('click')
+    await newButton(wrapper).trigger('click')
 
     wrapper.findComponent(NewEntryDialog).vm.$emit('save', newEntry)
     await nextTick()
     await nextTick()
 
     expect(wrapper.findComponent(NewEntryDialog).props('modelValue')).toBe(false)
-    expect(wrapper.findComponent(VSnackbar).props('modelValue')).toBe(true)
+    expect(toasts(wrapper)).toEqual(['Entry saved'])
   })
 
   it('puts the stored entry straight into the list', async () => {
@@ -165,7 +165,7 @@ describe('TreasuryApp', () => {
   it('stores nothing and touches nothing when the dialog is cancelled', async () => {
     entries.value = [stored]
     const wrapper = mountApp()
-    await wrapper.find('button').trigger('click')
+    await newButton(wrapper).trigger('click')
     loadEntries.mockClear()
 
     wrapper.findComponent(NewEntryDialog).vm.$emit('update:modelValue', false)
@@ -199,7 +199,7 @@ describe('TreasuryApp', () => {
     saveEntry.mockResolvedValue(null)
     saveError.value = 'The entry could not be saved. Check your connection and try again.'
     const wrapper = mountApp()
-    await wrapper.find('button').trigger('click')
+    await newButton(wrapper).trigger('click')
 
     wrapper.findComponent(NewEntryDialog).vm.$emit('save', newEntry)
     await nextTick()
@@ -207,25 +207,25 @@ describe('TreasuryApp', () => {
 
     expect(wrapper.findComponent(NewEntryDialog).props('modelValue')).toBe(true)
     expect(wrapper.findComponent(NewEntryDialog).props('error')).toBe(saveError.value)
-    expect(wrapper.findComponent(VSnackbar).props('modelValue')).toBe(false)
+    expect(toasts(wrapper)).toEqual([])
   })
 
   it('drops a stale failure when the dialog is opened again', async () => {
     saveError.value = 'The entry could not be saved. Check your connection and try again.'
     const wrapper = mountApp()
 
-    await wrapper.find('button').trigger('click')
+    await newButton(wrapper).trigger('click')
 
     expect(saveError.value).toBeNull()
     expect(wrapper.findComponent(NewEntryDialog).props('error')).toBeNull()
   })
 
-  it('fills the content area with the entry list', () => {
+  it('puts the entry list below the header', () => {
     const wrapper = mountApp()
-    const list = wrapper.findComponent(EntryList)
+    const header = wrapper.get('header').element
+    const list = wrapper.findComponent(EntryList).element
 
-    expect(list.exists()).toBe(true)
-    expect(wrapper.find('.v-main').element.contains(list.element)).toBe(true)
+    expect(header.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('loads the entries as soon as it is shown', () => {

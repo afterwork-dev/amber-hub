@@ -1,12 +1,14 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { createVuetify } from 'vuetify'
-import { VBtn } from 'vuetify/components/VBtn'
-import { VProgressCircular } from 'vuetify/components/VProgressCircular'
+import { AmberSkeleton } from '@amber-hub/ui'
 import type { TreasuryEntry } from '../../shared/types'
 import EntryList from '../EntryList.vue'
 
-const ROWS = 'tbody tr.v-data-table__tr'
+// Generic components match none of findComponent's typed overloads, so look them up by name.
+const AmberSegmentedControl = { name: 'AmberSegmentedControl' }
+const AmberTable = { name: 'AmberTable' }
+
+const ROWS = 'tbody tr.amber-table__row'
 
 const COLUMNS = ['Name', 'Serial No', 'Purchase Date', 'Purchase Value', 'Location']
 
@@ -47,7 +49,6 @@ const unknownCategory: TreasuryEntry = {
 function mountList(props: Record<string, unknown> = {}) {
   return mount(EntryList, {
     props: { entries: [], loading: false, error: null, ...props },
-    global: { plugins: [createVuetify({ theme: false })] },
   })
 }
 
@@ -57,7 +58,7 @@ function nameCellOf(wrapper: ReturnType<typeof mountList>, index = 0) {
 
 function filterButton(wrapper: ReturnType<typeof mountList>, label: string) {
   const button = wrapper
-    .findAll('.treasury-filter button')
+    .findAll('.treasury-filter [role="radio"]')
     .find((candidate) => candidate.text() === label)
 
   if (!button) throw new Error(`no filter button labelled ${label}`)
@@ -101,17 +102,9 @@ describe('EntryList', () => {
     expect(text).not.toContain('0,00 €')
   })
 
-  it('shades alternating rows so one entry can be followed across the table', () => {
-    const table = mountList({ entries: [minimal, full] }).find('.v-table')
-
-    expect(table.classes()).toContain('v-table--striped-odd')
-  })
-
   it('offers no sorting, so the given order is the shown order', () => {
     const wrapper = mountList({ entries: [full, minimal] })
-    const sortable = wrapper
-      .findAll('thead th')
-      .filter((cell) => cell.classes().includes('v-data-table__th--sortable'))
+    const sortable = wrapper.findAll('thead th').filter((cell) => cell.find('button').exists())
 
     expect(sortable).toHaveLength(0)
     expect(cellsOf(wrapper).map((cells) => cells[0])).toEqual(['🏦Krugerrand 1 oz', '🪎Gift coin'])
@@ -131,7 +124,7 @@ describe('EntryList', () => {
   it('shows a loading state instead of claiming there is nothing', () => {
     const wrapper = mountList({ loading: true })
 
-    expect(wrapper.findComponent(VProgressCircular).exists()).toBe(true)
+    expect(wrapper.findComponent(AmberSkeleton).exists()).toBe(true)
     expect(wrapper.text()).not.toMatch(/no entries/i)
   })
 
@@ -141,7 +134,7 @@ describe('EntryList', () => {
     expect(wrapper.text()).toContain('could not be loaded')
     expect(wrapper.text()).not.toMatch(/no entries/i)
 
-    await wrapper.findComponent(VBtn).trigger('click')
+    await wrapper.get('tbody button').trigger('click')
 
     expect(wrapper.emitted('retry')).toHaveLength(1)
   })
@@ -152,12 +145,12 @@ describe('EntryList', () => {
     expect(wrapper.find('[role="alert"]').exists()).toBe(true)
   })
 
-  it('gives the empty state a heading below the app’s own', () => {
-    expect(mountList().find('h2').text()).toBe('No entries yet')
+  it('names the empty state', () => {
+    expect(mountList().find('.amber-empty-state__title').text()).toBe('No entries yet')
   })
 
   it('keeps the retry reachable by keyboard', async () => {
-    const retry = mountList({ error: 'Nope.' }).findComponent(VBtn)
+    const retry = mountList({ error: 'Nope.' }).get('tbody button')
 
     expect(retry.element.tagName).toBe('BUTTON')
     expect(retry.attributes('disabled')).toBeUndefined()
@@ -211,8 +204,8 @@ describe('EntryList', () => {
   it('starts on all entries, with that shown as the active filter', () => {
     const wrapper = mountList({ entries: [full, collectible, minimal] })
 
-    expect(filterButton(wrapper, 'All').attributes('aria-pressed')).toBe('true')
-    expect(filterButton(wrapper, 'Gold').attributes('aria-pressed')).toBe('false')
+    expect(filterButton(wrapper, 'All').attributes('aria-checked')).toBe('true')
+    expect(filterButton(wrapper, 'Gold').attributes('aria-checked')).toBe('false')
     expect(wrapper.findAll(ROWS)).toHaveLength(3)
   })
 
@@ -229,8 +222,8 @@ describe('EntryList', () => {
 
     await filterButton(wrapper, 'Gold').trigger('click')
 
-    expect(filterButton(wrapper, 'Gold').attributes('aria-pressed')).toBe('true')
-    expect(filterButton(wrapper, 'All').attributes('aria-pressed')).toBe('false')
+    expect(filterButton(wrapper, 'Gold').attributes('aria-checked')).toBe('true')
+    expect(filterButton(wrapper, 'All').attributes('aria-checked')).toBe('false')
   })
 
   it('brings every entry back when all entries is chosen again', async () => {
@@ -242,7 +235,7 @@ describe('EntryList', () => {
     expect(wrapper.findAll(ROWS)).toHaveLength(3)
   })
 
-  it('shows an empty table body rather than an error when a category has no entries', async () => {
+  it('says a category is empty, rather than that there are no entries at all', async () => {
     const wrapper = mountList({ entries: [full] })
 
     await filterButton(wrapper, 'Inheritance').trigger('click')
@@ -250,6 +243,18 @@ describe('EntryList', () => {
     expect(wrapper.findAll(ROWS)).toHaveLength(0)
     expect(wrapper.findAll('thead th').map((cell) => cell.text())).toEqual(COLUMNS)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Nothing in this category')
+    expect(wrapper.text()).not.toMatch(/no entries yet/i)
+  })
+
+  it('offers a way back to all entries from an empty category', async () => {
+    const wrapper = mountList({ entries: [full] })
+    await filterButton(wrapper, 'Inheritance').trigger('click')
+
+    await wrapper.get('tbody button').trigger('click')
+
+    expect(filterButton(wrapper, 'All').attributes('aria-checked')).toBe('true')
+    expect(rowNamesOf(wrapper)).toEqual(['🏦Krugerrand 1 oz'])
   })
 
   it('lists an entry of an unknown category under all entries only', async () => {
@@ -279,13 +284,13 @@ describe('EntryList', () => {
   it('keeps the filter buttons and the column headers visible when there are no entries yet', () => {
     const wrapper = mountList()
 
-    expect(wrapper.findAll('.treasury-filter button')).toHaveLength(4)
+    expect(wrapper.findAll('.treasury-filter [role="radio"]')).toHaveLength(4)
     expect(wrapper.findAll('thead th').map((cell) => cell.text())).toEqual(COLUMNS)
     expect(wrapper.findAll(ROWS)).toHaveLength(0)
   })
 
   it('keeps every filter reachable by keyboard', () => {
-    const buttons = mountList({ entries: [full] }).findAll('.treasury-filter button')
+    const buttons = mountList({ entries: [full] }).findAll('.treasury-filter [role="radio"]')
 
     expect(buttons).toHaveLength(4)
 
@@ -298,17 +303,29 @@ describe('EntryList', () => {
   it('names the filter group for assistive technology', () => {
     const group = mountList({ entries: [full] }).find('.treasury-filter')
 
-    expect(group.attributes('role')).toBe('group')
-    expect(group.attributes('aria-label')).toBeTruthy()
+    expect(group.attributes('role')).toBe('radiogroup')
+    expect(group.attributes('aria-label')).toBe('Filter entries by category')
   })
 
-  it('gives the filter buttons a real height instead of collapsing them to their label', () => {
-    const buttons = mountList({ entries: [full] }).findAll('.treasury-filter button')
+  it('turns the filter into a select on phones, where four labels do not fit', () => {
+    expect(mountList().findComponent(AmberSegmentedControl).props('selectOnPhone')).toBe(true)
+  })
 
-    expect(buttons).toHaveLength(4)
-
-    for (const button of buttons) {
-      expect((button.element as HTMLElement).style.height).toBe('40px')
+  it('holds the filter still while there is nothing to filter', () => {
+    for (const props of [{ loading: true }, { error: 'Nope.' }]) {
+      const filter = mountList(props).findComponent(AmberSegmentedControl)
+      expect(filter.props('disabled')).toBe(true)
     }
+    expect(mountList().findComponent(AmberSegmentedControl).props('disabled')).toBe(false)
+  })
+
+  it('right-aligns the purchase value, as a number column', () => {
+    const columns = mountList({ entries: [full] })
+      .findComponent(AmberTable)
+      .props('columns')
+
+    expect(columns.find((column: { key: string }) => column.key === 'purchaseValue')?.numeric).toBe(
+      true,
+    )
   })
 })
