@@ -584,6 +584,9 @@
  */
 .amber-card--interactive {
   position: relative;
+  /* a summary tile, not a content card: tighter padding, and the value sits close to its name */
+  gap: var(--amber-space-2);
+  padding: var(--amber-space-6);
   cursor: pointer;
   transition: background-color var(--amber-duration-fast) var(--amber-easing);
 }

@@ -55,6 +55,8 @@ describe('styles.css app layout pieces', () => {
 
   it('stretches the interactive card link over the card and shows focus on the card', () => {
     expect(rule('.amber-card--interactive')).toContain('position: relative;')
+    expect(rule('.amber-card--interactive')).toContain('padding: var(--amber-space-6);')
+    expect(rule('.amber-card--interactive')).toContain('gap: var(--amber-space-2);')
     expect(rule('.amber-card__link::after')).toContain('inset: 0;')
     expect(css).toContain('.amber-card--interactive:has(.amber-card__link:focus-visible)')
     expect(rule('.amber-card--interactive:hover')).toContain('background: var(--amber-raised);')

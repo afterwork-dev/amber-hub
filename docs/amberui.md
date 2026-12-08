@@ -277,6 +277,8 @@ card. Header, body and actions are spaced 16px apart.
   - the `panel` prop switches the radius to `radius-xl`.
 - **Interactive card** [derived]: a card that opens something, such as an asset in a grid of
   assets.
+  - It's a summary tile, such as a name and a total, so it's tighter than a content card: 24px
+    padding and 8px between its title and body.
   - With `interactive`, the card shows a raised fill on hover and the focus ring (with its
     accent outline) while its link has keyboard focus. Pressing returns it to the card fill.
   - It holds one link or button with the global class `amber-card__link`, usually inside the
