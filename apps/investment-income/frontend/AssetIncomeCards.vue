@@ -1,62 +1,66 @@
 <template>
-  <div class="investment-income-cards py-4">
-    <div v-if="loading" class="investment-income-cards-state" aria-live="polite">
-      <v-progress-circular indeterminate color="primary" aria-label="Loading your assets" />
-      <p class="mt-4">Loading your assets…</p>
-    </div>
+  <div class="amber-pb-6">
+    <amber-loading-state v-if="loading" label="Loading your assets…" />
 
-    <v-alert v-else-if="error" type="error" variant="tonal" role="alert">
-      <p>{{ error }}</p>
-      <v-btn text="Retry" variant="text" class="mt-2 px-0" @click="emit('retry')" />
-    </v-alert>
+    <amber-status-message v-else-if="error" variant="error">
+      <p class="amber-m-0">{{ error }}</p>
+      <amber-button variant="ghost" size="sm" class="amber-mt-2" @click="emit('retry')">
+        Try again
+      </amber-button>
+    </amber-status-message>
 
-    <div v-else-if="summaries.length === 0" class="investment-income-cards-state">
-      <h2 class="text-h6">No assets yet</h2>
-      <p class="text-medium-emphasis mt-2">Select “New Asset” to add your first asset.</p>
-    </div>
+    <amber-empty-state
+      v-else-if="summaries.length === 0"
+      :icon="Coins"
+      title="No assets yet"
+      description="Select “New Asset” to add your first asset."
+    />
 
-    <template v-else>
-      <v-row role="list">
-        <v-col
+    <div v-else class="amber-flex amber-flex-column amber-gap-8">
+      <ul class="amber-grid investment-income-card-list" aria-label="Assets">
+        <li
           v-for="summary in summaries"
           :key="summary.assetId"
-          role="listitem"
-          cols="12"
-          sm="6"
-          md="4"
-          lg="3"
+          class="amber-col-span-3 amber-col-span-tablet-6 amber-col-span-phone-12"
         >
-          <v-card
-            tag="button"
-            type="button"
-            variant="tonal"
-            class="h-100 investment-income-card"
-            :aria-labelledby="`name-${summary.assetId}`"
-            :aria-describedby="`total-${summary.assetId}`"
-            @click="emit('select', summary.assetId)"
-          >
-            <v-card-item>
-              <h2
-                :id="`name-${summary.assetId}`"
-                class="text-subtitle-1 investment-income-card-name"
-              >
-                {{ summary.name }}
+          <amber-card interactive class="investment-income-card">
+            <template #title>
+              <h2 class="amber-type-body amber-m-0 investment-income-card-name">
+                <button
+                  type="button"
+                  class="amber-card__link"
+                  :aria-describedby="`total-${summary.assetId}`"
+                  @click="emit('select', summary.assetId)"
+                >
+                  {{ summary.name }}
+                </button>
               </h2>
-              <p :id="`total-${summary.assetId}`" class="text-h6 mt-1">
-                {{ formatEur(summary.totalCents) }}
-              </p>
-            </v-card-item>
-          </v-card>
-        </v-col>
-      </v-row>
+            </template>
+            <p
+              :id="`total-${summary.assetId}`"
+              class="amber-type-subheading amber-text-primary amber-m-0 investment-income-card-total"
+            >
+              {{ formatEur(summary.totalCents) }}
+            </p>
+          </amber-card>
+        </li>
+      </ul>
 
       <!-- Whatever belongs below the cards, shown only once they are. -->
       <slot />
-    </template>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import {
+  AmberButton,
+  AmberCard,
+  AmberEmptyState,
+  AmberLoadingState,
+  AmberStatusMessage,
+} from '@amber-hub/ui'
+import { Coins } from '@amber-hub/ui/icons'
 import type { AssetIncomeSummary } from './assetIncome'
 import { formatEur } from './formatEntry'
 

@@ -1,8 +1,7 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
-import { h, nextTick } from 'vue'
-import { createVuetify } from 'vuetify'
-import { VLayout } from 'vuetify/components/VLayout'
+import { describe, it, expect, afterEach } from 'vitest'
+import { mount, type VueWrapper } from '@vue/test-utils'
+import { nextTick } from 'vue'
+import { AmberMenu, AmberPageHeader } from '@amber-hub/ui'
 import type { InvestmentIncomeEntry } from '../../shared/types'
 import AssetDetail from '../AssetDetail.vue'
 
@@ -31,25 +30,45 @@ const january: InvestmentIncomeEntry = {
   createdAt: '2026-01-15T08:00:00.000Z',
 }
 
-// The bar and the content area are layout children, exactly as the app shell mounts them.
+let mounted: VueWrapper[] = []
+
+// Attached, because the menus check focus and outside clicks against the document.
 function mountDetail(props: Record<string, unknown> = {}) {
-  return mount(VLayout, {
-    global: { plugins: [createVuetify({ theme: false })] },
-    slots: {
-      default: () => h(AssetDetail, { name: 'Amundi MSCI World', transactions: [], ...props }),
-    },
+  const wrapper = mount(AssetDetail, {
+    props: { name: 'Amundi MSCI World', transactions: [], ...props },
+    attachTo: document.body,
   })
+  mounted.push(wrapper)
+  return wrapper
 }
 
-function rowsOf(wrapper: ReturnType<typeof mountDetail>) {
-  return wrapper.findAll('.v-list-item')
+afterEach(() => {
+  mounted.forEach((wrapper) => wrapper.unmount())
+  mounted = []
+})
+
+type Detail = ReturnType<typeof mountDetail>
+
+function rowsOf(wrapper: Detail) {
+  return wrapper
+    .findAll('tbody tr')
+    .filter((row) => row.find('.amber-empty-state').exists() === false)
 }
 
-function backButton(wrapper: ReturnType<typeof mountDetail>) {
+function backButton(wrapper: Detail) {
   return wrapper.get('[aria-label="Back to assets"]')
 }
 
-describe('AssetDetail bar', () => {
+/** The menus in the page header and on the rows, in document order. */
+function menus(wrapper: Detail) {
+  return wrapper.findAllComponents(AmberMenu)
+}
+
+function isOpen(menu: ReturnType<typeof menus>[number]): boolean {
+  return menu.get('[role="menu"]').attributes('data-popover-open') !== undefined
+}
+
+describe('AssetDetail header', () => {
   it('names the asset in a single top-level heading', () => {
     const headings = mountDetail().findAll('h1')
 
@@ -57,10 +76,14 @@ describe('AssetDetail bar', () => {
     expect(headings[0]?.text()).toBe('Amundi MSCI World')
   })
 
-  it('renders exactly one bar, with a back button in it', () => {
+  it('renders exactly one page header, with a back button leading it', () => {
     const wrapper = mountDetail()
+    const header = wrapper.getComponent(AmberPageHeader)
 
-    expect(wrapper.findAll('.v-toolbar')).toHaveLength(1)
+    expect(wrapper.findAllComponents(AmberPageHeader)).toHaveLength(1)
+    expect(header.find('.amber-page-header__leading [aria-label="Back to assets"]').exists()).toBe(
+      true,
+    )
     expect(backButton(wrapper).element.tagName).toBe('BUTTON')
   })
 
@@ -69,19 +92,19 @@ describe('AssetDetail bar', () => {
 
     await backButton(wrapper).trigger('click')
 
-    expect(wrapper.findComponent(AssetDetail).emitted('back')).toHaveLength(1)
+    expect(wrapper.emitted('back')).toHaveLength(1)
   })
 
-  it('keeps a very long asset name inside the bar', () => {
+  it('keeps a very long asset name in the header, cut off on one line', () => {
     const wrapper = mountDetail({ name: 'A'.repeat(200) })
 
     expect(wrapper.find('h1').text()).toBe('A'.repeat(200))
-    expect(wrapper.find('.investment-income-detail-name').exists()).toBe(true)
+    expect(wrapper.find('h1').classes()).toContain('amber-page-header__title')
     expect(backButton(wrapper).element.tagName).toBe('BUTTON')
   })
 })
 
-describe('AssetDetail transaction list', () => {
+describe('AssetDetail transaction table', () => {
   it('lists one row per transaction', () => {
     expect(rowsOf(mountDetail({ transactions: [march, february, january] }))).toHaveLength(3)
   })
@@ -91,6 +114,14 @@ describe('AssetDetail transaction list', () => {
 
     expect(row?.text()).toContain('01.03.2026')
     expect(row?.text()).toContain('10,00 €')
+  })
+
+  it('heads its columns so each value is read with what it is', () => {
+    const headers = mountDetail({ transactions: [march] })
+      .findAll('th[scope="col"]')
+      .map((th) => th.text())
+
+    expect(headers).toEqual(['Payout date', 'Amount', 'Actions'])
   })
 
   it('never repeats the asset name on a row', () => {
@@ -104,16 +135,23 @@ describe('AssetDetail transaction list', () => {
   it('renders the rows in the order it is given, sorting nothing itself', () => {
     const wrapper = mountDetail({ transactions: [march, february, january] })
 
-    const rows = rowsOf(wrapper).map((row) => [
-      row.get('.v-list-item-title').text(),
-      row.get('.v-list-item__append').text(),
-    ])
+    const rows = rowsOf(wrapper).map((row) => {
+      const cells = row.findAll('th, td')
+      return [cells[0]?.text(), cells[1]?.text()]
+    })
 
     expect(rows).toEqual([
       ['01.03.2026', '10,00 €'],
       ['20.02.2026', '4,50 €'],
       ['15.01.2026', '5,50 €'],
     ])
+  })
+
+  it('aligns the amounts as numbers', () => {
+    const wrapper = mountDetail({ transactions: [march] })
+    const amount = wrapper.getComponent({ name: 'AmberTable' }).props('columns')[1]
+
+    expect(amount).toMatchObject({ key: 'amountCents', numeric: true })
   })
 
   it('shows an amount to the cent, never rounded away', () => {
@@ -131,31 +169,29 @@ describe('AssetDetail transaction list', () => {
   it('explains an asset that has no transactions yet', () => {
     const wrapper = mountDetail()
 
-    expect(wrapper.find('h2').text()).toBe('No transactions yet')
+    expect(wrapper.find('.amber-empty-state__title').text()).toBe('No transactions yet')
+    expect(wrapper.text()).toContain('Payouts you record for this asset appear here.')
     expect(rowsOf(wrapper)).toHaveLength(0)
-    expect(wrapper.find('.v-list').exists()).toBe(false)
   })
 
-  it('keeps the bar and its back button available on an empty asset', () => {
+  it('keeps the header and its back button available on an empty asset', () => {
     const wrapper = mountDetail()
 
     expect(wrapper.find('h1').text()).toBe('Amundi MSCI World')
     expect(backButton(wrapper).element.tagName).toBe('BUTTON')
   })
 
-  it('presents the transactions as a list so their number is announced', () => {
-    const wrapper = mountDetail({ transactions: [march, february, january] })
+  it('names the table for assistive technology', () => {
+    const caption = mountDetail({ transactions: [march] }).find('caption')
 
-    expect(wrapper.find('.v-list').attributes('role')).toBe('list')
-    expect(wrapper.findAll('[role="listitem"]')).toHaveLength(3)
+    expect(caption.text()).toBe('Transactions')
   })
 
   it('leaves a row inert, since a transaction opens nothing', () => {
     const wrapper = mountDetail({ transactions: [march] })
-    const row = rowsOf(wrapper)[0]
 
-    expect(row?.element.tagName).toBe('DIV')
-    expect(row?.classes()).not.toContain('v-list-item--link')
+    expect(wrapper.getComponent({ name: 'AmberTable' }).props('interactive')).toBe(false)
+    expect(rowsOf(wrapper)[0]?.find('.amber-table__row-link').exists()).toBe(false)
   })
 
   it('never leaves the area blank', () => {
@@ -164,33 +200,26 @@ describe('AssetDetail transaction list', () => {
     }
   })
 
-  it('scrolls the list inside the content area rather than the page', () => {
+  it('scrolls the table inside the app rather than the page', () => {
     const many = Array.from({ length: 40 }, (_, index) => ({ ...march, id: `entry-${index}` }))
     const wrapper = mountDetail({ transactions: many })
 
     expect(rowsOf(wrapper)).toHaveLength(40)
-    expect(wrapper.find('.investment-income-detail').exists()).toBe(true)
+    expect(wrapper.find('.investment-income-scroll table').exists()).toBe(true)
   })
 })
 
 describe('AssetDetail transaction actions', () => {
-  // A menu's contents are an overlay, which Vuetify teleports out of the component's subtree.
-  beforeEach(() => {
-    document.body.innerHTML = ''
-  })
-
-  function rowMenuButton(wrapper: ReturnType<typeof mountDetail>, index = 0) {
-    const buttons = wrapper.findAll('.v-list-item button')
-
-    const found = buttons[index]
-    if (!found) throw new Error(`no actions button on row ${index}`)
+  function rowMenuButton(wrapper: Detail, index = 0) {
+    const found = rowsOf(wrapper)[index]?.find('button[aria-haspopup="menu"]')
+    if (!found?.exists()) throw new Error(`no actions button on row ${index}`)
     return found
   }
 
   it('offers actions on every transaction', () => {
     const wrapper = mountDetail({ transactions: [march, february, january] })
 
-    expect(wrapper.findAll('.v-list-item button')).toHaveLength(3)
+    expect(rowsOf(wrapper).filter((row) => row.find('button').exists())).toHaveLength(3)
   })
 
   it('names the row an actions button belongs to, so it is not one of three “more” buttons', () => {
@@ -204,7 +233,7 @@ describe('AssetDetail transaction actions', () => {
   it('gives every row its own distinguishable actions button', () => {
     const wrapper = mountDetail({ transactions: [march, february] })
 
-    const labels = wrapper.findAll('.v-list-item button').map((node) => node.attributes('aria-label'))
+    const labels = [0, 1].map((index) => rowMenuButton(wrapper, index).attributes('aria-label'))
 
     expect(new Set(labels).size).toBe(2)
   })
@@ -215,10 +244,10 @@ describe('AssetDetail transaction actions', () => {
     expect(rowMenuButton(wrapper).element.tagName).toBe('BUTTON')
   })
 
-  it('hides the delete action until the menu is opened', () => {
-    mountDetail({ transactions: [march] })
+  it('keeps the delete action closed until the menu is opened', () => {
+    const wrapper = mountDetail({ transactions: [march] })
 
-    expect(document.body.textContent).not.toContain('Delete')
+    expect(isOpen(menus(wrapper)[1]!)).toBe(false)
   })
 
   it('offers deleting that transaction once the menu is open', async () => {
@@ -227,7 +256,9 @@ describe('AssetDetail transaction actions', () => {
     await rowMenuButton(wrapper).trigger('click')
     await nextTick()
 
-    expect(document.body.textContent).toContain('Delete')
+    const menu = menus(wrapper)[1]!
+    expect(isOpen(menu)).toBe(true)
+    expect(menu.get('[role="menuitem"]').text()).toBe('Delete')
   })
 
   it('asks the shell to delete that one transaction, deleting nothing itself', async () => {
@@ -235,42 +266,48 @@ describe('AssetDetail transaction actions', () => {
     await rowMenuButton(wrapper, 1).trigger('click')
     await nextTick()
 
-    document.querySelector<HTMLElement>('.v-overlay .v-list-item')?.click()
+    await menus(wrapper)[2]!.get('[role="menuitem"]').trigger('click')
     await nextTick()
 
-    expect(wrapper.findComponent(AssetDetail).emitted('delete-transaction')).toEqual([['entry-2']])
-  })
-
-  it('leaves the row itself inert: only its menu acts', () => {
-    const wrapper = mountDetail({ transactions: [march] })
-
-    expect(rowsOf(wrapper)[0]?.classes()).not.toContain('v-list-item--link')
+    expect(wrapper.emitted('delete-transaction')).toEqual([['entry-2']])
   })
 
   it('shows no actions when there is no transaction to act on', () => {
-    expect(mountDetail().findAll('.v-list-item')).toHaveLength(0)
+    const wrapper = mountDetail()
+
+    expect(menus(wrapper)).toHaveLength(1)
+    expect(rowsOf(wrapper)).toHaveLength(0)
   })
 })
 
 describe('AssetDetail asset actions', () => {
-  function assetMenuButton(wrapper: ReturnType<typeof mountDetail>) {
+  function assetMenuButton(wrapper: Detail) {
     return wrapper.get('[aria-label="Asset actions"]')
   }
 
-  it('puts an asset actions button in the bar', () => {
-    const wrapper = mountDetail()
+  it('puts an asset actions button in the header', () => {
+    const header = mountDetail().getComponent(AmberPageHeader)
 
-    expect(wrapper.get('.v-toolbar').find('[aria-label="Asset actions"]').exists()).toBe(true)
+    expect(header.find('.amber-page-header__actions [aria-label="Asset actions"]').exists()).toBe(
+      true,
+    )
   })
 
   it('keeps the asset action reachable when there are no transactions', () => {
-    expect(mountDetail({ transactions: [] }).find('[aria-label="Asset actions"]').exists()).toBe(true)
+    expect(mountDetail({ transactions: [] }).find('[aria-label="Asset actions"]').exists()).toBe(
+      true,
+    )
   })
 
-  it('hides the delete action until the menu is opened', () => {
-    mountDetail()
+  it('keeps the delete action closed until the menu is opened', () => {
+    expect(isOpen(menus(mountDetail())[0]!)).toBe(false)
+  })
 
-    expect(document.body.textContent).not.toContain('Delete asset')
+  it('marks deleting the asset as destructive', () => {
+    const item = menus(mountDetail())[0]!.get('[role="menuitem"]')
+
+    expect(item.text()).toBe('Delete asset')
+    expect(item.classes().join(' ')).toMatch(/destructive/)
   })
 
   it('asks the shell to delete the asset, deleting nothing itself', async () => {
@@ -278,12 +315,9 @@ describe('AssetDetail asset actions', () => {
     await assetMenuButton(wrapper).trigger('click')
     await nextTick()
 
-    const item = [...document.querySelectorAll<HTMLElement>('.v-overlay .v-list-item')].find(
-      (node) => node.textContent?.includes('Delete asset'),
-    )
-    item?.click()
+    await menus(wrapper)[0]!.get('[role="menuitem"]').trigger('click')
     await nextTick()
 
-    expect(wrapper.findComponent(AssetDetail).emitted('delete-asset')).toHaveLength(1)
+    expect(wrapper.emitted('delete-asset')).toHaveLength(1)
   })
 })

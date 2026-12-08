@@ -1,80 +1,65 @@
 <template>
-  <v-app-bar absolute flat class="investment-income-detail-bar">
-    <template #prepend>
-      <v-btn
-        :icon="ARROW_LEFT"
-        variant="text"
-        aria-label="Back to assets"
-        @click="emit('back')"
-      />
+  <amber-page-header :title="name">
+    <template #leading>
+      <amber-icon-button :icon="ArrowLeft" ariaLabel="Back to assets" @click="emit('back')" />
     </template>
 
-    <v-app-bar-title>
-      <h1 class="investment-income-title investment-income-detail-name">{{ name }}</h1>
-    </v-app-bar-title>
-
-    <template #append>
-      <v-menu>
-        <template #activator="{ props: activator }">
-          <v-btn
-            v-bind="activator"
-            :icon="DOTS_VERTICAL"
-            variant="text"
-            aria-label="Asset actions"
-          />
+    <template #actions>
+      <amber-menu>
+        <template #trigger="{ props: trigger }">
+          <amber-icon-button v-bind="trigger" :icon="EllipsisVertical" ariaLabel="Asset actions" />
         </template>
 
-        <v-list>
-          <v-list-item title="Delete asset" @click="emit('delete-asset')" />
-        </v-list>
-      </v-menu>
+        <amber-menu-item destructive :icon="Trash2" @select="emit('delete-asset')">
+          Delete asset
+        </amber-menu-item>
+      </amber-menu>
     </template>
-  </v-app-bar>
+  </amber-page-header>
 
-  <v-main class="investment-income-content">
-    <div ref="list" tabindex="-1" class="investment-income-detail py-4">
-      <div v-if="transactions.length === 0" class="investment-income-detail-state">
-        <h2 class="text-h6">No transactions yet</h2>
-        <p class="text-medium-emphasis mt-2">Payouts you record for this asset appear here.</p>
-      </div>
-
-      <v-list v-else role="list" bg-color="transparent">
-        <v-list-item v-for="transaction in transactions" :key="transaction.id" role="listitem">
-          <v-list-item-title>{{ formatPayoutDate(transaction.payoutDate) }}</v-list-item-title>
-
-          <template #append>
-            <span class="text-subtitle-1">{{ formatEur(transaction.amountCents) }}</span>
-
-            <v-menu>
-              <template #activator="{ props: activator }">
-                <v-btn
-                  v-bind="activator"
-                  :icon="DOTS_VERTICAL"
-                  variant="text"
-                  class="ml-2"
-                  :aria-label="actionsLabel(transaction)"
-                />
-              </template>
-
-              <v-list>
-                <v-list-item
-                  title="Delete"
-                  @click="emit('delete-transaction', transaction.id)"
-                />
-              </v-list>
-            </v-menu>
+  <div ref="list" tabindex="-1" class="investment-income-scroll amber-pb-6">
+    <amber-table
+      :columns="columns"
+      :rows="transactions"
+      row-key="id"
+      caption="Transactions"
+      hide-caption
+      empty-title="No transactions yet"
+      empty-description="Payouts you record for this asset appear here."
+    >
+      <template #actions="{ row }">
+        <amber-menu>
+          <template #trigger="{ props: trigger }">
+            <amber-icon-button
+              v-bind="trigger"
+              :icon="EllipsisVertical"
+              size="sm"
+              :ariaLabel="actionsLabel(row)"
+            />
           </template>
-        </v-list-item>
-      </v-list>
-    </div>
-  </v-main>
+
+          <amber-menu-item destructive :icon="Trash2" @select="emit('delete-transaction', row.id)">
+            Delete
+          </amber-menu-item>
+        </amber-menu>
+      </template>
+    </amber-table>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import {
+  AmberIconButton,
+  AmberMenu,
+  AmberMenuItem,
+  AmberPageHeader,
+  AmberTable,
+  type AmberTableColumn,
+} from '@amber-hub/ui'
+import { ArrowLeft, EllipsisVertical, Trash2 } from '@amber-hub/ui/icons'
 import type { InvestmentIncomeEntry } from '../shared/types'
 import { formatEur, formatPayoutDate } from './formatEntry'
-import { ARROW_LEFT, DOTS_VERTICAL } from './icons'
 
 defineProps<{
   name: string
@@ -87,6 +72,17 @@ const emit = defineEmits<{
   'delete-asset': []
 }>()
 
+// The rows arrive newest first (compareEntries), so the table doesn't sort them itself.
+const columns: AmberTableColumn<InvestmentIncomeEntry>[] = [
+  { key: 'payoutDate', title: 'Payout date', value: (row) => formatPayoutDate(row.payoutDate) },
+  {
+    key: 'amountCents',
+    title: 'Amount',
+    numeric: true,
+    value: (row) => formatEur(row.amountCents),
+  },
+]
+
 const list = ref<HTMLElement | null>(null)
 
 function actionsLabel(transaction: InvestmentIncomeEntry): string {
@@ -94,7 +90,7 @@ function actionsLabel(transaction: InvestmentIncomeEntry): string {
 }
 
 /**
- * A deleted row takes its menu activator with it, so the shell puts focus back here rather than
+ * A deleted row takes its menu trigger with it, so the shell puts focus back here rather than
  * letting it fall to the page.
  */
 function focusList(): void {

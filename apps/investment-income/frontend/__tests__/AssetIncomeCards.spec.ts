@@ -1,9 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { createVuetify } from 'vuetify'
-import { VBtn } from 'vuetify/components/VBtn'
-import { VCard } from 'vuetify/components/VCard'
-import { VProgressCircular } from 'vuetify/components/VProgressCircular'
+import { AmberButton, AmberCard, AmberLoadingState } from '@amber-hub/ui'
 import type { AssetIncomeSummary } from '../assetIncome'
 import AssetIncomeCards from '../AssetIncomeCards.vue'
 
@@ -29,12 +26,16 @@ function mountCards(props: Record<string, unknown> = {}, below?: string) {
   return mount(AssetIncomeCards, {
     props: { summaries: [], loading: false, error: null, ...props },
     slots: below ? { default: below } : {},
-    global: { plugins: [createVuetify({ theme: false })] },
   })
 }
 
 function cardsOf(wrapper: ReturnType<typeof mountCards>) {
-  return wrapper.findAllComponents(VCard)
+  return wrapper.findAllComponents(AmberCard)
+}
+
+/** The button that opens a card's asset, stretched over the whole card. */
+function linksOf(wrapper: ReturnType<typeof mountCards>) {
+  return wrapper.findAll('.amber-card__link')
 }
 
 describe('AssetIncomeCards', () => {
@@ -81,24 +82,24 @@ describe('AssetIncomeCards', () => {
   it('lays the cards out as a grid rather than a table', () => {
     const wrapper = mountCards({ summaries: [vanguard, flat] })
 
-    expect(wrapper.find('.v-row').exists()).toBe(true)
-    expect(wrapper.findAll('.v-col-12')).toHaveLength(2)
+    expect(wrapper.find('.amber-grid').exists()).toBe(true)
+    expect(wrapper.findAll('.amber-grid > li')).toHaveLength(2)
     expect(wrapper.find('table').exists()).toBe(false)
   })
 
   it('explains the empty case and points at the New Asset action', () => {
     const wrapper = mountCards()
 
-    expect(wrapper.find('h2').text()).toBe('No assets yet')
+    expect(wrapper.find('.amber-empty-state__title').text()).toBe('No assets yet')
     expect(wrapper.text()).toMatch(/New Asset/)
-    expect(wrapper.find('.v-row').exists()).toBe(false)
+    expect(wrapper.find('.amber-grid').exists()).toBe(false)
     expect(cardsOf(wrapper)).toHaveLength(0)
   })
 
   it('shows a loading state instead of claiming there is nothing', () => {
     const wrapper = mountCards({ loading: true })
 
-    expect(wrapper.findComponent(VProgressCircular).exists()).toBe(true)
+    expect(wrapper.findComponent(AmberLoadingState).exists()).toBe(true)
     expect(wrapper.text()).not.toMatch(/no assets/i)
     expect(cardsOf(wrapper)).toHaveLength(0)
   })
@@ -106,7 +107,7 @@ describe('AssetIncomeCards', () => {
   it('keeps showing the loading state even once summaries have arrived', () => {
     const wrapper = mountCards({ loading: true, summaries: [vanguard] })
 
-    expect(wrapper.findComponent(VProgressCircular).exists()).toBe(true)
+    expect(wrapper.findComponent(AmberLoadingState).exists()).toBe(true)
     expect(cardsOf(wrapper)).toHaveLength(0)
   })
 
@@ -116,7 +117,7 @@ describe('AssetIncomeCards', () => {
     expect(wrapper.text()).toContain('could not be loaded')
     expect(wrapper.text()).not.toMatch(/no assets/i)
 
-    await wrapper.findComponent(VBtn).trigger('click')
+    await wrapper.findComponent(AmberButton).trigger('click')
 
     expect(wrapper.emitted('retry')).toHaveLength(1)
   })
@@ -137,12 +138,12 @@ describe('AssetIncomeCards', () => {
   it('prefers the loading state over an error left from the previous attempt', () => {
     const wrapper = mountCards({ loading: true, error: 'The assets could not be loaded.' })
 
-    expect(wrapper.findComponent(VProgressCircular).exists()).toBe(true)
+    expect(wrapper.findComponent(AmberLoadingState).exists()).toBe(true)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 
   it('keeps the retry reachable by keyboard', () => {
-    const retry = mountCards({ error: 'Nope.' }).findComponent(VBtn)
+    const retry = mountCards({ error: 'Nope.' }).findComponent(AmberButton)
 
     expect(retry.element.tagName).toBe('BUTTON')
     expect(retry.attributes('disabled')).toBeUndefined()
@@ -175,7 +176,7 @@ describe('AssetIncomeCards content below the cards', () => {
     const html = wrapper.html()
 
     expect(wrapper.find('.below').exists()).toBe(true)
-    expect(html.indexOf('class="below"')).toBeGreaterThan(html.indexOf('role="list"'))
+    expect(html.indexOf('class="below"')).toBeGreaterThan(html.indexOf('</ul>'))
   })
 
   it('holds it back while loading, after a failure, and when there are no assets', () => {
@@ -190,50 +191,44 @@ describe('AssetIncomeCards content below the cards', () => {
 describe('AssetIncomeCards layout and assistive technology', () => {
   const summaries = [vanguard, flat, untouched]
 
-  it('gives every card one column on a phone and more as the screen widens', () => {
-    const columns = mountCards({ summaries }).findAll('.v-col-12')
+  it('gives every card one column on a phone, two on a tablet and four on a desktop', () => {
+    const columns = mountCards({ summaries }).findAll('.amber-grid > li')
 
     expect(columns).toHaveLength(3)
     for (const column of columns) {
-      expect(column.classes()).toContain('v-col-sm-6')
-      expect(column.classes()).toContain('v-col-md-4')
-      expect(column.classes()).toContain('v-col-lg-3')
+      expect(column.classes()).toContain('amber-col-span-3')
+      expect(column.classes()).toContain('amber-col-span-tablet-6')
+      expect(column.classes()).toContain('amber-col-span-phone-12')
     }
   })
 
   it('makes the cards in a row the same height however long the name is', () => {
     for (const card of cardsOf(mountCards({ summaries }))) {
-      expect(card.classes()).toContain('h-100')
+      expect(card.classes()).toContain('investment-income-card')
     }
   })
 
   it('presents the grid as a list so its length is announced', () => {
     const wrapper = mountCards({ summaries })
 
-    expect(wrapper.find('.v-row').attributes('role')).toBe('list')
-    expect(wrapper.findAll('[role="listitem"]')).toHaveLength(3)
+    expect(wrapper.find('ul.amber-grid').attributes('aria-label')).toBe('Assets')
+    expect(wrapper.findAll('ul.amber-grid > li')).toHaveLength(3)
   })
 
   it('reads each card as one name-and-total unit', () => {
     const wrapper = mountCards({ summaries: [vanguard] })
-    const card = cardsOf(wrapper)[0]
+    const link = linksOf(wrapper)[0]
 
-    const labelId = card?.attributes('aria-labelledby')
-    const describedId = card?.attributes('aria-describedby')
-
-    expect(wrapper.find(`#${labelId}`).text()).toBe('Vanguard FTSE All-World')
-    expect(wrapper.find(`#${describedId}`).text()).toBe('20,00 €')
+    expect(link?.text()).toBe('Vanguard FTSE All-World')
+    expect(wrapper.find(`#${link?.attributes('aria-describedby')}`).text()).toBe('20,00 €')
   })
 
-  it('labels each card with its own ids, never a neighbour’s', () => {
+  it('describes each card with its own total, never a neighbour’s', () => {
     const wrapper = mountCards({ summaries })
-    const ids = cardsOf(wrapper).flatMap((card) => [
-      card.attributes('aria-labelledby'),
-      card.attributes('aria-describedby'),
-    ])
+    const ids = linksOf(wrapper).map((link) => link.attributes('aria-describedby'))
 
-    expect(ids.filter(Boolean)).toHaveLength(6)
-    expect(new Set(ids).size).toBe(6)
+    expect(ids.filter(Boolean)).toHaveLength(3)
+    expect(new Set(ids).size).toBe(3)
   })
 
   // Feature 028 kept the cards out of the tab order because they did nothing. They now open the
@@ -243,9 +238,10 @@ describe('AssetIncomeCards layout and assistive technology', () => {
 
     expect(wrapper.findAll('button')).toHaveLength(3)
     for (const card of cardsOf(wrapper)) {
-      expect(card.element.tagName).toBe('BUTTON')
-      expect(card.attributes('type')).toBe('button')
-      expect(card.attributes('disabled')).toBeUndefined()
+      expect(card.props('interactive')).toBe(true)
+      const link = card.find('h2 > button.amber-card__link')
+      expect(link.attributes('type')).toBe('button')
+      expect(link.attributes('disabled')).toBeUndefined()
     }
     expect(wrapper.findAll('a')).toHaveLength(0)
   })
@@ -253,7 +249,7 @@ describe('AssetIncomeCards layout and assistive technology', () => {
   it('asks for its asset to be opened rather than navigating itself', async () => {
     const wrapper = mountCards({ summaries })
 
-    await cardsOf(wrapper)[1]?.trigger('click')
+    await linksOf(wrapper)[1]?.trigger('click')
 
     expect(wrapper.emitted('select')).toEqual([['asset-2']])
   })
@@ -261,25 +257,21 @@ describe('AssetIncomeCards layout and assistive technology', () => {
   it('opens the card the user activated, never a neighbour', async () => {
     const wrapper = mountCards({ summaries })
 
-    for (const card of cardsOf(wrapper)) await card.trigger('click')
+    for (const link of linksOf(wrapper)) await link.trigger('click')
 
     expect(wrapper.emitted('select')).toEqual([['asset-1'], ['asset-2'], ['asset-3']])
   })
 
-  it('still reads each card as one name-and-total unit once it is a button', () => {
+  it('keeps the name a heading while the button inside it opens the card', () => {
     const wrapper = mountCards({ summaries: [vanguard] })
-    const card = cardsOf(wrapper)[0]
 
-    expect(wrapper.find(`#${card?.attributes('aria-labelledby')}`).text()).toBe(
-      'Vanguard FTSE All-World',
-    )
-    expect(wrapper.find(`#${card?.attributes('aria-describedby')}`).text()).toBe('20,00 €')
+    expect(wrapper.find('h2 > .amber-card__link').text()).toBe('Vanguard FTSE All-World')
   })
 
   it('opens an asset that has earned nothing just like any other', async () => {
     const wrapper = mountCards({ summaries: [untouched] })
 
-    await cardsOf(wrapper)[0]?.trigger('click')
+    await linksOf(wrapper)[0]?.trigger('click')
 
     expect(wrapper.emitted('select')).toEqual([['asset-3']])
   })
