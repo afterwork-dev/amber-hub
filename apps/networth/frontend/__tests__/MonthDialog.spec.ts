@@ -1,17 +1,21 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import type { DefineComponent } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { createVuetify } from 'vuetify'
-import { VAlert } from 'vuetify/components/VAlert'
-import { VBtn } from 'vuetify/components/VBtn'
-import { VCard } from 'vuetify/components/VCard'
-import { VDialog } from 'vuetify/components/VDialog'
-import { VDivider } from 'vuetify/components/VDivider'
-import { VSelect } from 'vuetify/components/VSelect'
-import { VTextField } from 'vuetify/components/VTextField'
+import {
+  AmberButton,
+  AmberIconButton,
+  AmberSelect,
+  AmberStatusMessage,
+  type AmberSelectProps,
+  AmberTextField,
+} from '@amber-hub/ui'
 import type { NetworthEntry } from '../../shared/types'
 import MonthDialog from '../MonthDialog.vue'
 import MonthEntryRow from '../MonthEntryRow.vue'
 import { entryFactory } from './entryFactory'
+
+// AmberSelect is generic, which findAllComponents can't type; it is a plain component at runtime.
+const Select = AmberSelect as unknown as DefineComponent<AmberSelectProps>
 
 const september = [
   entryFactory({
@@ -48,41 +52,47 @@ function mountDialog(
 ) {
   return mount(MonthDialog, {
     props: { modelValue: true, month: null, entries: [], ...props },
-    global: { plugins: [createVuetify({ theme: false })] },
   })
 }
 
 function fields(wrapper: VueWrapper, label: string) {
-  return wrapper.findAllComponents(VTextField).filter((field) => field.props('label') === label)
+  return wrapper.findAllComponents(AmberTextField).filter((field) => field.props('label') === label)
+}
+
+function type(wrapper: VueWrapper, label: string, index: number, value: string) {
+  return fields(wrapper, label)[index]?.find('input').setValue(value)
 }
 
 function select(wrapper: VueWrapper, label: string) {
-  const found = wrapper.findAllComponents(VSelect).find((field) => field.props('label') === label)
+  const found = wrapper.findAllComponents(Select).find((field) => field.props('label') === label)
   if (!found) throw new Error(`no select labelled "${label}"`)
   return found
 }
 
+function choose(wrapper: VueWrapper, label: string, value: string | number) {
+  return select(wrapper, label).find('select').setValue(String(value))
+}
+
 function button(wrapper: VueWrapper, text: string) {
-  const found = wrapper.findAllComponents(VBtn).find((btn) => btn.props('text') === text)
+  const found = wrapper.findAllComponents(AmberButton).find((btn) => btn.text() === text)
   if (!found) throw new Error(`no button labelled "${text}"`)
   return found
 }
 
 function labelled(wrapper: VueWrapper, label: string) {
   const found = wrapper
-    .findAllComponents(VBtn)
-    .find((btn) => btn.attributes('aria-label') === label)
+    .findAllComponents(AmberIconButton)
+    .find((btn) => btn.props('ariaLabel') === label)
   if (!found) throw new Error(`no button labelled "${label}"`)
   return found
 }
 
-// The dialog teleports its content out of the wrapper's DOM, so text is read from the component tree.
 function dialogText(wrapper: VueWrapper): string {
-  return wrapper.findComponent(VCard).text()
+  return wrapper.text()
 }
 
 function hasButton(wrapper: VueWrapper, text: string): boolean {
-  return wrapper.findAllComponents(VBtn).some((btn) => btn.props('text') === text)
+  return wrapper.findAllComponents(AmberButton).some((btn) => btn.text() === text)
 }
 
 function values(wrapper: VueWrapper, label: string): unknown[] {
@@ -107,11 +117,11 @@ describe('MonthDialog — the first month', () => {
 
   it('saves the entries for the chosen month', async () => {
     const wrapper = mountDialog()
-    await fields(wrapper, 'Name')[0]?.setValue('Gold 5g')
-    await wrapper.findAllComponents(VSelect).at(-1)?.setValue('commodities')
-    await fields(wrapper, 'Amount')[0]?.setValue('500')
-    await fields(wrapper, 'Quantity')[0]?.setValue('3')
-    await select(wrapper, 'Month').setValue(9)
+    await type(wrapper, 'Name', 0, 'Gold 5g')
+    await wrapper.findAllComponents(Select).at(-1)?.find('select').setValue('commodities')
+    await type(wrapper, 'Amount', 0, '500')
+    await type(wrapper, 'Quantity', 0, '3')
+    await choose(wrapper, 'Month', 9)
 
     await save(wrapper)
 
@@ -133,7 +143,7 @@ describe('MonthDialog — the first month', () => {
 
   it('refuses a future month', async () => {
     const wrapper = mountDialog()
-    await select(wrapper, 'Month').setValue(11)
+    await choose(wrapper, 'Month', 11)
 
     await save(wrapper)
 
@@ -164,8 +174,8 @@ describe('MonthDialog — a following month', () => {
 
   it('stores prefilled entries as new ones', async () => {
     const wrapper = mountDialog({ entries })
-    await fields(wrapper, 'Amount')[0]?.setValue('510')
-    await fields(wrapper, 'Amount')[1]?.setValue('-1.000')
+    await type(wrapper, 'Amount', 0, '510')
+    await type(wrapper, 'Amount', 1, '-1.000')
 
     await save(wrapper)
 
@@ -175,7 +185,7 @@ describe('MonthDialog — a following month', () => {
 
   it('refuses a month that is already recorded', async () => {
     const wrapper = mountDialog({ entries })
-    await select(wrapper, 'Month').setValue(9)
+    await choose(wrapper, 'Month', 9)
 
     await save(wrapper)
 
@@ -198,8 +208,8 @@ describe('MonthDialog — a following month', () => {
 
   it('totals the entries as they are typed', async () => {
     const wrapper = mountDialog({ entries })
-    await fields(wrapper, 'Amount')[0]?.setValue('500')
-    await fields(wrapper, 'Amount')[1]?.setValue('-200')
+    await type(wrapper, 'Amount', 0, '500')
+    await type(wrapper, 'Amount', 1, '-200')
 
     const text = dialogText(wrapper)
     expect(text).toContain('Assets1.500,00 €')
@@ -222,7 +232,7 @@ describe('MonthDialog — editing a month', () => {
 
   it('saves edits against the existing entries', async () => {
     const wrapper = mountDialog({ month: '2026-09', entries })
-    await fields(wrapper, 'Amount')[0]?.setValue('520')
+    await type(wrapper, 'Amount', 0, '520')
 
     await save(wrapper)
 
@@ -254,15 +264,19 @@ describe('MonthDialog — dialog behaviour', () => {
   it('shows a save failure and keeps the dialog open', () => {
     const wrapper = mountDialog({ error: 'The month could not be saved.' })
 
-    expect(wrapper.findComponent(VAlert).text()).toContain('The month could not be saved.')
+    expect(wrapper.findComponent(AmberStatusMessage).text()).toContain(
+      'The month could not be saved.',
+    )
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
-  it('blocks a second save while one is in flight', () => {
-    const wrapper = mountDialog({ saving: true })
+  it('blocks a second save while one is in flight', async () => {
+    const wrapper = mountDialog({ saving: true, month: '2026-09', entries: september })
 
     expect(button(wrapper, 'Save').props('loading')).toBe(true)
-    expect(button(wrapper, 'Save').props('disabled')).toBe(true)
+    await save(wrapper)
+    expect(wrapper.emitted('save')).toBeUndefined()
+    expect(button(wrapper, 'Delete month').props('disabled')).toBe(true)
   })
 
   it('asks to close on Cancel', async () => {
@@ -275,7 +289,7 @@ describe('MonthDialog — dialog behaviour', () => {
 
   it('starts over when reopened', async () => {
     const wrapper = mountDialog()
-    await fields(wrapper, 'Name')[0]?.setValue('Typed but never saved')
+    await type(wrapper, 'Name', 0, 'Typed but never saved')
     await button(wrapper, 'Add entry').trigger('click')
 
     await wrapper.setProps({ modelValue: false })
@@ -284,21 +298,27 @@ describe('MonthDialog — dialog behaviour', () => {
     expect(values(wrapper, 'Name')).toEqual([''])
   })
 
-  it('separates stacked entries on phone widths only', () => {
-    const entries = [...september, ...august]
+  it('shows no errors until the first save, then keeps them current', async () => {
+    const wrapper = mountDialog()
 
-    Object.defineProperty(window, 'innerWidth', { value: 400, configurable: true })
-    expect(mountDialog({ entries }).findAllComponents(VDivider)).toHaveLength(1)
+    expect(dialogText(wrapper)).not.toContain('A name is required.')
 
-    Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true })
-    expect(mountDialog({ entries }).findAllComponents(VDivider)).toHaveLength(0)
+    await save(wrapper)
+    expect(dialogText(wrapper)).toContain('A name is required.')
+
+    await type(wrapper, 'Name', 0, 'Gold 5g')
+    expect(dialogText(wrapper)).not.toContain('A name is required.')
   })
 
-  it('goes fullscreen on phone widths only', () => {
-    Object.defineProperty(window, 'innerWidth', { value: 400, configurable: true })
-    expect(mountDialog().findComponent(VDialog).props('fullscreen')).toBe(true)
+  it('takes focus to the first field that needs fixing', async () => {
+    const wrapper = mount(MonthDialog, {
+      props: { modelValue: true, month: null, entries: [] },
+      attachTo: document.body,
+    })
 
-    Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true })
-    expect(mountDialog().findComponent(VDialog).props('fullscreen')).toBe(false)
+    await save(wrapper)
+
+    expect(document.activeElement).toBe(fields(wrapper, 'Name')[0]?.find('input').element)
+    wrapper.unmount()
   })
 })

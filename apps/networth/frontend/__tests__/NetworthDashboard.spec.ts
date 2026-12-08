@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { createVuetify } from 'vuetify'
-import { VBtn } from 'vuetify/components/VBtn'
+import { AmberButton } from '@amber-hub/ui'
 import type { NetworthEntry } from '../../shared/types'
 import NetworthDashboard from '../NetworthDashboard.vue'
 import { ChartStub } from './chartStub'
@@ -12,7 +11,6 @@ vi.mock('vue-chartjs', async () => (await import('./chartStub')).chartModule)
 function mountDashboard(props: { entries?: NetworthEntry[]; loading?: boolean; error?: string }) {
   return mount(NetworthDashboard, {
     props: { entries: [], loading: false, ...props },
-    global: { plugins: [createVuetify({ theme: false })] },
   })
 }
 
@@ -50,7 +48,7 @@ describe('NetworthDashboard', () => {
     const wrapper = mountDashboard({ error: 'Your net worth could not be loaded.' })
 
     expect(wrapper.find('[role="alert"]').text()).toContain('could not be loaded')
-    const retry = wrapper.findAllComponents(VBtn).find((btn) => btn.props('text') === 'Retry')
+    const retry = wrapper.findAllComponents(AmberButton).find((btn) => btn.text() === 'Try again')
     await retry?.trigger('click')
     expect(wrapper.emitted('retry')).toHaveLength(1)
   })
@@ -99,10 +97,7 @@ describe('NetworthDashboard', () => {
   it('opens a month from the table', async () => {
     const wrapper = mountDashboard({ entries })
 
-    const august = wrapper
-      .findAllComponents(VBtn)
-      .find((btn) => btn.props('text') === 'August 2026')
-    await august?.trigger('click')
+    await wrapper.find('[aria-label="Edit August 2026"]').trigger('click')
 
     expect(wrapper.emitted('select')).toEqual([['2026-08']])
   })

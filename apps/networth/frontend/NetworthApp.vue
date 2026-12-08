@@ -1,16 +1,14 @@
 <template>
-  <v-layout class="networth-shell" :style="{ height: `${height}px` }">
-    <v-app-bar absolute flat class="networth-header">
-      <v-app-bar-title>
-        <h1 class="networth-title">Net Worth</h1>
-      </v-app-bar-title>
-
-      <template #append>
-        <v-btn text="New" variant="flat" color="primary" @click="openMonth(null)" />
+  <div class="networth-shell amber-flex amber-flex-column" :style="{ height: `${height}px` }">
+    <AmberPageHeader title="Net Worth" class="amber-mb-6">
+      <template #actions>
+        <AmberButton variant="primary" :leading-icon="Plus" @click="openMonth(null)">
+          New
+        </AmberButton>
       </template>
-    </v-app-bar>
+    </AmberPageHeader>
 
-    <v-main class="networth-content">
+    <main class="networth-content amber-grow amber-pb-6">
       <networth-dashboard
         :entries="entries"
         :loading="loading"
@@ -18,7 +16,7 @@
         @retry="loadEntries"
         @select="openMonth"
       />
-    </v-main>
+    </main>
 
     <month-dialog
       v-model="dialogOpen"
@@ -40,15 +38,13 @@
       @update:model-value="pendingDelete = null"
       @confirm="onDelete"
     />
-
-    <v-snackbar v-model="confirmationVisible" timeout="4000" role="status" aria-live="polite">
-      {{ confirmation }}
-    </v-snackbar>
-  </v-layout>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { AmberButton, AmberPageHeader, useToast } from '@amber-hub/ui'
+import { Plus } from '@amber-hub/ui/icons'
 import type { MonthEntryInput } from '../shared/types'
 import ConfirmDialog from './ConfirmDialog.vue'
 import MonthDialog from './MonthDialog.vue'
@@ -77,8 +73,7 @@ const { deleting, error: deleteError, deleteMonth } = useDeleteMonth()
 const dialogOpen = ref(false)
 const editedMonth = ref<string | null>(null)
 const pendingDelete = ref<string | null>(null)
-const confirmationVisible = ref(false)
-const confirmation = ref('')
+const toast = useToast()
 
 const deleteMessage = computed(() => {
   if (!pendingDelete.value) return ''
@@ -89,8 +84,7 @@ const deleteMessage = computed(() => {
 })
 
 function confirm(message: string): void {
-  confirmation.value = message
-  confirmationVisible.value = true
+  toast.show({ message, variant: 'success' })
 }
 
 function openMonth(month: string | null): void {

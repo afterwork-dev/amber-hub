@@ -1480,7 +1480,27 @@
   background: var(--amber-accent-tint);
 }
 
-/* a link or button in the main cell that opens the row stretches over the whole row */
+/* a link or button in the main cell that opens the row stretches over the whole row; it reads
+   as the cell's text, with the focus ring as its only styling */
+.amber-table__row-link {
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--amber-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.amber-table__row-link:focus-visible {
+  outline: 1px solid var(--amber-accent-500);
+  box-shadow: var(--amber-focus-ring);
+}
+
 .amber-table__row-link::after {
   content: '';
   position: absolute;

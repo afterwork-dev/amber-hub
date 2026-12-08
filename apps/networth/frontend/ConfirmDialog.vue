@@ -1,41 +1,30 @@
 <template>
-  <v-dialog
+  <AmberDialog
     :model-value="modelValue"
-    :fullscreen="xs"
-    max-width="520"
-    aria-labelledby="networth-confirm-title"
+    :title="title"
+    :persistent="busy"
     @update:model-value="close"
   >
-    <v-card>
-      <v-card-title id="networth-confirm-title" tag="h2">{{ title }}</v-card-title>
+    <AmberStatusMessage v-if="error" variant="error" class="amber-mb-4">
+      {{ error }}
+    </AmberStatusMessage>
 
-      <v-card-text>
-        <v-alert v-if="error" type="error" variant="tonal" role="alert" class="mb-4">
-          {{ error }}
-        </v-alert>
+    <p class="amber-m-0">{{ message }}</p>
 
-        {{ message }}
-      </v-card-text>
-
-      <v-card-actions>
-        <v-spacer />
-        <v-btn text="Cancel" :disabled="busy" @click="close" />
-        <v-btn
-          :text="confirmText"
-          variant="flat"
-          color="error"
-          :disabled="busy"
-          :loading="busy"
-          @click="emit('confirm')"
-        />
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+    <template #actions>
+      <AmberButton surface="raised" :disabled="busy" @click="close">Cancel</AmberButton>
+      <AmberButton variant="danger" :loading="busy" @click="emit('confirm')">
+        {{ confirmText }}
+      </AmberButton>
+    </template>
+  </AmberDialog>
 </template>
 
 <script setup lang="ts">
-import { useDisplay } from 'vuetify'
+import { AmberButton, AmberDialog, AmberStatusMessage } from '@amber-hub/ui'
 
+// AmberConfirmDialog resolves as soon as it is answered. Deleting a month waits for the backend
+// and can fail, so this dialog stays open with the Delete button busy, and shows the error.
 withDefaults(
   defineProps<{
     modelValue: boolean
@@ -49,9 +38,6 @@ withDefaults(
 )
 
 const emit = defineEmits<{ 'update:modelValue': [open: boolean]; confirm: [] }>()
-
-// Only phone-width viewports need a fullscreen sheet; `mobile` would catch a laptop window too.
-const { xs } = useDisplay()
 
 function close(): void {
   emit('update:modelValue', false)
