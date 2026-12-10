@@ -1,6 +1,6 @@
 <template>
   <dashboard-card title="Assets" :subtitle="formatMonth(month)">
-    <p v-if="totals.length === 0" class="networth-dashboard-state text-medium-emphasis">
+    <p v-if="totals.length === 0" class="amber-text-muted amber-text-center amber-py-12 amber-m-0">
       No assets recorded for this month.
     </p>
 
@@ -8,19 +8,21 @@
       <div class="networth-chart networth-doughnut">
         <doughnut-chart :data="chart.data" :options="chart.options" :aria-label="description" />
         <div class="networth-doughnut-total" aria-hidden="true">
-          <p class="text-h5 font-weight-bold">{{ formatEurCompact(totalCents) }}</p>
-          <p class="text-caption text-medium-emphasis">Total assets</p>
+          <p class="amber-type-subheading amber-text-primary amber-m-0">
+            {{ formatEurCompact(totalCents) }}
+          </p>
+          <p class="amber-type-caption amber-text-muted amber-m-0">Total assets</p>
         </div>
       </div>
 
-      <ul class="networth-legend mt-4">
-        <li v-for="total in totals" :key="total.category" class="text-body-2">
+      <ul class="networth-legend amber-mt-4 amber-mb-0">
+        <li v-for="total in totals" :key="total.category" class="amber-type-body">
           <span
             class="networth-legend-swatch"
             :style="{ backgroundColor: CATEGORY_COLORS[total.category] }"
           />
           {{ total.title }}
-          <span class="text-medium-emphasis">{{ share(total) }}</span>
+          <span class="amber-text-muted">{{ share(total) }}</span>
         </li>
       </ul>
     </template>

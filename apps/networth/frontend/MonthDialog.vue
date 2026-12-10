@@ -1,109 +1,96 @@
 <template>
-  <v-dialog
-    :model-value="modelValue"
-    :fullscreen="xs"
-    max-width="960"
-    scrollable
-    aria-labelledby="networth-month-title"
-    @update:model-value="close"
-  >
-    <v-card>
-      <v-card-title id="networth-month-title" tag="h2">{{ title }}</v-card-title>
+  <AmberDialog :model-value="modelValue" :title="title" size="lg" @update:model-value="close">
+    <form
+      ref="form"
+      class="amber-flex amber-flex-column amber-gap-6"
+      novalidate
+      @submit.prevent="save"
+    >
+      <AmberStatusMessage v-if="error" variant="error">{{ error }}</AmberStatusMessage>
 
-      <v-card-text>
-        <v-alert v-if="error" type="error" variant="tonal" role="alert" class="mb-4">
-          {{ error }}
-        </v-alert>
-
-        <v-form ref="form" validate-on="submit">
-          <v-row dense>
-            <v-col cols="6">
-              <v-select
-                v-model="monthNumber"
-                label="Month"
-                :items="MONTH_OPTIONS"
-                :rules="monthRules"
-                :disabled="editing"
-              />
-            </v-col>
-            <v-col cols="6">
-              <v-select
-                v-model="year"
-                label="Year"
-                :items="years"
-                :rules="yearRules"
-                :disabled="editing"
-              />
-            </v-col>
-          </v-row>
-
-          <h3 class="text-subtitle-2 mt-2 mb-3">Entries</h3>
-
-          <template v-for="(row, index) in rows" :key="row.key">
-            <v-divider v-if="xs && index > 0" class="mb-4" />
-            <month-entry-row
-              v-model:name="row.name"
-              v-model:category="row.category"
-              v-model:amount="row.amount"
-              v-model:quantity="row.quantity"
-              :index="index"
-              :removable="rows.length > 1"
-              :autofocus="row.key === focusKey"
-              @remove="rows.splice(index, 1)"
-            />
-          </template>
-
-          <v-btn
-            text="Add entry"
-            :prepend-icon="PLUS"
-            variant="text"
-            class="mt-1"
-            @click="addRow"
-          />
-        </v-form>
-
-        <v-row dense class="mt-4" aria-live="polite">
-          <v-col v-for="total in totals" :key="total.label" cols="4">
-            <p class="text-caption text-medium-emphasis">{{ total.label }}</p>
-            <p class="text-body-1">{{ formatEur(total.cents) }}</p>
-          </v-col>
-        </v-row>
-      </v-card-text>
-
-      <v-card-actions>
-        <v-btn
-          v-if="month"
-          text="Delete month"
-          color="error"
-          :disabled="saving"
-          @click="emit('delete', month)"
+      <div class="amber-grid">
+        <AmberSelect
+          v-model="monthNumber"
+          label="Month"
+          placeholder="Choose a month"
+          class="amber-col-span-6 amber-col-span-phone-7"
+          :items="MONTH_OPTIONS"
+          :error="monthError"
+          :disabled="editing"
         />
-        <v-spacer />
-        <v-btn text="Cancel" @click="close" />
-        <v-btn
-          text="Save"
-          variant="flat"
-          color="primary"
-          :disabled="saving"
-          :loading="saving"
-          @click="save"
+        <AmberSelect
+          v-model="year"
+          label="Year"
+          placeholder="Choose a year"
+          class="amber-col-span-6 amber-col-span-phone-5"
+          :items="yearItems"
+          :error="yearError"
+          :disabled="editing"
         />
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+      </div>
+
+      <section class="amber-flex amber-flex-column amber-gap-4" aria-labelledby="networth-entries">
+        <h3 id="networth-entries" class="amber-type-overline amber-text-muted amber-m-0">
+          Entries
+        </h3>
+
+        <month-entry-row
+          v-for="(row, index) in rows"
+          :key="row.key"
+          v-model:name="row.name"
+          v-model:category="row.category"
+          v-model:amount="row.amount"
+          v-model:quantity="row.quantity"
+          :index="index"
+          :removable="rows.length > 1"
+          :autofocus="row.key === focusKey"
+          :show-errors="submitted"
+          @remove="rows.splice(index, 1)"
+        />
+
+        <div>
+          <AmberButton variant="ghost" :leading-icon="Plus" @click="addRow">Add entry</AmberButton>
+        </div>
+      </section>
+
+      <dl class="amber-grid amber-m-0" aria-live="polite">
+        <div v-for="total in totals" :key="total.label" class="amber-col-span-4">
+          <dt class="amber-type-caption amber-text-muted">{{ total.label }}</dt>
+          <dd class="amber-type-body amber-text-primary amber-m-0">{{ formatEur(total.cents) }}</dd>
+        </div>
+      </dl>
+    </form>
+
+    <template v-if="month" #actions-start>
+      <AmberButton surface="raised" :disabled="saving" @click="emit('delete', month)">
+        Delete month
+      </AmberButton>
+    </template>
+
+    <template #actions>
+      <AmberButton surface="raised" @click="close">Cancel</AmberButton>
+      <AmberButton variant="primary" :loading="saving" @click="save">Save</AmberButton>
+    </template>
+  </AmberDialog>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { useDisplay } from 'vuetify'
-import type { VForm } from 'vuetify/components/VForm'
+import { computed, nextTick, ref, watch } from 'vue'
+import {
+  AmberButton,
+  AmberDialog,
+  AmberSelect,
+  AmberStatusMessage,
+  type AmberSelectItem,
+} from '@amber-hub/ui'
+import { Plus } from '@amber-hub/ui/icons'
 import { isValidMonth } from '../shared/entryMonth'
 import { totalsOf } from '../shared/totals'
 import type { MonthEntryInput, NetworthEntry } from '../shared/types'
 import MonthEntryRow from './MonthEntryRow.vue'
-import type { Rule } from './fieldRules'
+import { isValidEntry } from './entryRules'
+import { firstError, type Rule } from './fieldRules'
 import { formatEur } from './formatEur'
-import { PLUS } from './icons'
 import {
   defaultNewMonth,
   editRows,
@@ -136,11 +123,9 @@ const emit = defineEmits<{
   delete: [month: string]
 }>()
 
-// Vuetify's `mobile` covers everything below 1280px, which would give a laptop window a
-// fullscreen form. Only phone-width viewports need one.
-const { xs } = useDisplay()
-
-const form = ref<VForm | null>(null)
+const form = ref<HTMLFormElement | null>(null)
+// Fields show their errors once the month was saved, and from then on update as they change.
+const submitted = ref(false)
 const monthNumber = ref<number | null>(null)
 const year = ref<number | null>(null)
 const rows = ref<DraftRow[]>([])
@@ -149,7 +134,9 @@ const focusKey = ref<number | null>(null)
 const editing = computed(() => props.month !== null)
 const title = computed(() => (props.month ? formatMonth(props.month) : 'New month'))
 const recordedMonths = computed(() => [...new Set(props.entries.map((entry) => entry.month))])
-const years = computed(() => yearOptions(recordedMonths.value))
+const yearItems = computed<AmberSelectItem<number>[]>(() =>
+  yearOptions(recordedMonths.value).map((option) => ({ value: option, label: String(option) })),
+)
 const selectedMonth = computed(() =>
   monthNumber.value && year.value ? monthFrom(year.value, monthNumber.value) : '',
 )
@@ -176,6 +163,11 @@ const monthRules: Rule[] = [
 
 const yearRules: Rule[] = [(value) => Boolean(value) || 'A year is required.']
 
+const monthError = computed(() =>
+  submitted.value ? firstError(monthRules, monthNumber.value) : undefined,
+)
+const yearError = computed(() => (submitted.value ? firstError(yearRules, year.value) : undefined))
+
 function start(): void {
   const latest = [...recordedMonths.value].sort().at(-1)
   const month = props.month ?? defaultNewMonth(latest)
@@ -184,6 +176,7 @@ function start(): void {
   year.value = startYear
   monthNumber.value = startMonth
   focusKey.value = null
+  submitted.value = false
   if (props.month) rows.value = editRows(entriesOf(props.entries, props.month))
   else if (latest) rows.value = prefillRows(entriesOf(props.entries, latest))
   else rows.value = [emptyRow()]
@@ -193,7 +186,6 @@ watch(
   () => props.modelValue,
   (open) => {
     if (open) start()
-    else form.value?.resetValidation()
   },
   { immediate: true },
 )
@@ -209,8 +201,14 @@ function close(): void {
 }
 
 async function save(): Promise<void> {
-  const result = await form.value?.validate()
-  if (!result?.valid) return
+  submitted.value = true
+  const valid = !monthError.value && !yearError.value && rows.value.every(isValidEntry)
+  if (!valid) {
+    // Take the person to the first field that needs fixing.
+    await nextTick()
+    form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    return
+  }
 
   const entries = rows.value.map(toMonthEntry).filter((entry) => entry !== null)
   if (entries.length !== rows.value.length) return

@@ -1,49 +1,18 @@
-@import 'vuetify/dist/vuetify.css';
+/* The app's own layout. Components, tokens and utilities come from AmberUI's styles.css, which
+   entry.ts puts in the shadow root ahead of this file. */
 
 :host {
   display: block;
 }
 
 .networth-shell {
-  /* The app bar is positioned absolutely; anchor it to the app's own box rather than to the
-     page, or it would pin itself over the Hub's navbar. */
-  position: relative;
   max-inline-size: 100%;
 }
 
-.networth-header .v-toolbar-title__placeholder {
-  white-space: normal;
-}
-
-.networth-title {
-  font: inherit;
-  margin: 0;
-}
-
-/* Vuetify generates its colour utilities at runtime into document.head, and those rules do not
-   cross the shadow boundary — only the custom properties they read do. */
-.bg-primary {
-  background-color: rgb(var(--v-theme-primary)) !important;
-  color: rgb(var(--v-theme-on-primary)) !important;
-}
-
-.bg-error {
-  background-color: rgb(var(--v-theme-error)) !important;
-  color: rgb(var(--v-theme-on-error)) !important;
-}
-
-.text-error {
-  color: rgb(var(--v-theme-error)) !important;
-}
-
-.networth-dashboard {
+/* The page header stays put; the dashboard scrolls below it. */
+.networth-content {
+  min-block-size: 0;
   overflow-y: auto;
-  block-size: 100%;
-}
-
-.networth-dashboard-state {
-  text-align: center;
-  padding-block: 3rem;
 }
 
 .networth-chart {
@@ -69,7 +38,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.5rem 1rem;
+  gap: var(--amber-space-2) var(--amber-space-4);
   list-style: none;
   padding: 0;
 }
@@ -79,26 +48,59 @@
   inline-size: 0.75rem;
   block-size: 0.75rem;
   border-radius: 2px;
-  margin-inline-end: 0.25rem;
+  margin-inline-end: var(--amber-space-1);
 }
 
-.networth-table {
-  background: transparent;
+/* One entry of the month form: name, category, amount, quantity and Remove in a row. Fields
+   align at the top, so an error under one doesn't shift the others. */
+.networth-entry {
+  display: grid;
+  grid-template-columns: 4fr 3fr 3fr 2fr auto;
+  align-items: start;
+  gap: var(--amber-space-4);
 }
 
-.networth-table th {
-  white-space: nowrap;
+/* Remove lines up with the 48px inputs below their labels. */
+.networth-entry__remove {
+  margin-block-start: calc(var(--amber-type-caption-line-height) + var(--amber-space-2));
 }
 
-/* Vuetify stripes at 4% of the border colour, which is not readable as an alternating row. */
-.networth-table.v-table--striped-odd > .v-table__wrapper > table > tbody > tr:nth-child(odd) {
-  background-image: linear-gradient(
-    0deg,
-    rgba(var(--v-border-color), 0.09),
-    rgba(var(--v-border-color), 0.09)
-  );
-}
+/* On phones, the name shares a row with Remove, the category takes a row of its own, and the
+   amount shares one with a narrow quantity, so amounts and category names still fit. A hairline
+   keeps one entry apart from the next. */
+@media (max-width: 767.98px) {
+  .networth-entry {
+    grid-template-columns: minmax(0, 1fr) 96px;
+    grid-template-areas:
+      'name remove'
+      'category category'
+      'amount quantity';
+  }
 
-.networth-table .v-data-table-rows-no-data {
-  display: none;
+  .networth-entry__name {
+    grid-area: name;
+  }
+
+  .networth-entry__category {
+    grid-area: category;
+  }
+
+  .networth-entry__amount {
+    grid-area: amount;
+  }
+
+  .networth-entry__quantity {
+    grid-area: quantity;
+  }
+
+  .networth-entry__remove {
+    grid-area: remove;
+    justify-self: end;
+  }
+
+  .networth-entry + .networth-entry {
+    padding-block-start: var(--amber-space-4);
+    /* the dialog is raised, so the hairline uses the border colour to show on it */
+    border-block-start: 1px solid var(--amber-border);
+  }
 }

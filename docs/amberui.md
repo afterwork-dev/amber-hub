@@ -692,7 +692,9 @@ monthly values.
   - a `cell-{key}` slot replaces a cell's content and gets `row` and `value`; an `actions` slot
     adds the trailing row actions column, whose header label is `actionsLabel` ("Actions");
   - a link or button in the main cell with the global `amber-table__row-link` class stretches
-    over the row; row actions sit above it;
+    over the row; row actions sit above it. The class also resets the button or link to read as
+    the cell's own text, so its only styling is the focus ring (1px accent-500 outline plus the
+    ring, 2.8);
   - `interactive` turns on the hover fill and `selectedKeys` marks selected rows; the table
     doesn't select rows itself;
   - `footer` maps column keys to text, such as totals;

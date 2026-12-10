@@ -1,16 +1,16 @@
 <template>
-  <v-card variant="tonal" class="h-100">
-    <v-card-item>
-      <v-card-title tag="h2" class="text-subtitle-1">{{ title }}</v-card-title>
-      <v-card-subtitle v-if="subtitle">{{ subtitle }}</v-card-subtitle>
-    </v-card-item>
+  <AmberCard>
+    <template #title>
+      <h2 class="amber-type-subheading amber-m-0">{{ title }}</h2>
+      <p v-if="subtitle" class="amber-type-caption amber-text-muted amber-m-0">{{ subtitle }}</p>
+    </template>
 
-    <v-card-text>
-      <slot />
-    </v-card-text>
-  </v-card>
+    <slot />
+  </AmberCard>
 </template>
 
 <script setup lang="ts">
+import { AmberCard } from '@amber-hub/ui'
+
 defineProps<{ title: string; subtitle?: string }>()
 </script>

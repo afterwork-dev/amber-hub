@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { createVuetify } from 'vuetify'
 import MonthsTable from '../MonthsTable.vue'
 
-const ROWS = 'tbody tr.v-data-table__tr'
+const ROWS = 'tbody tr.amber-table__row'
 
 function mountTable() {
   return mount(MonthsTable, {
@@ -23,7 +22,6 @@ function mountTable() {
         },
       ],
     },
-    global: { plugins: [createVuetify({ theme: false })] },
   })
 }
 

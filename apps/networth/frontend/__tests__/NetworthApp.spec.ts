@@ -1,9 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { ref } from 'vue'
-import { createVuetify } from 'vuetify'
-import { VBtn } from 'vuetify/components/VBtn'
-import { VSnackbar } from 'vuetify/components/VSnackbar'
+import { h, ref } from 'vue'
+import { AmberButton, AmberToastHost } from '@amber-hub/ui'
 import type { NetworthEntry } from '../../shared/types'
 import ConfirmDialog from '../ConfirmDialog.vue'
 import MonthDialog from '../MonthDialog.vue'
@@ -73,20 +71,16 @@ beforeEach(() => {
 
 function mountApp() {
   const host = { getBoundingClientRect: () => ({ top: 200 }) } as unknown as Element
-  return mount(NetworthApp, {
-    props: { host },
-    global: { plugins: [createVuetify({ theme: false })] },
-  })
+  // The app runs below the toast host that entry.ts mounts around it.
+  return mount(AmberToastHost, { slots: { default: () => h(NetworthApp, { host }) } })
 }
 
-function snackbarTexts(): string[] {
-  return [...document.querySelectorAll('.v-snackbar__content')].map(
-    (node) => node.textContent ?? '',
-  )
+function toastTexts(wrapper: ReturnType<typeof mountApp>): string[] {
+  return wrapper.findAll('[role="region"] .amber-toast').map((node) => node.text())
 }
 
 function button(wrapper: ReturnType<typeof mountApp>, text: string) {
-  const found = wrapper.findAllComponents(VBtn).find((btn) => btn.props('text') === text)
+  const found = wrapper.findAllComponents(AmberButton).find((btn) => btn.text() === text)
   if (!found) throw new Error(`no button labelled "${text}"`)
   return found
 }
@@ -146,9 +140,7 @@ describe('NetworthApp', () => {
     expect(saveMonth).toHaveBeenCalledWith('2026-10', monthInput)
     expect(replaceMonth).toHaveBeenCalledWith('2026-10', september)
     expect(wrapper.findComponent(MonthDialog).props('modelValue')).toBe(false)
-    expect(wrapper.findComponent(VSnackbar).props('modelValue')).toBe(true)
-    await flushPromises()
-    expect(snackbarTexts().some((text) => text.includes('Month saved'))).toBe(true)
+    expect(toastTexts(wrapper).some((text) => text.includes('Month saved'))).toBe(true)
   })
 
   it('keeps the dialog open when the save fails', async () => {
@@ -190,8 +182,7 @@ describe('NetworthApp', () => {
     expect(removeMonth).toHaveBeenCalledWith('2026-09')
     expect(wrapper.findComponent(ConfirmDialog).props('modelValue')).toBe(false)
     expect(wrapper.findComponent(MonthDialog).props('modelValue')).toBe(false)
-    await flushPromises()
-    expect(snackbarTexts().some((text) => text.includes('Month deleted'))).toBe(true)
+    expect(toastTexts(wrapper).some((text) => text.includes('Month deleted'))).toBe(true)
   })
 
   it('keeps the confirmation open when the delete fails', async () => {

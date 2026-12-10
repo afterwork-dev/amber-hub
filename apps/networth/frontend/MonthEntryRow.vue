@@ -1,85 +1,70 @@
 <template>
-  <v-row dense role="group" :aria-label="`Entry ${index + 1}`">
-    <v-col cols="12" md="4">
-      <v-text-field
-        v-model="name"
-        label="Name"
-        density="compact"
-        :rules="nameRules"
-        :autofocus="autofocus"
-      />
-    </v-col>
+  <div ref="root" class="networth-entry" role="group" :aria-label="`Entry ${index + 1}`">
+    <AmberTextField v-model="name" label="Name" class="networth-entry__name" :error="errors.name" />
 
-    <v-col cols="6" md="3">
-      <v-select
-        v-model="category"
-        label="Category"
-        density="compact"
-        :items="CATEGORY_ITEMS"
-        :rules="categoryRules"
-      />
-    </v-col>
+    <AmberSelect
+      v-model="category"
+      label="Category"
+      class="networth-entry__category"
+      placeholder="Choose a category"
+      :items="CATEGORY_ITEMS"
+      :error="errors.category"
+    />
 
-    <v-col cols="6" md="3">
-      <v-text-field
-        v-model="amount"
-        label="Amount"
-        suffix="€"
-        inputmode="decimal"
-        density="compact"
-        :rules="amountRules"
-        :hint="valueHint"
-        :persistent-hint="valueHint !== undefined"
-      >
-        <template #append-inner>
-          <v-btn
-            :icon="PLUS_MINUS"
-            size="x-small"
-            variant="text"
-            aria-label="Switch between asset and liability"
-            @click="switchSign"
-          />
-        </template>
-      </v-text-field>
-    </v-col>
+    <AmberTextField
+      v-model="amount"
+      label="Amount"
+      class="networth-entry__amount"
+      suffix="€"
+      inputmode="decimal"
+      :error="errors.amount"
+      :hint="errors.amount ? undefined : valueHint"
+    >
+      <template #trailing>
+        <AmberIconButton
+          :icon="Diff"
+          size="sm"
+          ariaLabel="Switch between asset and liability"
+          @click="switchSign"
+        />
+      </template>
+    </AmberTextField>
 
-    <v-col cols="9" md>
-      <v-text-field
-        v-model="quantity"
-        label="Quantity"
-        prefix="×"
-        inputmode="decimal"
-        density="compact"
-        :rules="quantityRules"
-      />
-    </v-col>
+    <AmberTextField
+      v-model="quantity"
+      label="Quantity"
+      class="networth-entry__quantity"
+      inputmode="decimal"
+      :error="errors.quantity"
+    />
 
-    <v-col cols="3" md="auto" class="d-flex justify-end">
-      <v-btn
-        :icon="DELETE_OUTLINE"
-        variant="text"
-        density="comfortable"
-        :aria-label="`Remove ${name.trim() || `entry ${index + 1}`}`"
-        :disabled="!removable"
-        @click="emit('remove')"
-      />
-    </v-col>
-  </v-row>
+    <AmberIconButton
+      :icon="Trash2"
+      class="networth-entry__remove"
+      :ariaLabel="`Remove ${name.trim() || `entry ${index + 1}`}`"
+      :disabled="!removable"
+      @click="emit('remove')"
+    />
+  </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { AmberIconButton, AmberSelect, AmberTextField, type AmberSelectItem } from '@amber-hub/ui'
+import { Diff, Trash2 } from '@amber-hub/ui/icons'
 import { CATEGORIES, type Category } from '../shared/categories'
-import { MAX_NAME_LENGTH } from '../shared/entry-limits'
-import { isValidAmountCents, isValidQuantity } from '../shared/entryValue'
-import { optional, requiredText, type Rule } from './fieldRules'
+import { entryErrors, type EntryErrors } from './entryRules'
 import { formatEur } from './formatEur'
-import { DELETE_OUTLINE, PLUS_MINUS } from './icons'
 import { rowValueCents } from './monthDraft'
-import { parseEurInput } from './parseEurInput'
 import { parseQuantityInput } from './parseQuantityInput'
 
-defineProps<{ index: number; removable: boolean; autofocus?: boolean }>()
+const props = defineProps<{
+  index: number
+  removable: boolean
+  autofocus?: boolean
+  /** Set once the month was saved, so a fresh row isn't flagged before anyone typed in it */
+  showErrors?: boolean
+}>()
 
 const emit = defineEmits<{ remove: [] }>()
 
@@ -88,42 +73,23 @@ const category = defineModel<Category | null>('category', { required: true })
 const amount = defineModel<string>('amount', { required: true })
 const quantity = defineModel<string>('quantity', { required: true })
 
-const CATEGORY_ITEMS = [...CATEGORIES]
+const CATEGORY_ITEMS: AmberSelectItem<Category>[] = CATEGORIES.map(({ value, title }) => ({
+  value,
+  label: title,
+}))
 
-const required =
-  (message: string): Rule =>
-  (value) =>
-    String(value ?? '').trim() !== '' || message
+const root = ref<HTMLElement | null>(null)
 
-const nameRules = requiredText('name', MAX_NAME_LENGTH)
-
-const categoryRules: Rule[] = [(value) => Boolean(value) || 'A category is required.']
-
-const amountRules: Rule[] = [
-  required('An amount is required.'),
-  optional((value) => {
-    const parsed = parseEurInput(String(value))
-    return (
-      (parsed.valid && parsed.cents !== undefined) ||
-      'Enter an amount in euros, for example -1.234,56.'
-    )
-  }),
-  optional((value) => {
-    const parsed = parseEurInput(String(value))
-    return !parsed.valid || isValidAmountCents(parsed.cents ?? 0) || 'Enter a smaller amount.'
-  }),
-]
-
-const quantityRules: Rule[] = [
-  required('A quantity is required.'),
-  optional((value) => {
-    const parsed = parseQuantityInput(String(value))
-    return (
-      (parsed !== null && isValidQuantity(parsed)) ||
-      'Enter a quantity above zero with up to four decimals.'
-    )
-  }),
-]
+const errors = computed<EntryErrors>(() =>
+  props.showErrors
+    ? entryErrors({
+        name: name.value,
+        category: category.value,
+        amount: amount.value,
+        quantity: quantity.value,
+      })
+    : {},
+)
 
 const valueHint = computed(() => {
   const value = rowValueCents({ amount: amount.value, quantity: quantity.value })
@@ -135,4 +101,10 @@ const valueHint = computed(() => {
 function switchSign(): void {
   amount.value = amount.value.startsWith('-') ? amount.value.slice(1) : `-${amount.value}`
 }
+
+// A row added while the dialog is open gets focus, so typing can go straight on. The `autofocus`
+// attribute only applies on page load, so focus it here.
+onMounted(() => {
+  if (props.autofocus) root.value?.querySelector('input')?.focus()
+})
 </script>

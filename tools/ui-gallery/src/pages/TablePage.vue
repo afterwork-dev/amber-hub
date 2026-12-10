@@ -163,11 +163,7 @@ const retries = ref(0)
     :footer="monthFooter"
   >
     <template #cell-label="{ row, value }">
-      <button
-        type="button"
-        class="amber-table__row-link row-button"
-        @click="lastOpened = row.label"
-      >
+      <button type="button" class="amber-table__row-link" @click="lastOpened = row.label">
         {{ value }}
       </button>
     </template>
@@ -302,22 +298,6 @@ const retries = ref(0)
 .result {
   margin: var(--amber-space-4) 0;
   color: var(--amber-text-secondary);
-}
-
-.row-button {
-  padding: 0;
-  border: 0;
-  border-radius: var(--amber-radius-sm);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.row-button:focus-visible {
-  outline: 1px solid var(--amber-accent-500);
-  box-shadow: var(--amber-focus-ring);
 }
 
 .fixed-height {

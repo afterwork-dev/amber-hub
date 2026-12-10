@@ -18,5 +18,5 @@ const MONTH_NAME = new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC
 
 export const MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => ({
   value: index + 1,
-  title: MONTH_NAME.format(new Date(Date.UTC(2000, index, 1))),
+  label: MONTH_NAME.format(new Date(Date.UTC(2000, index, 1))),
 }))

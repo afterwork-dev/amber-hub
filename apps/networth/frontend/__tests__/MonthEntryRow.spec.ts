@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { createVuetify } from 'vuetify'
 import MonthEntryRow from '../MonthEntryRow.vue'
 
 function mountRow(props: Record<string, unknown> = {}) {
@@ -14,7 +13,6 @@ function mountRow(props: Record<string, unknown> = {}) {
       quantity: '3',
       ...props,
     },
-    global: { plugins: [createVuetify({ theme: false })] },
   })
 }
 
@@ -52,5 +50,36 @@ describe('MonthEntryRow', () => {
     const wrapper = mountRow({ name: '', index: 2, removable: false })
 
     expect(wrapper.find('[aria-label="Remove entry 3"]').attributes('disabled')).toBeDefined()
+  })
+
+  it('shows no errors until the month is saved, then each field’s first error', async () => {
+    const wrapper = mountRow({ name: '', amount: '12,3,4' })
+
+    expect(wrapper.findAll('[aria-invalid="true"]')).toHaveLength(0)
+
+    await wrapper.setProps({ showErrors: true })
+
+    expect(wrapper.text()).toContain('A name is required.')
+    expect(wrapper.text()).toContain('Enter an amount in euros')
+    expect(wrapper.text()).not.toContain('= ')
+    expect(wrapper.findAll('[aria-invalid="true"]')).toHaveLength(2)
+  })
+
+  it('focuses its name when it was just added', async () => {
+    const wrapper = mount(MonthEntryRow, {
+      props: {
+        index: 0,
+        removable: true,
+        name: '',
+        category: null,
+        amount: '',
+        quantity: '1',
+        autofocus: true,
+      },
+      attachTo: document.body,
+    })
+
+    expect(document.activeElement).toBe(wrapper.find('input').element)
+    wrapper.unmount()
   })
 })

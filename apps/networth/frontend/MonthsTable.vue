@@ -1,32 +1,20 @@
 <template>
-  <dashboard-card title="All months">
-    <v-data-table
-      class="networth-table"
-      :headers="headers"
-      :items="summaries"
-      :items-per-page="-1"
-      :mobile="false"
-      item-value="month"
-      striped="odd"
-      hide-default-footer
-    >
-      <template #[`item.month`]="{ item }">
-        <v-btn
-          :text="formatMonth(item.month)"
-          variant="text"
-          class="text-none px-0"
-          :aria-label="`Edit ${formatMonth(item.month)}`"
-          @click="emit('select', item.month)"
-        />
-      </template>
-
-      <template #no-data />
-    </v-data-table>
-  </dashboard-card>
+  <AmberTable caption="All months" :columns="columns" :rows="summaries" row-key="month" interactive>
+    <template #cell-month="{ row }">
+      <button
+        type="button"
+        class="amber-table__row-link"
+        :aria-label="`Edit ${formatMonth(row.month)}`"
+        @click="emit('select', row.month)"
+      >
+        {{ formatMonth(row.month) }}
+      </button>
+    </template>
+  </AmberTable>
 </template>
 
 <script setup lang="ts">
-import DashboardCard from './DashboardCard.vue'
+import { AmberTable, type AmberTableColumn } from '@amber-hub/ui'
 import { formatEur } from './formatEur'
 import { formatMonth } from './monthLabel'
 import type { MonthSummary } from './monthSummary'
@@ -35,28 +23,25 @@ defineProps<{ summaries: MonthSummary[] }>()
 
 const emit = defineEmits<{ select: [month: string] }>()
 
-const headers = [
-  { title: 'Month', key: 'month', sortable: false },
+const columns: AmberTableColumn<MonthSummary>[] = [
+  { key: 'month', title: 'Month', main: true },
   {
-    title: 'Assets',
     key: 'assetsCents',
-    value: (summary: MonthSummary) => formatEur(summary.assetsCents),
-    align: 'end' as const,
-    sortable: false,
+    title: 'Assets',
+    value: (summary) => formatEur(summary.assetsCents),
+    numeric: true,
   },
   {
-    title: 'Liabilities',
     key: 'liabilitiesCents',
-    value: (summary: MonthSummary) => formatEur(summary.liabilitiesCents),
-    align: 'end' as const,
-    sortable: false,
+    title: 'Liabilities',
+    value: (summary) => formatEur(summary.liabilitiesCents),
+    numeric: true,
   },
   {
-    title: 'Net worth',
     key: 'networthCents',
-    value: (summary: MonthSummary) => formatEur(summary.networthCents),
-    align: 'end' as const,
-    sortable: false,
+    title: 'Net worth',
+    value: (summary) => formatEur(summary.networthCents),
+    numeric: true,
   },
 ]
 </script>

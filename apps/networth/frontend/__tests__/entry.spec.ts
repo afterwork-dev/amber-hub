@@ -25,7 +25,7 @@ describe('Net Worth frontend entry', () => {
     const headings = root.querySelectorAll('h1')
     expect(headings).toHaveLength(1)
     expect(headings[0]?.textContent).toBe('Net Worth')
-    expect(root.querySelectorAll('.v-main')).toHaveLength(1)
+    expect(root.querySelectorAll('main')).toHaveLength(1)
   })
 
   it('injects exactly one stylesheet, inside the shadow root', () => {
@@ -33,7 +33,9 @@ describe('Net Worth frontend entry', () => {
 
     const styles = root.querySelectorAll('style')
     expect(styles).toHaveLength(1)
-    expect(styles[0]?.textContent).not.toBe('')
+    // AmberUI's component styles come first, then the app's own layout.
+    expect(styles[0]?.textContent).toContain('.amber-button')
+    expect(styles[0]?.textContent).toContain('.networth-entry')
   })
 
   it('never writes a stylesheet into the document head (isolation guarantee)', () => {
@@ -62,24 +64,14 @@ describe('Net Worth frontend entry', () => {
 
     expect(root.querySelectorAll('style')).toHaveLength(1)
     expect(root.querySelectorAll('h1')).toHaveLength(1)
-    expect(root.querySelectorAll('.v-main')).toHaveLength(1)
+    expect(root.querySelectorAll('main')).toHaveLength(1)
+    expect(root.querySelectorAll('.amber-toast-region')).toHaveLength(1)
   })
 
-  it('renders Vuetify icons as inline SVG rather than mdi-* classes', async () => {
-    const fetchSpy = globalThis.fetch
-    globalThis.fetch = (() => Promise.reject(new Error('backend down'))) as typeof fetch
-
+  it('renders icons as inline SVG inside the shadow root', () => {
     mount(root, { appId: 'networth' })
-    await new Promise((resolve) => setTimeout(resolve, 0))
 
-    const icons = root.querySelectorAll('.v-icon')
-    expect(icons.length).toBeGreaterThan(0)
-    for (const icon of icons) {
-      expect(icon.querySelector('svg path')).not.toBeNull()
-      expect(icon.className).not.toMatch(/\bmdi-/)
-    }
-
-    globalThis.fetch = fetchSpy
+    expect(root.querySelector('.amber-page-header svg')).not.toBeNull()
   })
 
   it('renders the shell in full even when the backend is unreachable', async () => {
@@ -92,7 +84,7 @@ describe('Net Worth frontend entry', () => {
     const headings = root.querySelectorAll('h1')
     expect(headings).toHaveLength(1)
     expect(headings[0]?.textContent).toBe('Net Worth')
-    expect(root.querySelectorAll('.v-main')).toHaveLength(1)
+    expect(root.querySelectorAll('main')).toHaveLength(1)
     expect(root.textContent).toMatch(/could not be loaded/i)
 
     globalThis.fetch = fetchSpy

@@ -88,6 +88,16 @@ describe('styles.css table', () => {
     expect(rule('.amber-table__row-link::after')).toContain('inset: 0')
   })
 
+  it('makes a row link read as the cell text, with a focus ring', () => {
+    const link = rule('.amber-table__row-link')
+    for (const declaration of ['padding: 0', 'border: none', 'background: none', 'font: inherit']) {
+      expect(link).toContain(declaration)
+    }
+    const focus = rule('.amber-table__row-link:focus-visible')
+    expect(focus).toContain('outline: 1px solid var(--amber-accent-500)')
+    expect(focus).toContain('box-shadow: var(--amber-focus-ring)')
+  })
+
   it('keeps body states in view when the columns scroll', () => {
     expect(rule('.amber-table')).toContain('container-type: inline-size')
     const content = rule('.amber-table__state-content')
