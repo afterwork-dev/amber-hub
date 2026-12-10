@@ -34,6 +34,7 @@
       v-model="quantity"
       label="Quantity"
       class="networth-entry__quantity"
+      prefix="×"
       inputmode="decimal"
       :error="errors.quantity"
     />

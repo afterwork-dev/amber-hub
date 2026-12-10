@@ -43,6 +43,14 @@ describe('MonthsTable', () => {
     ).toEqual(['September 2026', '220.822,53 €', '-129.008,25 €', '91.814,28 €'])
   })
 
+  it('keeps only Month and Net worth on phones', () => {
+    const headers = mountTable().findAll('thead th')
+
+    expect(
+      headers.filter((th) => th.classes('amber-table__cell--hide-phone')).map((th) => th.text()),
+    ).toEqual(['Assets', 'Liabilities'])
+  })
+
   it('opens a month by its labelled button', async () => {
     const wrapper = mountTable()
     const button = wrapper.find('[aria-label="Edit August 2026"]')
