@@ -26,6 +26,15 @@ describe('styles.css', () => {
     expect(css).toContain('@media (prefers-reduced-motion: reduce)')
   })
 
+  it('places a text field prefix 16px from the start, muted and centred', () => {
+    const start = css.indexOf('.amber-text-field__prefix {')
+    expect(start).toBeGreaterThanOrEqual(0)
+    const rule = css.slice(start, css.indexOf('}', start))
+    expect(rule).toContain('left: var(--amber-space-4)')
+    expect(rule).toContain('color: var(--amber-text-muted)')
+    expect(rule).toContain('transform: translateY(-50%)')
+  })
+
   it('shrinks an icon-only-on-phone button to its icon only inside a phone-size shell', () => {
     const scope = '.amber-app-shell--phone .amber-button--icon-only-on-phone'
     expect(css).toContain(`${scope} {\n  width: var(--amber-space-12);\n  padding: 0;\n}`)

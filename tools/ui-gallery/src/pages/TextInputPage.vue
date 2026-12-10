@@ -30,6 +30,7 @@ const textValues = ref<Record<string, string>>({
   icon: '',
 })
 const amount = ref('1.234,56')
+const quantity = ref('3')
 const weight = ref('')
 const signed = ref('-250,00')
 const signedError = ref('12,5')
@@ -73,7 +74,7 @@ const selectValues = ref<Record<string, string | undefined>>({
     </figure>
   </div>
 
-  <h2 class="section-heading">Suffix and trailing control</h2>
+  <h2 class="section-heading">Prefix, suffix and trailing control</h2>
   <div class="field-grid">
     <figure class="field-cell">
       <AmberTextField v-model="amount" label="Purchase value" suffix="€" inputmode="decimal" />
@@ -118,6 +119,9 @@ const selectValues = ref<Record<string, string | undefined>>({
     </figure>
     <figure class="field-cell">
       <AmberTextField model-value="250,00" label="Disabled" suffix="€" disabled />
+    </figure>
+    <figure class="field-cell">
+      <AmberTextField v-model="quantity" label="Quantity" prefix="×" inputmode="decimal" />
     </figure>
   </div>
 

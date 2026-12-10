@@ -130,6 +130,32 @@ describe('AmberTextField', () => {
     )
   })
 
+  it('shows a prefix before the text, describes the input with it and pads the start', () => {
+    const wrapper = mount(AmberTextField, {
+      props: { label: 'Quantity', prefix: '×', suffix: 'kg' },
+    })
+    const prefix = wrapper.get('.amber-text-field__prefix')
+    expect(prefix.text()).toBe('×')
+    expect(prefix.element.nextElementSibling?.tagName).toBe('INPUT')
+    const input = wrapper.get('input')
+    expect(input.attributes('aria-describedby')).toBe(
+      `${prefix.attributes('id')} ${input.attributes('id')}-suffix`,
+    )
+    expect(input.attributes('style')).toContain(
+      'padding-left: calc(var(--amber-space-4) + 1ch + var(--amber-space-2))',
+    )
+    expect(input.attributes('style')).toContain('padding-right:')
+  })
+
+  it('shows the leading icon rather than a prefix when given both', () => {
+    const wrapper = mount(AmberTextField, {
+      props: { label: 'Search', prefix: '#', leadingIcon: Diff },
+    })
+    expect(wrapper.find('.amber-text-field__prefix').exists()).toBe(false)
+    expect(wrapper.find('.amber-text-field__icon').exists()).toBe(true)
+    expect(wrapper.get('input').attributes('style')).toBeUndefined()
+  })
+
   it('renders no end element and no extra padding without a suffix or trailing slot', () => {
     const wrapper = mount(AmberTextField, { props: { label: 'Name' } })
     expect(wrapper.find('.amber-text-field__end').exists()).toBe(false)
