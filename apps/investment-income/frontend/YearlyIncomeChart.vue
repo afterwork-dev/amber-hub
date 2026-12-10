@@ -1,6 +1,11 @@
 <template>
-  <section class="investment-income-yearly mt-6" aria-labelledby="yearly-income-title">
-    <h2 id="yearly-income-title" class="text-subtitle-1 mb-2">Income per year</h2>
+  <section aria-labelledby="yearly-income-title">
+    <h2
+      id="yearly-income-title"
+      class="amber-type-subheading amber-text-primary amber-mt-0 amber-mb-4"
+    >
+      Income per year
+    </h2>
     <div class="investment-income-chart">
       <bar-chart :data="chart.data" :options="chart.options" :aria-label="description" />
     </div>

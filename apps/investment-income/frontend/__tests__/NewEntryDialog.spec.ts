@@ -1,13 +1,9 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { createVuetify } from 'vuetify'
-import { VTextField } from 'vuetify/components/VTextField'
-import { VSelect } from 'vuetify/components/VSelect'
-import { VBtn } from 'vuetify/components/VBtn'
-import { VAlert } from 'vuetify/components/VAlert'
-import { VDialog } from 'vuetify/components/VDialog'
+import { AmberButton, AmberStatusMessage, AmberTextField } from '@amber-hub/ui'
 import type { InvestmentIncomeAsset } from '../../shared/types'
 import NewEntryDialog from '../NewEntryDialog.vue'
+import { button } from './amberTestUtils'
 
 const vanguard: InvestmentIncomeAsset = {
   id: 'asset-1',
@@ -33,23 +29,26 @@ function typedDaysFromToday(days: number): string {
   return `${day}-${month}-${year}`
 }
 
-// The dialog teleports its content out of the wrapper's DOM, so everything below queries the
-// component tree rather than rendered HTML.
+let mounted: VueWrapper[] = []
+
+// Attached, because Save is a submit button tied to the form by its `form` attribute.
 function mountDialog(props: Record<string, unknown> = {}) {
-  return mount(NewEntryDialog, {
+  const wrapper = mount(NewEntryDialog, {
     props: { modelValue: true, assets: ASSETS, ...props },
-    global: { plugins: [createVuetify({ theme: false })] },
+    attachTo: document.body,
   })
+  mounted.push(wrapper)
+  return wrapper
 }
 
-function mountAtWidth(width: number) {
-  Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
-  return mountDialog()
-}
+afterEach(() => {
+  mounted.forEach((wrapper) => wrapper.unmount())
+  mounted = []
+})
 
 function field(wrapper: VueWrapper, label: string) {
   const found = wrapper
-    .findAllComponents(VTextField)
+    .findAllComponents(AmberTextField)
     .find((candidate) => candidate.props('label') === label)
 
   if (!found) throw new Error(`no field labelled "${label}"`)
@@ -58,19 +57,10 @@ function field(wrapper: VueWrapper, label: string) {
 
 function select(wrapper: VueWrapper, label: string) {
   const found = wrapper
-    .findAllComponents(VSelect)
+    .findAllComponents({ name: 'AmberSelect' })
     .find((candidate) => candidate.props('label') === label)
 
   if (!found) throw new Error(`no select labelled "${label}"`)
-  return found
-}
-
-function button(wrapper: VueWrapper, text: string) {
-  const found = wrapper
-    .findAllComponents(VBtn)
-    .find((candidate) => candidate.props('text') === text)
-
-  if (!found) throw new Error(`no button labelled "${text}"`)
   return found
 }
 
@@ -96,10 +86,9 @@ describe('NewEntryDialog', () => {
 
   it('offers nothing left over from the holdings the app used to record', () => {
     const wrapper = mountDialog()
-    // A VSelect renders its own VTextField, so the same label shows up twice.
     const labels = new Set([
-      ...wrapper.findAllComponents(VTextField).map((input) => input.props('label')),
-      ...wrapper.findAllComponents(VSelect).map((input) => input.props('label')),
+      ...wrapper.findAllComponents(AmberTextField).map((input) => input.props('label')),
+      ...wrapper.findAllComponents({ name: 'AmberSelect' }).map((input) => input.props('label')),
     ])
 
     expect([...labels]).toEqual(['Payout date', 'Amount', 'Asset'])
@@ -130,22 +119,24 @@ describe('NewEntryDialog', () => {
   it('offers the user’s own assets by name, with none pre-selected', () => {
     const assets = select(mountDialog(), 'Asset')
 
-    expect(assets.props('items')).toEqual(ASSETS)
-    expect(assets.props('itemTitle')).toBe('name')
-    expect(assets.props('itemValue')).toBe('id')
+    expect(assets.props('items')).toEqual([
+      { value: 'asset-1', label: 'Vanguard FTSE All-World' },
+      { value: 'asset-2', label: 'Flat, Main Street 4' },
+    ])
     expect(assets.props('modelValue')).toBeFalsy()
+    expect(assets.find('select').element.selectedOptions[0]?.textContent).toBe('Choose an asset')
   })
 
   it('offers no way to type an asset of the user’s own', () => {
-    expect(select(mountDialog(), 'Asset').find('input').attributes('inputmode')).toBe('none')
+    expect(select(mountDialog(), 'Asset').find('input').exists()).toBe(false)
+    expect(select(mountDialog(), 'Asset').find('select').exists()).toBe(true)
   })
 
-  it('presents Save as a filled primary action, and Cancel as a plain one', () => {
+  it('presents Save as the primary action, and Cancel as a secondary one', () => {
     const wrapper = mountDialog()
 
-    expect(button(wrapper, 'Save').classes()).toContain('bg-primary')
-    expect(button(wrapper, 'Save').classes()).toContain('v-btn--variant-flat')
-    expect(button(wrapper, 'Cancel').classes()).not.toContain('bg-primary')
+    expect(button(wrapper, 'Save').props('variant')).toBe('primary')
+    expect(button(wrapper, 'Cancel').props('variant')).toBe('secondary')
   })
 
   it('emits the payout with the amount converted to cents', async () => {
@@ -221,52 +212,51 @@ describe('NewEntryDialog', () => {
     const wrapper = mountDialog({ error: 'The entry could not be saved.' })
     await field(wrapper, 'Amount').setValue('12,50')
 
-    expect(wrapper.findComponent(VAlert).text()).toContain('could not be saved')
+    expect(wrapper.findComponent(AmberStatusMessage).text()).toContain('could not be saved')
     expect(field(wrapper, 'Amount').props('modelValue')).toBe('12,50')
   })
 
   it('says nothing when there is no failure', () => {
-    expect(mountDialog().findComponent(VAlert).exists()).toBe(false)
+    expect(mountDialog().findComponent(AmberStatusMessage).exists()).toBe(false)
   })
 
   it('announces a save failure rather than only showing it', () => {
-    const alert = mountDialog({ error: 'The entry could not be saved.' }).findComponent(VAlert)
+    const alert = mountDialog({ error: 'The entry could not be saved.' }).findComponent(
+      AmberStatusMessage,
+    )
 
     expect(alert.attributes('role')).toBe('alert')
   })
 
   it('names itself for assistive technology', () => {
-    mountDialog()
+    const wrapper = mountDialog()
 
-    const dialog = document.querySelector('[role="dialog"]')
-    const labelId = dialog?.getAttribute('aria-labelledby')
+    const labelId = wrapper.find('[role="dialog"]').attributes('aria-labelledby')
 
-    expect(labelId).toBe('investment-income-new-entry-title')
+    expect(labelId).toBeTruthy()
     expect(document.getElementById(labelId as string)?.textContent?.trim()).toBe('New entry')
   })
 
   it('titles the dialog with a heading below the app’s own', () => {
-    mountDialog()
+    const wrapper = mountDialog()
+    const labelId = wrapper.find('[role="dialog"]').attributes('aria-labelledby')
 
-    expect(document.getElementById('investment-income-new-entry-title')?.tagName).toBe('H2')
+    expect(document.getElementById(labelId as string)?.tagName).toBe('H2')
   })
 
   it('gives every field a label', () => {
     const wrapper = mountDialog()
 
-    for (const input of wrapper.findAll('input')) {
+    for (const input of [...wrapper.findAll('input'), ...wrapper.findAll('select')]) {
       const id = input.attributes('id')
       expect(document.querySelector(`label[for="${id}"]`)?.textContent?.trim()).toBeTruthy()
     }
   })
 
-  it('takes the whole screen on a phone, and a panel on a desktop', () => {
-    expect(mountAtWidth(320).findComponent(VDialog).props('fullscreen')).toBe(true)
-    expect(mountAtWidth(1280).findComponent(VDialog).props('fullscreen')).toBe(false)
-  })
-
   it('leaves the opening focus to the dialog rather than grabbing it', () => {
-    expect(field(mountDialog(), 'Payout date').find('input').attributes('autofocus')).toBeUndefined()
+    expect(
+      field(mountDialog(), 'Payout date').find('input').attributes('autofocus'),
+    ).toBeUndefined()
   })
 
   it('blocks Save while a save is already in flight', async () => {
@@ -274,9 +264,9 @@ describe('NewEntryDialog', () => {
     await fillValid(wrapper)
 
     await save(wrapper)
-    await save(wrapper)
+    await wrapper.find('form').trigger('submit')
 
-    expect(button(wrapper, 'Save').props('disabled')).toBe(true)
+    expect(button(wrapper, 'Save').props('loading')).toBe(true)
     expect(wrapper.emitted('save')).toBeUndefined()
   })
 
@@ -291,7 +281,7 @@ describe('NewEntryDialog', () => {
 
     await save(wrapper)
 
-    expect(button(wrapper, 'Save').props('disabled')).toBe(false)
+    expect(button(wrapper, 'Save').props('loading')).toBe(false)
     expect(wrapper.emitted('save')).toHaveLength(1)
   })
 })
@@ -302,8 +292,8 @@ describe('NewEntryDialog — assets', () => {
     const assets = select(wrapper, 'Asset')
 
     expect(assets.props('items')).toEqual([])
+    expect(assets.props('hint')).toMatch(/New Asset/)
     expect(assets.text()).toMatch(/New Asset/)
-    expect(assets.props('noDataText')).toMatch(/New Asset/)
   })
 
   it('drops the hint once the user has an asset', () => {
@@ -328,12 +318,12 @@ describe('NewEntryDialog — assets', () => {
     })
 
     const alert = wrapper
-      .findAllComponents(VAlert)
+      .findAllComponents(AmberStatusMessage)
       .find((candidate) => candidate.text().includes('could not be loaded'))
 
     expect(alert?.attributes('role')).toBe('alert')
 
-    await button(wrapper, 'Retry').trigger('click')
+    await button(wrapper, 'Try again').trigger('click')
 
     expect(wrapper.emitted('retry-assets')).toHaveLength(1)
   })
@@ -342,16 +332,15 @@ describe('NewEntryDialog — assets', () => {
     const wrapper = mountDialog()
 
     expect(
-      wrapper.findAllComponents(VBtn).some((candidate) => candidate.props('text') === 'Retry'),
+      wrapper.findAllComponents(AmberButton).some((candidate) => candidate.text() === 'Try again'),
     ).toBe(false)
   })
 })
 
 describe('NewEntryDialog — validation', () => {
   function messagesOf(wrapper: VueWrapper, label: string): string[] {
-    return field(wrapper, label)
-      .findAll('.v-messages__message')
-      .map((node) => node.text())
+    const control = label === 'Asset' ? select(wrapper, label) : field(wrapper, label)
+    return control.findAll('.amber-field__error').map((node) => node.text())
   }
 
   it('says nothing is wrong until the user tries to save', async () => {

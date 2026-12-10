@@ -1,48 +1,38 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { createVuetify } from 'vuetify'
-import { VTextField } from 'vuetify/components/VTextField'
-import { VBtn } from 'vuetify/components/VBtn'
-import { VAlert } from 'vuetify/components/VAlert'
-import { VDialog } from 'vuetify/components/VDialog'
+import { AmberStatusMessage, AmberTextField } from '@amber-hub/ui'
 import NewAssetDialog from '../NewAssetDialog.vue'
+import { button } from './amberTestUtils'
 
+let mounted: VueWrapper[] = []
+
+// Attached, because Save is a submit button tied to the form by its `form` attribute.
 function mountDialog(props: Record<string, unknown> = {}) {
-  return mount(NewAssetDialog, {
+  const wrapper = mount(NewAssetDialog, {
     props: { modelValue: true, ...props },
-    global: { plugins: [createVuetify({ theme: false })] },
+    attachTo: document.body,
   })
+  mounted.push(wrapper)
+  return wrapper
 }
 
-function mountAtWidth(width: number) {
-  Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
-  return mount(NewAssetDialog, {
-    props: { modelValue: true },
-    global: { plugins: [createVuetify({ theme: false })] },
-  })
-}
+afterEach(() => {
+  mounted.forEach((wrapper) => wrapper.unmount())
+  mounted = []
+})
 
 function field(wrapper: VueWrapper, label: string) {
   const found = wrapper
-    .findAllComponents(VTextField)
+    .findAllComponents(AmberTextField)
     .find((candidate) => candidate.props('label') === label)
 
   if (!found) throw new Error(`no field labelled "${label}"`)
   return found
 }
 
-function button(wrapper: VueWrapper, text: string) {
-  const found = wrapper
-    .findAllComponents(VBtn)
-    .find((candidate) => candidate.props('text') === text)
-
-  if (!found) throw new Error(`no button labelled "${text}"`)
-  return found
-}
-
 function messagesOf(wrapper: VueWrapper, label: string): string[] {
   return field(wrapper, label)
-    .findAll('.v-messages__message')
+    .findAll('.amber-field__error')
     .map((node) => node.text())
 }
 
@@ -106,12 +96,11 @@ describe('NewAssetDialog', () => {
     expect(field(wrapper, 'Booking name').props('modelValue')).toBeFalsy()
   })
 
-  it('presents Save as a filled primary action, and Cancel as a plain one', () => {
+  it('presents Save as the primary action, and Cancel as a secondary one', () => {
     const wrapper = mountDialog()
 
-    expect(button(wrapper, 'Save').classes()).toContain('bg-primary')
-    expect(button(wrapper, 'Save').classes()).toContain('v-btn--variant-flat')
-    expect(button(wrapper, 'Cancel').classes()).not.toContain('bg-primary')
+    expect(button(wrapper, 'Save').props('variant')).toBe('primary')
+    expect(button(wrapper, 'Cancel').props('variant')).toBe('secondary')
   })
 
   it('starts blank again after being cancelled with data in it', async () => {
@@ -143,39 +132,45 @@ describe('NewAssetDialog', () => {
     const wrapper = mountDialog({ error: 'The asset could not be saved.' })
     await field(wrapper, 'Name').setValue('Vanguard')
 
-    expect(wrapper.findComponent(VAlert).text()).toContain('could not be saved')
+    expect(wrapper.findComponent(AmberStatusMessage).text()).toContain('could not be saved')
     expect(field(wrapper, 'Name').props('modelValue')).toBe('Vanguard')
   })
 
   it('says nothing when there is no failure', () => {
-    expect(mountDialog().findComponent(VAlert).exists()).toBe(false)
+    expect(mountDialog().findComponent(AmberStatusMessage).exists()).toBe(false)
   })
 
   it('announces a save failure rather than only showing it', () => {
-    const alert = mountDialog({ error: 'The asset could not be saved.' }).findComponent(VAlert)
+    const alert = mountDialog({ error: 'The asset could not be saved.' }).findComponent(
+      AmberStatusMessage,
+    )
 
     expect(alert.attributes('role')).toBe('alert')
   })
 
   it('names itself for assistive technology', () => {
-    mountDialog()
+    const wrapper = mountDialog()
 
-    const dialog = document.querySelector('[role="dialog"]')
-    const labelId = dialog?.getAttribute('aria-labelledby')
+    const labelId = wrapper.find('[role="dialog"]').attributes('aria-labelledby')
 
-    expect(labelId).toBe('investment-income-new-asset-title')
+    expect(labelId).toBeTruthy()
     expect(document.getElementById(labelId as string)?.textContent?.trim()).toBe('New asset')
   })
 
   it('titles the dialog with a heading below the app’s own', () => {
-    mountDialog()
+    const wrapper = mountDialog()
+    const labelId = wrapper.find('[role="dialog"]').attributes('aria-labelledby')
 
-    expect(document.getElementById('investment-income-new-asset-title')?.tagName).toBe('H2')
+    expect(document.getElementById(labelId as string)?.tagName).toBe('H2')
   })
 
-  it('takes the whole screen on a phone, and a panel on a desktop', () => {
-    expect(mountAtWidth(320).findComponent(VDialog).props('fullscreen')).toBe(true)
-    expect(mountAtWidth(1280).findComponent(VDialog).props('fullscreen')).toBe(false)
+  it('saves on Enter, as a form does', async () => {
+    const wrapper = mountDialog()
+    await field(wrapper, 'Name').setValue('Vanguard')
+
+    await wrapper.find('form').trigger('submit')
+
+    expect(wrapper.emitted('save')?.[0]).toEqual([{ name: 'Vanguard' }])
   })
 
   it('blocks Save while a save is already in flight', async () => {
@@ -186,7 +181,10 @@ describe('NewAssetDialog', () => {
     await button(wrapper, 'Save').trigger('click')
     await flushPromises()
 
-    expect(button(wrapper, 'Save').props('disabled')).toBe(true)
+    expect(button(wrapper, 'Save').props('loading')).toBe(true)
+    expect(wrapper.emitted('save')).toBeUndefined()
+
+    await wrapper.find('form').trigger('submit')
     expect(wrapper.emitted('save')).toBeUndefined()
   })
 
@@ -227,6 +225,28 @@ describe('NewAssetDialog — validation', () => {
 
     expect(messagesOf(wrapper, 'Name')).toHaveLength(0)
     expect(wrapper.emitted('save')).toHaveLength(1)
+  })
+
+  it('drops a field’s message once the field is edited', async () => {
+    const wrapper = mountDialog()
+    await button(wrapper, 'Save').trigger('click')
+    expect(messagesOf(wrapper, 'Name')).toHaveLength(1)
+
+    await field(wrapper, 'Name').setValue('V')
+
+    expect(messagesOf(wrapper, 'Name')).toHaveLength(0)
+  })
+
+  it('links a field’s message to its input', async () => {
+    const wrapper = mountDialog()
+    await button(wrapper, 'Save').trigger('click')
+
+    const input = field(wrapper, 'Name').find('input')
+    expect(input.attributes('aria-invalid')).toBe('true')
+    const describedBy = input.attributes('aria-describedby') ?? ''
+    expect(describedBy.split(' ').map((id) => document.getElementById(id)?.textContent)).toContain(
+      'A name is required.',
+    )
   })
 
   it('saves nothing and marks an over-long booking name', async () => {

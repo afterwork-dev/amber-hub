@@ -7,14 +7,27 @@ export const optional =
   (value) =>
     value ? rule(value) : true
 
-const withinLength = (label: string, maxLength: number): Rule =>
+const withinLength =
+  (label: string, maxLength: number): Rule =>
   (value) =>
     text(value).length <= maxLength || `Keep the ${label} to ${maxLength} characters or fewer.`
 
 export function requiredText(label: string, maxLength: number): Rule[] {
-  return [(value) => text(value) !== '' || `A ${label} is required.`, withinLength(label, maxLength)]
+  return [
+    (value) => text(value) !== '' || `A ${label} is required.`,
+    withinLength(label, maxLength),
+  ]
 }
 
 export function optionalText(label: string, maxLength: number): Rule[] {
   return [optional(withinLength(label, maxLength))]
+}
+
+/** The first message a value fails, or undefined when every rule passes. */
+export function firstError(rules: Rule[], value: unknown): string | undefined {
+  for (const rule of rules) {
+    const result = rule(value)
+    if (result !== true) return result
+  }
+  return undefined
 }

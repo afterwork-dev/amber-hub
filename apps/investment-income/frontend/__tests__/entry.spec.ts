@@ -24,8 +24,8 @@ describe('Investment Income frontend entry', () => {
 
     const headings = root.querySelectorAll('h1')
     expect(headings).toHaveLength(1)
-    expect(headings[0]?.textContent).toBe('Investment Income')
-    expect(root.querySelectorAll('.v-main')).toHaveLength(1)
+    expect(headings[0]?.textContent?.trim()).toBe('Investment Income')
+    expect(root.querySelectorAll('.amber-page-header')).toHaveLength(1)
   })
 
   it('injects exactly one stylesheet, inside the shadow root', () => {
@@ -62,27 +62,24 @@ describe('Investment Income frontend entry', () => {
 
     expect(root.querySelectorAll('style')).toHaveLength(1)
     expect(root.querySelectorAll('h1')).toHaveLength(1)
-    expect(root.querySelectorAll('.v-main')).toHaveLength(1)
+    expect(root.querySelectorAll('.amber-toast-region')).toHaveLength(1)
   })
 
-  // The Hub loads @mdi/font into the document, whose class rules cannot cross the shadow
-  // boundary, so a class-based icon renders as an empty box in here. The mount switches Vuetify to
-  // the mdi-svg aliases, which emit inline SVG instead.
-  it('renders Vuetify icons as inline SVG rather than mdi-* classes', async () => {
-    const fetchSpy = globalThis.fetch
-    globalThis.fetch = (() => Promise.reject(new Error('backend down'))) as typeof fetch
-
+  // AmberUI's styles are global CSS, which the Hub's document copy can't reach in here.
+  it("brings AmberUI's component styles into the shadow root", () => {
     mount(root, { appId: 'investment-income' })
-    await new Promise((resolve) => setTimeout(resolve, 0))
 
-    const icons = root.querySelectorAll('.v-icon')
-    expect(icons.length).toBeGreaterThan(0)
-    for (const icon of icons) {
-      expect(icon.querySelector('svg path')).not.toBeNull()
-      expect(icon.className).not.toMatch(/\bmdi-/)
-    }
+    expect(root.querySelector('style')?.textContent).toContain('.amber-button')
+  })
 
-    globalThis.fetch = fetchSpy
+  // Lucide icons are inline SVG, so they render inside a shadow root as they do anywhere else.
+  it('renders its icons as inline SVG', () => {
+    mount(root, { appId: 'investment-income' })
+
+    const newButton = [...root.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'New',
+    )
+    expect(newButton?.querySelector('svg')).not.toBeNull()
   })
 
   // Feature 014 asserted no network call at all; feature 017 gives the app a list that loads on
@@ -97,8 +94,7 @@ describe('Investment Income frontend entry', () => {
 
     const headings = root.querySelectorAll('h1')
     expect(headings).toHaveLength(1)
-    expect(headings[0]?.textContent).toBe('Investment Income')
-    expect(root.querySelectorAll('.v-main')).toHaveLength(1)
+    expect(headings[0]?.textContent?.trim()).toBe('Investment Income')
     expect(root.textContent).toMatch(/could not be loaded/i)
 
     globalThis.fetch = fetchSpy

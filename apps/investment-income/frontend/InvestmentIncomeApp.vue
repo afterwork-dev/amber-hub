@@ -1,5 +1,5 @@
 <template>
-  <v-layout class="investment-income-shell" :style="{ height: `${height}px` }">
+  <div class="investment-income-shell" :style="{ height: `${height}px` }">
     <asset-detail
       v-if="selectedAsset"
       ref="detail"
@@ -11,24 +11,16 @@
     />
 
     <template v-else>
-      <v-app-bar absolute flat class="investment-income-header">
-        <v-app-bar-title>
-          <h1 class="investment-income-title">Investment Income</h1>
-        </v-app-bar-title>
-
-        <template #append>
-          <v-btn
-            text="New Asset"
-            variant="outlined"
-            color="primary"
-            class="mr-2"
-            @click="openAssetDialog"
-          />
-          <v-btn text="New" variant="flat" color="primary" @click="openDialog" />
+      <amber-page-header title="Investment Income">
+        <template #actions>
+          <amber-button variant="secondary" @click="openAssetDialog">New Asset</amber-button>
+          <amber-button variant="primary" :leading-icon="Plus" @click="openDialog">
+            New
+          </amber-button>
         </template>
-      </v-app-bar>
+      </amber-page-header>
 
-      <v-main class="investment-income-content">
+      <div class="investment-income-scroll">
         <asset-income-cards
           :summaries="summaries"
           :loading="entriesLoading || assetsLoading"
@@ -38,7 +30,7 @@
         >
           <yearly-income-chart v-if="yearlyIncome.length > 0" :years="yearlyIncome" />
         </asset-income-cards>
-      </v-main>
+      </div>
     </template>
 
     <new-entry-dialog
@@ -79,15 +71,13 @@
       @update:model-value="pendingAsset = null"
       @confirm="onDeleteAsset"
     />
-
-    <v-snackbar v-model="confirmationVisible" timeout="4000" role="status" aria-live="polite">
-      {{ confirmation }}
-    </v-snackbar>
-  </v-layout>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { AmberButton, AmberPageHeader, useToast } from '@amber-hub/ui'
+import { Plus } from '@amber-hub/ui/icons'
 import { compareEntries } from '../shared/entryOrder'
 import type {
   InvestmentIncomeAsset,
@@ -123,16 +113,8 @@ const {
   removeEntry,
   removeEntriesForAsset,
 } = useEntryList()
-const {
-  deleting: deletingEntry,
-  error: deleteEntryError,
-  deleteEntry,
-} = useDeleteEntry()
-const {
-  deleting: deletingAsset,
-  error: deleteAssetError,
-  deleteAsset,
-} = useDeleteAsset()
+const { deleting: deletingEntry, error: deleteEntryError, deleteEntry } = useDeleteEntry()
+const { deleting: deletingAsset, error: deleteAssetError, deleteAsset } = useDeleteAsset()
 const { saving, error: saveError, saveEntry } = useSaveEntry()
 const { saving: assetSaving, error: assetSaveError, saveAsset } = useSaveAsset()
 const {
@@ -182,8 +164,7 @@ const assetDeleteMessage = computed(() => {
 
 const dialogOpen = ref(false)
 const assetDialogOpen = ref(false)
-const confirmationVisible = ref(false)
-const confirmation = ref('')
+const toast = useToast()
 
 function reload(): void {
   loadEntries()
@@ -232,8 +213,7 @@ async function onDeleteAsset(): Promise<void> {
 }
 
 function confirm(message: string): void {
-  confirmation.value = message
-  confirmationVisible.value = true
+  toast.show({ message, variant: 'success' })
 }
 
 function openDialog(): void {

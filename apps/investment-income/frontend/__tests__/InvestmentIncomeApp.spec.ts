@@ -1,9 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { nextTick, ref } from 'vue'
-import { createVuetify } from 'vuetify'
-import { VBtn } from 'vuetify/components/VBtn'
-import { VSnackbar } from 'vuetify/components/VSnackbar'
+import { h, nextTick, ref } from 'vue'
+import { AmberButton, AmberToastHost } from '@amber-hub/ui'
 import type { InvestmentIncomeAsset, InvestmentIncomeEntry } from '../../shared/types'
 import AssetDetail from '../AssetDetail.vue'
 import ConfirmDialog from '../ConfirmDialog.vue'
@@ -147,17 +145,22 @@ beforeEach(() => {
   assetsLoadError.value = null
 })
 
+// Under a toast host, as the entry mounts it, so the app's confirmations have somewhere to go.
 function mountApp() {
-  return mount(InvestmentIncomeApp, {
-    props: { host: createHost() },
-    global: { plugins: [createVuetify({ theme: false })] },
+  return mount(AmberToastHost, {
+    slots: { default: () => h(InvestmentIncomeApp, { host: createHost() }) },
   })
+}
+
+/** The messages of the toasts showing right now. */
+function toastTexts(wrapper: ReturnType<typeof mountApp>): string[] {
+  return wrapper.findAll('.amber-toast').map((node) => node.text())
 }
 
 function headerButton(wrapper: ReturnType<typeof mountApp>, text: string) {
   const found = wrapper
-    .findAllComponents(VBtn)
-    .find((candidate) => candidate.props('text') === text)
+    .findAllComponents(AmberButton)
+    .find((candidate) => candidate.text().trim() === text)
 
   if (!found) throw new Error(`no header button labelled "${text}"`)
   return found
@@ -172,13 +175,13 @@ describe('InvestmentIncomeApp', () => {
   })
 
   it('renders exactly one header bar', () => {
-    expect(mountApp().findAll('.v-toolbar')).toHaveLength(1)
+    expect(mountApp().findAll('.amber-page-header')).toHaveLength(1)
   })
 
   it('puts nothing in the header but the name and the New Asset / New actions', () => {
     const wrapper = mountApp()
 
-    expect(wrapper.findAll('.v-toolbar button').map((node) => node.text())).toEqual([
+    expect(wrapper.findAll('.amber-page-header button').map((node) => node.text())).toEqual([
       'New Asset',
       'New',
     ])
@@ -186,18 +189,18 @@ describe('InvestmentIncomeApp', () => {
   })
 
   it('renders exactly one content area', () => {
-    expect(mountApp().findAll('.v-main')).toHaveLength(1)
+    expect(mountApp().findAll('.investment-income-scroll')).toHaveLength(1)
   })
 
   it('sizes the shell to the space the Hub leaves below it', () => {
-    const layout = mountApp().find('.v-layout')
+    const layout = mountApp().find('.investment-income-shell')
 
     // Viewport 1000 minus the host's 200px top offset.
     expect(layout.attributes('style')).toContain('height: 800px')
   })
 
   it('re-sizes itself when the viewport changes', async () => {
-    const layout = mountApp().find('.v-layout')
+    const layout = mountApp().find('.investment-income-shell')
     expect(layout.attributes('style')).toContain('height: 800px')
 
     setViewportHeight(500)
@@ -215,22 +218,16 @@ describe('InvestmentIncomeApp', () => {
     expect(withFixedWidth).toHaveLength(0)
   })
 
-  it('presents New as a filled primary action', () => {
-    const classes = headerButton(mountApp(), 'New').classes()
-
-    expect(classes).toContain('bg-primary')
-    expect(classes).toContain('v-btn--variant-flat')
+  it('presents New as the primary action', () => {
+    expect(headerButton(mountApp(), 'New').props('variant')).toBe('primary')
   })
 
-  it('presents New Asset as a secondary (outlined) primary-coloured action, left of New', () => {
+  it('presents New Asset as a secondary action, left of New', () => {
     const wrapper = mountApp()
-    const labels = wrapper.findAll('.v-toolbar button').map((node) => node.text())
-    const classes = headerButton(wrapper, 'New Asset').classes()
+    const labels = wrapper.findAll('.amber-page-header button').map((node) => node.text())
 
     expect(labels.indexOf('New Asset')).toBeLessThan(labels.indexOf('New'))
-    expect(classes).toContain('v-btn--variant-outlined')
-    expect(classes).toContain('text-primary')
-    expect(classes).not.toContain('bg-primary')
+    expect(headerButton(wrapper, 'New Asset').props('variant')).toBe('secondary')
   })
 
   it('opens the entry dialog from the New action', async () => {
@@ -271,12 +268,10 @@ describe('InvestmentIncomeApp', () => {
     await nextTick()
 
     expect(wrapper.findComponent(NewAssetDialog).props('modelValue')).toBe(false)
-    expect(wrapper.findComponent(VSnackbar).props('modelValue')).toBe(true)
+    expect(toastTexts(wrapper)).toHaveLength(1)
 
     await flushPromises()
-    const contents = [...document.querySelectorAll('.v-snackbar__content')].map(
-      (node) => node.textContent ?? '',
-    )
+    const contents = toastTexts(wrapper)
     expect(contents.some((text) => text.includes('Asset saved'))).toBe(true)
   })
 
@@ -292,7 +287,7 @@ describe('InvestmentIncomeApp', () => {
 
     expect(wrapper.findComponent(NewAssetDialog).props('modelValue')).toBe(true)
     expect(wrapper.findComponent(NewAssetDialog).props('error')).toBe(assetSaveError.value)
-    expect(wrapper.findComponent(VSnackbar).props('modelValue')).toBe(false)
+    expect(toastTexts(wrapper)).toHaveLength(0)
   })
 
   it('drops a stale asset failure when the asset dialog is opened again', async () => {
@@ -339,7 +334,7 @@ describe('InvestmentIncomeApp', () => {
     await nextTick()
 
     expect(wrapper.findComponent(NewEntryDialog).props('modelValue')).toBe(false)
-    expect(wrapper.findComponent(VSnackbar).props('modelValue')).toBe(true)
+    expect(toastTexts(wrapper)).toHaveLength(1)
   })
 
   it('puts the stored entry straight into the list', async () => {
@@ -470,7 +465,7 @@ describe('InvestmentIncomeApp', () => {
 
     expect(wrapper.findComponent(NewEntryDialog).props('modelValue')).toBe(true)
     expect(wrapper.findComponent(NewEntryDialog).props('error')).toBe(saveError.value)
-    expect(wrapper.findComponent(VSnackbar).props('modelValue')).toBe(false)
+    expect(toastTexts(wrapper)).toHaveLength(0)
   })
 
   it('drops a stale failure when the dialog is opened again', async () => {
@@ -488,12 +483,15 @@ describe('InvestmentIncomeApp', () => {
     const cards = wrapper.findComponent(AssetIncomeCards)
 
     expect(cards.exists()).toBe(true)
-    expect(wrapper.find('.v-main').element.contains(cards.element)).toBe(true)
+    expect(wrapper.find('.investment-income-scroll').element.contains(cards.element)).toBe(true)
   })
 
   it('charts the income per year below the cards', () => {
     assets.value = [storedAsset]
-    entries.value = [stored, { ...stored, id: 'entry-2', payoutDate: '2024-02-01', amountCents: 750 }]
+    entries.value = [
+      stored,
+      { ...stored, id: 'entry-2', payoutDate: '2024-02-01', amountCents: 750 },
+    ]
 
     const wrapper = mountApp()
     const chart = wrapper.findComponent(YearlyIncomeChart)
@@ -670,10 +668,34 @@ describe('InvestmentIncomeApp detail view', () => {
   const amundi: InvestmentIncomeAsset = { ...storedAsset, id: 'asset-a', name: 'Amundi MSCI World' }
   const vanguard: InvestmentIncomeAsset = { ...storedAsset, id: 'asset-1' }
 
-  const march: InvestmentIncomeEntry = { ...stored, id: 'e-3', payoutDate: '2026-03-01', amountCents: 1000, assetId: 'asset-a', createdAt: '2026-03-01T08:00:00.000Z' }
-  const february: InvestmentIncomeEntry = { ...march, id: 'e-2', payoutDate: '2026-02-20', amountCents: 450, createdAt: '2026-02-20T08:00:00.000Z' }
-  const january: InvestmentIncomeEntry = { ...march, id: 'e-1', payoutDate: '2026-01-15', amountCents: 550, createdAt: '2026-01-15T08:00:00.000Z' }
-  const otherAsset: InvestmentIncomeEntry = { ...stored, id: 'e-other', assetId: 'asset-1', amountCents: 80000 }
+  const march: InvestmentIncomeEntry = {
+    ...stored,
+    id: 'e-3',
+    payoutDate: '2026-03-01',
+    amountCents: 1000,
+    assetId: 'asset-a',
+    createdAt: '2026-03-01T08:00:00.000Z',
+  }
+  const february: InvestmentIncomeEntry = {
+    ...march,
+    id: 'e-2',
+    payoutDate: '2026-02-20',
+    amountCents: 450,
+    createdAt: '2026-02-20T08:00:00.000Z',
+  }
+  const january: InvestmentIncomeEntry = {
+    ...march,
+    id: 'e-1',
+    payoutDate: '2026-01-15',
+    amountCents: 550,
+    createdAt: '2026-01-15T08:00:00.000Z',
+  }
+  const otherAsset: InvestmentIncomeEntry = {
+    ...stored,
+    id: 'e-other',
+    assetId: 'asset-1',
+    amountCents: 80000,
+  }
 
   function openAmundi() {
     assets.value = [amundi, vanguard]
@@ -703,7 +725,7 @@ describe('InvestmentIncomeApp detail view', () => {
     const wrapper = openAmundi()
     await nextTick()
 
-    expect(wrapper.findAll('.v-toolbar')).toHaveLength(1)
+    expect(wrapper.findAll('.amber-page-header')).toHaveLength(1)
     expect(wrapper.findAll('h1')).toHaveLength(1)
     expect(wrapper.find('h1').text()).toBe('Amundi MSCI World')
     expect(wrapper.text()).not.toContain('New Asset')
@@ -720,7 +742,10 @@ describe('InvestmentIncomeApp detail view', () => {
     const wrapper = openAmundi()
     await nextTick()
 
-    const ids = wrapper.findComponent(AssetDetail).props('transactions').map((entry) => entry.id)
+    const ids = wrapper
+      .findComponent(AssetDetail)
+      .props('transactions')
+      .map((entry) => entry.id)
 
     expect(ids).toEqual(['e-3', 'e-2', 'e-1'])
     expect(ids).not.toContain('e-other')
@@ -734,7 +759,10 @@ describe('InvestmentIncomeApp detail view', () => {
     await nextTick()
 
     expect(
-      wrapper.findComponent(AssetDetail).props('transactions').map((entry) => entry.payoutDate),
+      wrapper
+        .findComponent(AssetDetail)
+        .props('transactions')
+        .map((entry) => entry.payoutDate),
     ).toEqual(['2026-03-01', '2026-02-20', '2026-01-15'])
   })
 
@@ -748,7 +776,10 @@ describe('InvestmentIncomeApp detail view', () => {
     await nextTick()
 
     expect(
-      wrapper.findComponent(AssetDetail).props('transactions').map((entry) => entry.id),
+      wrapper
+        .findComponent(AssetDetail)
+        .props('transactions')
+        .map((entry) => entry.id),
     ).toEqual(['e-second', 'e-first'])
   })
 
@@ -814,9 +845,27 @@ describe('InvestmentIncomeApp deleting a transaction', () => {
   const amundi: InvestmentIncomeAsset = { ...storedAsset, id: 'asset-a', name: 'Amundi MSCI World' }
   const vanguard: InvestmentIncomeAsset = { ...storedAsset, id: 'asset-1' }
 
-  const march: InvestmentIncomeEntry = { ...stored, id: 'e-3', payoutDate: '2026-03-01', amountCents: 1000, assetId: 'asset-a', createdAt: '2026-03-01T08:00:00.000Z' }
-  const february: InvestmentIncomeEntry = { ...march, id: 'e-2', payoutDate: '2026-02-20', amountCents: 450, createdAt: '2026-02-20T08:00:00.000Z' }
-  const otherAsset: InvestmentIncomeEntry = { ...stored, id: 'e-other', assetId: 'asset-1', amountCents: 80000 }
+  const march: InvestmentIncomeEntry = {
+    ...stored,
+    id: 'e-3',
+    payoutDate: '2026-03-01',
+    amountCents: 1000,
+    assetId: 'asset-a',
+    createdAt: '2026-03-01T08:00:00.000Z',
+  }
+  const february: InvestmentIncomeEntry = {
+    ...march,
+    id: 'e-2',
+    payoutDate: '2026-02-20',
+    amountCents: 450,
+    createdAt: '2026-02-20T08:00:00.000Z',
+  }
+  const otherAsset: InvestmentIncomeEntry = {
+    ...stored,
+    id: 'e-other',
+    assetId: 'asset-1',
+    amountCents: 80000,
+  }
 
   function openAmundi() {
     assets.value = [amundi, vanguard]
@@ -904,7 +953,10 @@ describe('InvestmentIncomeApp deleting a transaction', () => {
     await nextTick()
 
     expect(
-      wrapper.findComponent(AssetDetail).props('transactions').map((entry) => entry.id),
+      wrapper
+        .findComponent(AssetDetail)
+        .props('transactions')
+        .map((entry) => entry.id),
     ).toEqual(['e-3'])
     expect(loadEntries).toHaveBeenCalledTimes(1)
   })
@@ -920,7 +972,10 @@ describe('InvestmentIncomeApp deleting a transaction', () => {
     await nextTick()
 
     expect(
-      wrapper.findComponent(AssetIncomeCards).props('summaries').map((summary) => summary.totalCents),
+      wrapper
+        .findComponent(AssetIncomeCards)
+        .props('summaries')
+        .map((summary) => summary.totalCents),
     ).toEqual([1000, 80000])
   })
 
@@ -943,11 +998,9 @@ describe('InvestmentIncomeApp deleting a transaction', () => {
     confirmDialog(wrapper).vm.$emit('confirm')
     await flushPromises()
 
-    expect(wrapper.findComponent(VSnackbar).props('modelValue')).toBe(true)
+    expect(toastTexts(wrapper)).toHaveLength(1)
 
-    const contents = [...document.querySelectorAll('.v-snackbar__content')].map(
-      (node) => node.textContent ?? '',
-    )
+    const contents = toastTexts(wrapper)
     expect(contents.some((text) => text.includes('Transaction deleted'))).toBe(true)
   })
 
@@ -970,7 +1023,8 @@ describe('InvestmentIncomeApp deleting a transaction', () => {
   it('keeps the payout and offers a retry when the deletion failed', async () => {
     // Mirrors the real composable: a failed delete reports false and leaves its message behind.
     deleteEntry.mockImplementation(async () => {
-      deleteError.value = 'The transaction could not be deleted. Check your connection and try again.'
+      deleteError.value =
+        'The transaction could not be deleted. Check your connection and try again.'
       return false
     })
     const wrapper = openAmundi()
@@ -1050,9 +1104,27 @@ describe('InvestmentIncomeApp deleting an asset', () => {
   const amundi: InvestmentIncomeAsset = { ...storedAsset, id: 'asset-a', name: 'Amundi MSCI World' }
   const vanguard: InvestmentIncomeAsset = { ...storedAsset, id: 'asset-1' }
 
-  const march: InvestmentIncomeEntry = { ...stored, id: 'e-3', payoutDate: '2026-03-01', amountCents: 1000, assetId: 'asset-a', createdAt: '2026-03-01T08:00:00.000Z' }
-  const february: InvestmentIncomeEntry = { ...march, id: 'e-2', payoutDate: '2026-02-20', amountCents: 450, createdAt: '2026-02-20T08:00:00.000Z' }
-  const otherAsset: InvestmentIncomeEntry = { ...stored, id: 'e-other', assetId: 'asset-1', amountCents: 80000 }
+  const march: InvestmentIncomeEntry = {
+    ...stored,
+    id: 'e-3',
+    payoutDate: '2026-03-01',
+    amountCents: 1000,
+    assetId: 'asset-a',
+    createdAt: '2026-03-01T08:00:00.000Z',
+  }
+  const february: InvestmentIncomeEntry = {
+    ...march,
+    id: 'e-2',
+    payoutDate: '2026-02-20',
+    amountCents: 450,
+    createdAt: '2026-02-20T08:00:00.000Z',
+  }
+  const otherAsset: InvestmentIncomeEntry = {
+    ...stored,
+    id: 'e-other',
+    assetId: 'asset-1',
+    amountCents: 80000,
+  }
 
   function openAmundi(list = [amundi, vanguard]) {
     assets.value = list
@@ -1145,7 +1217,12 @@ describe('InvestmentIncomeApp deleting an asset', () => {
     await confirm(wrapper)
 
     expect(wrapper.findComponent(AssetDetail).exists()).toBe(false)
-    expect(wrapper.findComponent(AssetIncomeCards).props('summaries').map((s) => s.assetId)).toEqual(['asset-1'])
+    expect(
+      wrapper
+        .findComponent(AssetIncomeCards)
+        .props('summaries')
+        .map((s) => s.assetId),
+    ).toEqual(['asset-1'])
   })
 
   it('confirms the deletion out loud', async () => {
@@ -1154,9 +1231,7 @@ describe('InvestmentIncomeApp deleting an asset', () => {
 
     await confirm(wrapper)
 
-    const contents = [...document.querySelectorAll('.v-snackbar__content')].map(
-      (node) => node.textContent ?? '',
-    )
+    const contents = toastTexts(wrapper)
     expect(contents.some((text) => text.includes('Asset deleted'))).toBe(true)
   })
 
@@ -1171,7 +1246,8 @@ describe('InvestmentIncomeApp deleting an asset', () => {
 
   it('leaves the detail view, the asset and its entries intact when the deletion failed', async () => {
     deleteAsset.mockImplementation(async () => {
-      deleteAssetError.value = 'The asset could not be deleted. Check your connection and try again.'
+      deleteAssetError.value =
+        'The asset could not be deleted. Check your connection and try again.'
       return false
     })
     const wrapper = openAmundi()

@@ -1,48 +1,37 @@
 <template>
-  <v-dialog
-    :model-value="modelValue"
-    :fullscreen="xs"
-    max-width="520"
-    aria-labelledby="investment-income-new-asset-title"
-    @update:model-value="close"
-  >
-    <v-card>
-      <v-card-title id="investment-income-new-asset-title" tag="h2">New asset</v-card-title>
+  <amber-dialog :model-value="modelValue" title="New asset" @update:model-value="close">
+    <amber-status-message v-if="error" variant="error" class="amber-mb-4">
+      {{ error }}
+    </amber-status-message>
 
-      <v-card-text>
-        <v-alert v-if="error" type="error" variant="tonal" role="alert" class="mb-4">
-          {{ error }}
-        </v-alert>
+    <form :id="formId" novalidate @submit.prevent="save">
+      <amber-text-field v-model="name" label="Name" :error="errors.name" class="amber-mb-4" />
+      <amber-text-field v-model="bookingName" label="Booking name" :error="errors.bookingName" />
+    </form>
 
-        <v-form ref="form" validate-on="submit">
-          <v-text-field v-model="name" label="Name" :rules="nameRules" />
-          <v-text-field v-model="bookingName" label="Booking name" :rules="bookingNameRules" />
-        </v-form>
-      </v-card-text>
-
-      <v-card-actions>
-        <v-spacer />
-        <v-btn text="Cancel" @click="close" />
-        <v-btn
-          text="Save"
-          variant="flat"
-          color="primary"
-          :disabled="saving"
-          :loading="saving"
-          @click="save"
-        />
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+    <template #actions>
+      <amber-button variant="secondary" surface="raised" @click="close">Cancel</amber-button>
+      <amber-button variant="primary" type="submit" :form="formId" :loading="saving">
+        Save
+      </amber-button>
+    </template>
+  </amber-dialog>
 </template>
 
+<script lang="ts">
+// Save sits outside the form, in the dialog's actions, and reaches it by id. A module counter
+// keeps that id unique even if the dialog is mounted more than once on a page.
+let formCount = 0
+</script>
+
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { useDisplay } from 'vuetify'
-import type { VForm } from 'vuetify/components/VForm'
+import { reactive, ref, watch } from 'vue'
+import { AmberButton, AmberDialog, AmberStatusMessage, AmberTextField } from '@amber-hub/ui'
 import { MAX_BOOKING_NAME_LENGTH, MAX_NAME_LENGTH } from '../shared/entry-limits'
 import type { NewAssetInput } from '../shared/types'
-import { optionalText, requiredText, type Rule } from './fieldRules'
+import { firstError, optionalText, requiredText, type Rule } from './fieldRules'
+
+const formId = `investment-income-new-asset-${++formCount}`
 
 const props = withDefaults(
   defineProps<{ modelValue: boolean; error?: string | null; saving?: boolean }>(),
@@ -57,13 +46,13 @@ const emit = defineEmits<{
   save: [asset: NewAssetInput]
 }>()
 
-// Vuetify's `mobile` covers everything below 1280px, which would give a laptop window a
-// fullscreen form. Only phone-width viewports need one.
-const { xs } = useDisplay()
-
-const form = ref<VForm | null>(null)
 const name = ref('')
 const bookingName = ref('')
+
+// Fields are checked on save; a field's message goes once it is edited.
+const errors = reactive<{ name?: string; bookingName?: string }>({})
+watch(name, () => (errors.name = undefined))
+watch(bookingName, () => (errors.bookingName = undefined))
 
 // The dialog outlives its content, so clear it on close or a reopen still holds the last input.
 watch(
@@ -73,7 +62,8 @@ watch(
 
     name.value = ''
     bookingName.value = ''
-    form.value?.resetValidation()
+    errors.name = undefined
+    errors.bookingName = undefined
   },
 )
 
@@ -81,9 +71,12 @@ function close(): void {
   emit('update:modelValue', false)
 }
 
-async function save(): Promise<void> {
-  const result = await form.value?.validate()
-  if (!result?.valid) return
+function save(): void {
+  if (props.saving) return
+
+  errors.name = firstError(nameRules, name.value)
+  errors.bookingName = firstError(bookingNameRules, bookingName.value)
+  if (errors.name || errors.bookingName) return
 
   const asset: NewAssetInput = { name: name.value.trim() }
   if (bookingName.value.trim() !== '') asset.bookingName = bookingName.value.trim()
