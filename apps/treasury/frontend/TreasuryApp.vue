@@ -1,34 +1,23 @@
 <template>
-  <v-layout class="treasury-shell" :style="{ height: `${height}px` }">
-    <v-app-bar absolute flat class="treasury-header">
-      <v-app-bar-title>
-        <h1 class="treasury-title">Treasury</h1>
-      </v-app-bar-title>
-
-      <template #append>
-        <v-btn text="New" variant="flat" color="primary" @click="openDialog" />
+  <div
+    class="treasury-app amber-flex amber-flex-column amber-gap-6"
+    :style="{ height: `${height}px` }"
+  >
+    <AmberPageHeader title="Treasury">
+      <template #actions>
+        <AmberButton variant="primary" @click="openDialog">New</AmberButton>
       </template>
-    </v-app-bar>
+    </AmberPageHeader>
 
-    <v-main class="treasury-content">
-      <entry-list
-        :entries="entries"
-        :loading="loading"
-        :error="loadError"
-        @retry="loadEntries"
-      />
-    </v-main>
+    <entry-list :entries="entries" :loading="loading" :error="loadError" @retry="loadEntries" />
 
     <new-entry-dialog v-model="dialogOpen" :error="saveError" :saving="saving" @save="onSave" />
-
-    <v-snackbar v-model="confirmationVisible" timeout="4000" role="status" aria-live="polite">
-      Entry saved
-    </v-snackbar>
-  </v-layout>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
+import { AmberButton, AmberPageHeader, useToast } from '@amber-hub/ui'
 import type { NewEntryInput } from '../shared/types'
 import EntryList from './EntryList.vue'
 import NewEntryDialog from './NewEntryDialog.vue'
@@ -41,9 +30,9 @@ const props = defineProps<{ host: Element }>()
 const { height, stop } = useAvailableHeight(props.host)
 const { entries, loading, error: loadError, loadEntries, addEntry } = useEntryList()
 const { saving, error: saveError, saveEntry } = useSaveEntry()
+const toast = useToast()
 
 const dialogOpen = ref(false)
-const confirmationVisible = ref(false)
 
 function openDialog(): void {
   saveError.value = null
@@ -56,7 +45,7 @@ async function onSave(entry: NewEntryInput): Promise<void> {
 
   addEntry(stored)
   dialogOpen.value = false
-  confirmationVisible.value = true
+  toast.show({ message: 'Entry saved', variant: 'success' })
 }
 
 onMounted(loadEntries)

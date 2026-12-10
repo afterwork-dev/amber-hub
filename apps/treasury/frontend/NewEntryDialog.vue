@@ -1,75 +1,75 @@
 <template>
-  <v-dialog
-    :model-value="modelValue"
-    :fullscreen="xs"
-    max-width="520"
-    aria-labelledby="treasury-new-entry-title"
-    @update:model-value="close"
-  >
-    <v-card>
-      <v-card-title id="treasury-new-entry-title" tag="h2">New entry</v-card-title>
+  <AmberDialog :model-value="modelValue" title="New entry" @update:model-value="close">
+    <form
+      :id="formId"
+      class="amber-flex amber-flex-column amber-gap-4"
+      novalidate
+      @submit.prevent="save"
+    >
+      <AmberStatusMessage v-if="error" variant="error" role="alert">{{ error }}</AmberStatusMessage>
 
-      <v-card-text>
-        <v-alert v-if="error" type="error" variant="tonal" role="alert" class="mb-4">
-          {{ error }}
-        </v-alert>
+      <AmberTextField v-model="name" label="Name" :error="errors.name" />
+      <AmberTextField v-model="serialNo" label="Serial No" :error="errors.serialNo" />
+      <AmberTextField
+        v-model="purchaseDate"
+        label="Purchase date"
+        placeholder="DD-MM-YYYY"
+        :error="errors.purchaseDate"
+      />
+      <AmberTextField
+        v-model="purchaseValue"
+        label="Purchase value"
+        suffix="€"
+        inputmode="decimal"
+        :error="errors.purchaseValue"
+      />
+      <AmberSelect
+        v-model="locationId"
+        label="Location"
+        placeholder="Choose a location"
+        :items="locationItems"
+        :error="errors.locationId"
+      />
+      <AmberSelect
+        v-model="categoryId"
+        label="Category"
+        placeholder="Choose a category"
+        :items="categoryItems"
+        :error="errors.categoryId"
+      />
+    </form>
 
-        <v-form ref="form" validate-on="submit">
-          <v-text-field v-model="name" label="Name" :rules="nameRules" />
-          <v-text-field v-model="serialNo" label="Serial No" :rules="serialNoRules" />
-          <v-text-field
-            v-model="purchaseDate"
-            label="Purchase date"
-            placeholder="DD-MM-YYYY"
-            persistent-placeholder
-            :rules="purchaseDateRules"
-          />
-          <v-text-field
-            v-model="purchaseValue"
-            label="Purchase value"
-            suffix="€"
-            inputmode="decimal"
-            :rules="purchaseValueRules"
-          />
-          <v-select
-            v-model="locationId"
-            label="Location"
-            :items="LOCATIONS"
-            item-title="name"
-            item-value="id"
-            :rules="locationRules"
-          />
-          <v-select
-            v-model="categoryId"
-            label="Category"
-            :items="ENTRY_CATEGORIES"
-            item-title="name"
-            item-value="id"
-            :rules="categoryRules"
-          />
-        </v-form>
-      </v-card-text>
-
-      <v-card-actions>
-        <v-spacer />
-        <v-btn text="Cancel" @click="close" />
-        <v-btn
-          text="Save"
-          variant="flat"
-          color="primary"
-          :disabled="saving"
-          :loading="saving"
-          @click="save"
-        />
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+    <template #actions>
+      <AmberButton @click="close">Cancel</AmberButton>
+      <AmberButton
+        variant="primary"
+        type="submit"
+        :form="formId"
+        :disabled="saving"
+        :loading="saving"
+      >
+        Save
+      </AmberButton>
+    </template>
+  </AmberDialog>
 </template>
 
+<script lang="ts">
+// Save sits in the dialog's actions, outside the form, and finds it by id. A module counter keeps
+// that id unique even if the app is mounted twice on one page, which useId() alone does not.
+let formCount = 0
+</script>
+
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { useDisplay } from 'vuetify'
-import type { VForm } from 'vuetify/components/VForm'
+import { reactive, ref, watch } from 'vue'
+import {
+  AmberButton,
+  AmberDialog,
+  AmberSelect,
+  AmberStatusMessage,
+  AmberTextField,
+  type AmberSelectItem,
+} from '@amber-hub/ui'
 import { ENTRY_CATEGORIES } from '../shared/entry-categories'
 import { MAX_NAME_LENGTH, MAX_SERIAL_NO_LENGTH } from '../shared/entry-limits'
 import { LOCATIONS } from '../shared/locations'
@@ -83,63 +83,76 @@ const props = withDefaults(
   { error: null, saving: false },
 )
 
-type Rule = (value: unknown) => true | string
-
-const optional =
-  (rule: Rule): Rule =>
-  (value) =>
-    value ? rule(value) : true
-
-const nameRules: Rule[] = [
-  (value) => String(value ?? '').trim() !== '' || 'A name is required.',
-  (value) =>
-    String(value ?? '').trim().length <= MAX_NAME_LENGTH ||
-    `Keep the name to ${MAX_NAME_LENGTH} characters or fewer.`,
-]
-
-const serialNoRules: Rule[] = [
-  optional(
-    (value) =>
-      String(value).trim().length <= MAX_SERIAL_NO_LENGTH ||
-      `Keep the serial number to ${MAX_SERIAL_NO_LENGTH} characters or fewer.`,
-  ),
-]
-
-const purchaseDateRules: Rule[] = [
-  optional(
-    (value) =>
-      isValidPurchaseDate(parseDateInput(String(value)) ?? '') ||
-      'Enter a real date as DD-MM-YYYY that is not in the future.',
-  ),
-]
-
-const purchaseValueRules: Rule[] = [
-  optional(
-    (value) =>
-      parseEurInput(String(value)).valid || 'Enter an amount in euros, for example 1.234,56.',
-  ),
-]
-
-const locationRules: Rule[] = [(value) => Boolean(value) || 'A location is required.']
-
-const categoryRules: Rule[] = [(value) => Boolean(value) || 'A category is required.']
-
 const emit = defineEmits<{
   'update:modelValue': [open: boolean]
   save: [entry: NewEntryInput]
 }>()
 
-// Vuetify's `mobile` covers everything below 1280px, which would give a laptop window a
-// fullscreen form. Only phone-width viewports need one.
-const { xs } = useDisplay()
+const formId = `treasury-new-entry-form-${formCount++}`
 
-const form = ref<VForm | null>(null)
+const locationItems: AmberSelectItem<string>[] = LOCATIONS.map((location) => ({
+  value: location.id,
+  label: location.name,
+}))
+const categoryItems: AmberSelectItem<string>[] = ENTRY_CATEGORIES.map((category) => ({
+  value: category.id,
+  label: category.name,
+}))
+
 const name = ref('')
 const serialNo = ref('')
 const purchaseDate = ref('')
 const purchaseValue = ref('')
 const locationId = ref<string | null>(null)
 const categoryId = ref<string | null>(null)
+
+type Field = 'name' | 'serialNo' | 'purchaseDate' | 'purchaseValue' | 'locationId' | 'categoryId'
+
+// Checked on save only, so nothing is flagged while the user is still typing. A field's message
+// goes away as soon as its value changes, and comes back on the next save if still wrong.
+const errors = reactive<Partial<Record<Field, string>>>({})
+
+function validate(): boolean {
+  const trimmedName = name.value.trim()
+  errors.name =
+    trimmedName === ''
+      ? 'A name is required.'
+      : trimmedName.length > MAX_NAME_LENGTH
+        ? `Keep the name to ${MAX_NAME_LENGTH} characters or fewer.`
+        : undefined
+
+  errors.serialNo =
+    serialNo.value.trim().length > MAX_SERIAL_NO_LENGTH
+      ? `Keep the serial number to ${MAX_SERIAL_NO_LENGTH} characters or fewer.`
+      : undefined
+
+  errors.purchaseDate =
+    purchaseDate.value && !isValidPurchaseDate(parseDateInput(purchaseDate.value) ?? '')
+      ? 'Enter a real date as DD-MM-YYYY that is not in the future.'
+      : undefined
+
+  errors.purchaseValue =
+    purchaseValue.value && !parseEurInput(purchaseValue.value).valid
+      ? 'Enter an amount in euros, for example 1.234,56.'
+      : undefined
+
+  errors.locationId = locationId.value ? undefined : 'A location is required.'
+  errors.categoryId = categoryId.value ? undefined : 'A category is required.'
+
+  return Object.values(errors).every((message) => message === undefined)
+}
+
+const fields: Record<Field, typeof name | typeof locationId> = {
+  name,
+  serialNo,
+  purchaseDate,
+  purchaseValue,
+  locationId,
+  categoryId,
+}
+for (const [field, value] of Object.entries(fields) as [Field, typeof name][]) {
+  watch(value, () => (errors[field] = undefined))
+}
 
 // The dialog outlives its content, so without this a closed-and-reopened dialog would still hold
 // whatever was typed the last time round.
@@ -154,7 +167,7 @@ watch(
     purchaseValue.value = ''
     locationId.value = null
     categoryId.value = null
-    form.value?.resetValidation()
+    for (const field of Object.keys(errors) as Field[]) errors[field] = undefined
   },
 )
 
@@ -162,9 +175,8 @@ function close(): void {
   emit('update:modelValue', false)
 }
 
-async function save(): Promise<void> {
-  const result = await form.value?.validate()
-  if (!result?.valid) return
+function save(): void {
+  if (props.saving || !validate()) return
 
   const entry: NewEntryInput = {
     name: name.value.trim(),

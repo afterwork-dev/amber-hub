@@ -1,6 +1,5 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import vuetify from 'vite-plugin-vuetify'
 
 // One build per declared entry. A single multi-entry build hoists modules both entries import
 // (shared/) into a chunk at the app root, which the Hub never serves — it exposes
@@ -14,7 +13,7 @@ const entries = {
 }
 
 export default defineConfig({
-  plugins: [vue(), vuetify({ autoImport: true, styles: 'none' })],
+  plugins: [vue()],
   define: {
     // Required. Vue's distributed build reads process.env.NODE_ENV at runtime and expects the
     // bundler to substitute it. Vite does this for its app-build mode but NOT for library mode —

@@ -1,33 +1,31 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { createVuetify } from 'vuetify'
-import { VTextField } from 'vuetify/components/VTextField'
-import { VSelect } from 'vuetify/components/VSelect'
-import { VBtn } from 'vuetify/components/VBtn'
-import { VAlert } from 'vuetify/components/VAlert'
-import { VDialog } from 'vuetify/components/VDialog'
+import { AmberButton, AmberDialog, AmberStatusMessage, AmberTextField } from '@amber-hub/ui'
 import NewEntryDialog from '../NewEntryDialog.vue'
 
-// The dialog teleports its content out of the wrapper's DOM, so everything below queries the
-// component tree rather than rendered HTML.
-function mountDialog(props: Record<string, unknown> = {}) {
-  return mount(NewEntryDialog, {
-    props: { modelValue: true, ...props },
-    global: { plugins: [createVuetify({ theme: false })] },
-  })
-}
+// A generic component matches none of findComponent's typed overloads, so look it up by name.
+const AmberSelect = { name: 'AmberSelect' }
 
-function mountAtWidth(width: number) {
-  Object.defineProperty(window, 'innerWidth', { value: width, configurable: true })
-  return mount(NewEntryDialog, {
-    props: { modelValue: true },
-    global: { plugins: [createVuetify({ theme: false })] },
+const mounted: VueWrapper[] = []
+
+afterEach(() => {
+  for (const wrapper of mounted.splice(0)) wrapper.unmount()
+})
+
+// Attached to the document, so Save (a submit button outside the form, linked by its `form`
+// attribute) finds its form the way a browser does.
+function mountDialog(props: Record<string, unknown> = {}) {
+  const wrapper = mount(NewEntryDialog, {
+    props: { modelValue: true, ...props },
+    attachTo: document.body,
   })
+  mounted.push(wrapper)
+  return wrapper
 }
 
 function field(wrapper: VueWrapper, label: string) {
   const found = wrapper
-    .findAllComponents(VTextField)
+    .findAllComponents(AmberTextField)
     .find((candidate) => candidate.props('label') === label)
 
   if (!found) throw new Error(`no field labelled "${label}"`)
@@ -36,7 +34,7 @@ function field(wrapper: VueWrapper, label: string) {
 
 function select(wrapper: VueWrapper, label: string) {
   const found = wrapper
-    .findAllComponents(VSelect)
+    .findAllComponents(AmberSelect)
     .find((candidate) => candidate.props('label') === label)
 
   if (!found) throw new Error(`no select labelled "${label}"`)
@@ -45,8 +43,8 @@ function select(wrapper: VueWrapper, label: string) {
 
 function button(wrapper: VueWrapper, text: string) {
   const found = wrapper
-    .findAllComponents(VBtn)
-    .find((candidate) => candidate.props('text') === text)
+    .findAllComponents(AmberButton)
+    .find((candidate) => candidate.text() === text)
 
   if (!found) throw new Error(`no button labelled "${text}"`)
   return found
@@ -79,30 +77,29 @@ describe('NewEntryDialog', () => {
     const locations = select(mountDialog(), 'Location')
 
     expect(locations.props('items')).toEqual([
-      { id: 'location-1', name: 'Location 1' },
-      { id: 'location-2', name: 'Location 2' },
+      { value: 'location-1', label: 'Location 1' },
+      { value: 'location-2', label: 'Location 2' },
     ])
-    expect(locations.props('itemTitle')).toBe('name')
-    expect(locations.props('itemValue')).toBe('id')
     expect(locations.props('modelValue')).toBeFalsy()
+    expect(locations.props('placeholder')).toBe('Choose a location')
   })
 
   it('offers the catalog categories by display name, with none pre-selected', () => {
     const categories = select(mountDialog(), 'Category')
 
-    const names = (categories.props('items') as { name: string }[]).map((category) => category.name)
+    const names = (categories.props('items') as { label: string }[]).map((item) => item.label)
 
     expect(names).toEqual(['Gold', 'Collectible', 'Inheritance'])
-    expect(categories.props('itemTitle')).toBe('name')
-    expect(categories.props('itemValue')).toBe('id')
     expect(categories.props('modelValue')).toBeFalsy()
+    expect(categories.props('placeholder')).toBe('Choose a category')
   })
 
   it('offers no way to type a category of the user’s own', () => {
     const categories = select(mountDialog(), 'Category')
 
     expect(categories.props('items')).toHaveLength(3)
-    expect(categories.find('input').attributes('inputmode')).toBe('none')
+    expect(categories.find('select').exists()).toBe(true)
+    expect(categories.find('input').exists()).toBe(false)
   })
 
   it('emits the chosen category as its stable id, not its display name', async () => {
@@ -128,12 +125,25 @@ describe('NewEntryDialog', () => {
     expect(field(mountDialog(), 'Purchase value').props('suffix')).toBe('€')
   })
 
-  it('presents Save as a filled primary action, and Cancel as a plain one', () => {
+  it('presents Save as the primary action, after a secondary Cancel', () => {
     const wrapper = mountDialog()
+    const labels = wrapper.findAllComponents(AmberButton).map((candidate) => candidate.text())
 
-    expect(button(wrapper, 'Save').classes()).toContain('bg-primary')
-    expect(button(wrapper, 'Save').classes()).toContain('v-btn--variant-flat')
-    expect(button(wrapper, 'Cancel').classes()).not.toContain('bg-primary')
+    expect(button(wrapper, 'Save').props('variant')).toBe('primary')
+    expect(button(wrapper, 'Cancel').props('variant')).toBe('secondary')
+    expect(labels).toEqual(['Cancel', 'Save'])
+  })
+
+  it('saves when the user presses Enter in a field', async () => {
+    const wrapper = mountDialog()
+    await field(wrapper, 'Name').setValue('Krugerrand')
+    await select(wrapper, 'Location').setValue('location-1')
+    await select(wrapper, 'Category').setValue('category-gold')
+
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.emitted('save')).toHaveLength(1)
   })
 
   it('emits the mandatory fields on save', async () => {
@@ -242,18 +252,18 @@ describe('NewEntryDialog', () => {
     const wrapper = mountDialog({ error: 'The entry could not be saved.' })
     await field(wrapper, 'Name').setValue('Krugerrand')
 
-    expect(wrapper.findComponent(VAlert).text()).toContain('could not be saved')
+    expect(wrapper.findComponent(AmberStatusMessage).text()).toContain('could not be saved')
     expect(field(wrapper, 'Name').props('modelValue')).toBe('Krugerrand')
   })
 
   it('says nothing when there is no failure', () => {
-    expect(mountDialog().findComponent(VAlert).exists()).toBe(false)
+    expect(mountDialog().findComponent(AmberStatusMessage).exists()).toBe(false)
   })
 
   it('announces a save failure rather than only showing it', () => {
-    const alert = mountDialog({ error: 'The entry could not be saved.' }).findComponent(VAlert)
+    const wrapper = mountDialog({ error: 'The entry could not be saved.' })
 
-    expect(alert.attributes('role')).toBe('alert')
+    expect(wrapper.get('[role="alert"]').text()).toContain('could not be saved')
   })
 
   it('names itself for assistive technology', () => {
@@ -262,28 +272,35 @@ describe('NewEntryDialog', () => {
     const dialog = document.querySelector('[role="dialog"]')
     const labelId = dialog?.getAttribute('aria-labelledby')
 
-    expect(labelId).toBe('treasury-new-entry-title')
+    expect(labelId).toBeTruthy()
     expect(document.getElementById(labelId as string)?.textContent?.trim()).toBe('New entry')
   })
 
   it('gives every field a label', () => {
     const wrapper = mountDialog()
 
-    for (const input of wrapper.findAll('input')) {
+    for (const input of wrapper.findAll('input, select')) {
       const id = input.attributes('id')
       expect(document.querySelector(`label[for="${id}"]`)?.textContent?.trim()).toBeTruthy()
     }
   })
 
-  it('takes the whole screen on a phone, and a panel on a desktop', () => {
-    expect(mountAtWidth(320).findComponent(VDialog).props('fullscreen')).toBe(true)
-    expect(mountAtWidth(1280).findComponent(VDialog).props('fullscreen')).toBe(false)
+  it('opens as a dialog, and closes when asked to', async () => {
+    const wrapper = mountDialog()
+    const dialog = wrapper.findComponent(AmberDialog)
+
+    expect(dialog.props('modelValue')).toBe(true)
+
+    dialog.vm.$emit('update:modelValue', false)
+
+    expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
   })
 
   it('titles the dialog with a heading below the app’s own', () => {
-    mountDialog()
+    const wrapper = mountDialog()
+    const labelId = wrapper.get('[role="dialog"]').attributes('aria-labelledby')
 
-    expect(document.getElementById('treasury-new-entry-title')?.tagName).toBe('H2')
+    expect(document.getElementById(labelId as string)?.tagName).toBe('H2')
   })
 
   // autofocus lands on the field before the dialog's focus trap runs, which then takes focus
@@ -303,6 +320,10 @@ describe('NewEntryDialog', () => {
     await flushPromises()
 
     expect(button(wrapper, 'Save').props('disabled')).toBe(true)
+    expect(wrapper.emitted('save')).toBeUndefined()
+
+    // Enter in a field still submits the form; that must not slip a second save through.
+    await wrapper.get('form').trigger('submit')
     expect(wrapper.emitted('save')).toBeUndefined()
   })
 
@@ -334,7 +355,7 @@ describe('NewEntryDialog — validation', () => {
 
   function messagesOf(wrapper: VueWrapper, label: string): string[] {
     return field(wrapper, label)
-      .findAll('.v-messages__message')
+      .findAll('.amber-field__error')
       .map((node) => node.text())
   }
 

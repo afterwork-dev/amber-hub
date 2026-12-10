@@ -1,76 +1,65 @@
 <template>
-  <div class="treasury-entries py-4">
-    <div v-if="loading" class="treasury-entries-state" aria-live="polite">
-      <v-progress-circular indeterminate color="primary" aria-label="Loading your entries" />
-      <p class="mt-4">Loading your entries…</p>
+  <div class="treasury-entries amber-flex amber-flex-column amber-gap-4">
+    <div>
+      <AmberSegmentedControl
+        v-model="activeCategory"
+        class="treasury-filter"
+        :items="filterItems"
+        aria-label="Filter entries by category"
+        :disabled="loading || Boolean(error)"
+        select-on-phone
+      />
     </div>
 
-    <v-alert v-else-if="error" type="error" variant="tonal" role="alert">
-      <p>{{ error }}</p>
-      <v-btn text="Retry" variant="text" class="mt-2 px-0" @click="emit('retry')" />
-    </v-alert>
-
-    <template v-else>
-      <v-btn-toggle
-        v-model="activeCategory"
-        class="treasury-filter mb-4"
-        role="group"
-        aria-label="Filter entries by category"
-        color="primary"
-        mandatory
-        density="comfortable"
-      >
-        <v-btn
-          value="all"
-          :height="FILTER_BUTTON_HEIGHT"
-          :aria-pressed="activeCategory === 'all'"
-          text="All"
-        />
-        <v-btn
-          v-for="category in ENTRY_CATEGORIES"
-          :key="category.id"
-          :value="category.id"
-          :height="FILTER_BUTTON_HEIGHT"
-          :aria-pressed="activeCategory === category.id"
-          :text="category.name"
-        />
-      </v-btn-toggle>
-
-      <v-data-table
-        class="treasury-table"
-        :headers="headers"
-        :items="visibleEntries"
-        :items-per-page="-1"
-        :mobile="false"
-        item-value="id"
-        striped="odd"
-        hide-default-footer
-      >
-        <template #[`item.name`]="{ item }">
+    <AmberTable
+      class="treasury-table"
+      :columns="columns"
+      :rows="visibleEntries"
+      row-key="id"
+      caption="Treasury entries"
+      hide-caption
+      :loading="loading"
+      :error="error"
+      loading-label="Loading your entries"
+      empty-title="No entries yet"
+      empty-description="Select “New” to record the first piece of your treasury."
+      @retry="emit('retry')"
+    >
+      <template #cell-name="{ row }">
+        <span class="amber-inline-flex amber-items-center amber-gap-2">
           <span
-            v-if="formatEntryCategoryEmoji(item.categoryId)"
-            class="treasury-entry-emoji"
+            v-if="formatEntryCategoryEmoji(row.categoryId)"
             role="img"
-            :aria-label="formatEntryCategory(item.categoryId)"
-            >{{ formatEntryCategoryEmoji(item.categoryId) }}</span
-          >{{ item.name }}
-        </template>
+            :aria-label="formatEntryCategory(row.categoryId)"
+            >{{ formatEntryCategoryEmoji(row.categoryId) }}</span
+          ><span>{{ row.name }}</span>
+        </span>
+      </template>
 
-        <template #no-data />
-      </v-data-table>
-
-      <div v-if="entries.length === 0" class="treasury-entries-state">
-        <h2 class="text-h6">No entries yet</h2>
-        <p class="text-medium-emphasis mt-2">
-          Select “New” to record the first piece of your treasury.
-        </p>
-      </div>
-    </template>
+      <template v-if="entries.length > 0" #empty>
+        <AmberEmptyState :icon="Inbox" title="Nothing in this category">
+          <template #action>
+            <AmberButton variant="ghost" @click="activeCategory = ALL"
+              >Show all entries</AmberButton
+            >
+          </template>
+        </AmberEmptyState>
+      </template>
+    </AmberTable>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import {
+  AmberButton,
+  AmberEmptyState,
+  AmberSegmentedControl,
+  AmberTable,
+  type AmberSegmentedItem,
+  type AmberTableColumn,
+} from '@amber-hub/ui'
+import { Inbox } from '@amber-hub/ui/icons'
 import { ENTRY_CATEGORIES } from '../shared/entry-categories'
 import type { TreasuryEntry } from '../shared/types'
 import {
@@ -89,41 +78,35 @@ const props = defineProps<{
 
 const emit = defineEmits<{ retry: [] }>()
 
-const FILTER_BUTTON_HEIGHT = 40
+const ALL = 'all'
 
-const activeCategory = ref('all')
+const filterItems: AmberSegmentedItem<string>[] = [
+  { value: ALL, label: 'All' },
+  ...ENTRY_CATEGORIES.map((category) => ({ value: category.id, label: category.name })),
+]
+
+const activeCategory = ref(ALL)
 
 const visibleEntries = computed(() =>
-  activeCategory.value === 'all'
+  activeCategory.value === ALL
     ? props.entries
     : props.entries.filter((entry) => entry.categoryId === activeCategory.value),
 )
 
-const headers = [
-  { title: 'Name', key: 'name', sortable: false },
+const columns: AmberTableColumn<TreasuryEntry>[] = [
+  { key: 'name', title: 'Name', main: true },
+  { key: 'serialNo', title: 'Serial No', value: (entry) => entry.serialNo ?? '' },
   {
-    title: 'Serial No',
-    key: 'serialNo',
-    value: (entry: TreasuryEntry) => entry.serialNo ?? '',
-    sortable: false,
-  },
-  {
-    title: 'Purchase Date',
     key: 'purchaseDate',
-    value: (entry: TreasuryEntry) => formatPurchaseDate(entry.purchaseDate),
-    sortable: false,
+    title: 'Purchase Date',
+    value: (entry) => formatPurchaseDate(entry.purchaseDate),
   },
   {
-    title: 'Purchase Value',
     key: 'purchaseValue',
-    value: (entry: TreasuryEntry) => formatEur(entry.purchaseValueCents),
-    sortable: false,
+    title: 'Purchase Value',
+    numeric: true,
+    value: (entry) => formatEur(entry.purchaseValueCents),
   },
-  {
-    title: 'Location',
-    key: 'location',
-    value: (entry: TreasuryEntry) => formatLocation(entry.locationId),
-    sortable: false,
-  },
+  { key: 'location', title: 'Location', value: (entry) => formatLocation(entry.locationId) },
 ]
 </script>
