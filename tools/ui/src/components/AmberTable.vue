@@ -118,6 +118,7 @@ function columnClasses(column: AmberTableColumn<T>) {
     'amber-table__cell--numeric': column.numeric,
     'amber-table__cell--main': column.key === mainKey.value,
     [`amber-table__cell--hide-${column.hideBelow}`]: Boolean(column.hideBelow),
+    'amber-table__cell--wrap': column.wrap && !column.numeric,
   }
 }
 </script>

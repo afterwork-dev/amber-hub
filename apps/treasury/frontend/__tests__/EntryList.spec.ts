@@ -319,6 +319,12 @@ describe('EntryList', () => {
     expect(mountList().findComponent(AmberSegmentedControl).props('disabled')).toBe(false)
   })
 
+  it('lets long names wrap, so the table fits a laptop before it has to scroll', () => {
+    const nameCell = nameCellOf(mountList({ entries: [full] }))
+
+    expect(nameCell.classes()).toContain('amber-table__cell--wrap')
+  })
+
   it('right-aligns the purchase value, as a number column', () => {
     const columns = mountList({ entries: [full] })
       .findComponent(AmberTable)

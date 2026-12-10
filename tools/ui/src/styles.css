@@ -1467,6 +1467,15 @@
   white-space: nowrap;
 }
 
+/* a wrapping column gives up width before the table scrolls, down to 160px; the 12px block
+   padding keeps one line at the 52px row height and spaces out the lines of a taller row */
+.amber-table__cell.amber-table__cell--wrap {
+  min-width: 160px;
+  padding-block: calc(var(--amber-space-1) + var(--amber-space-2));
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
 .amber-table__row + .amber-table__row > .amber-table__cell {
   border-top: 1px solid var(--amber-raised);
 }

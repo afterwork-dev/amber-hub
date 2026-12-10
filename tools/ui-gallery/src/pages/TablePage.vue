@@ -130,6 +130,44 @@ const entryColumns: AmberTableColumn<Entry>[] = [
   },
   { key: 'location', title: 'Location', hideBelow: 'phone' },
 ]
+const wrapEntries: Entry[] = [
+  {
+    id: 1,
+    name: 'Krugerrand 1 oz, minted for the 50th anniversary',
+    serialNo: 'KR-2017-0042',
+    purchaseDate: '2024-11-03',
+    valueCents: 245_050,
+    location: 'Safe deposit box',
+  },
+  {
+    id: 2,
+    name: 'Grandfather’s pocket watch',
+    serialNo: 'PW-1931-7',
+    purchaseDate: '2019-06-01',
+    valueCents: 1_250_000,
+    location: 'Home',
+  },
+  {
+    id: 3,
+    name: 'Maple Leaf',
+    serialNo: 'ML-19-118',
+    purchaseDate: '2023-02-17',
+    valueCents: 189_900,
+    location: 'Bank box',
+  },
+]
+const wrapColumns: AmberTableColumn<Entry>[] = [
+  { key: 'name', title: 'Name', wrap: true },
+  { key: 'serialNo', title: 'Serial no' },
+  { key: 'purchaseDate', title: 'Purchase date', value: (row) => formatDate(row.purchaseDate) },
+  {
+    key: 'valueCents',
+    title: 'Purchase value',
+    numeric: true,
+    value: (row) => formatEur(row.valueCents),
+  },
+  { key: 'location', title: 'Location' },
+]
 const selectedEntry = ref<number[]>([2])
 function removeEntry(entry: Entry) {
   entries.value = entries.value.filter((candidate) => candidate.id !== entry.id)
@@ -210,6 +248,20 @@ const retries = ref(0)
   <div class="row reset-row">
     <AmberButton @click="resetEntries">Reset</AmberButton>
   </div>
+
+  <h2 class="section-heading">A wrapping column</h2>
+  <p class="note">
+    Name has <code>wrap</code>, so long names take a second line before the table scrolls. It never
+    gets narrower than 160px or its longest word. Narrow the window to see it.
+  </p>
+  <AmberTable
+    data-testid="wrap-table"
+    :columns="wrapColumns"
+    :rows="wrapEntries"
+    row-key="id"
+    caption="Long names"
+    hide-caption
+  />
 
   <h2 class="section-heading">Fixed height, pinned header</h2>
   <AmberTable

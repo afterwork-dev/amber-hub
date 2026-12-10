@@ -114,6 +114,14 @@ describe('styles.css table', () => {
     )
   })
 
+  it('lets a wrapping column wrap, down to 160px, with room around its lines', () => {
+    const wrap = rule('.amber-table__cell.amber-table__cell--wrap')
+    expect(wrap).toContain('white-space: normal')
+    expect(wrap).toContain('overflow-wrap: break-word')
+    expect(wrap).toContain('min-width: 160px')
+    expect(wrap).toContain('padding-block: calc(var(--amber-space-1) + var(--amber-space-2))')
+  })
+
   it('keeps the table rules before the reduced-motion block', () => {
     const marker = '@media (prefers-reduced-motion: reduce)'
     expect(css.lastIndexOf('.amber-table__')).toBeLessThan(css.lastIndexOf(marker))
