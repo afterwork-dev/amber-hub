@@ -367,6 +367,15 @@ text-secondary. Actions are aligned to the end, 8px apart, with the primary acti
   - an `actions-start` slot puts a secondary action at the start of the actions row, such as
     "Delete month" beside Cancel and Save. On phones (below 768px) it takes a row of its own
     above the other actions, so they stay together at the end.
+- **Bottom sheet on phones** [derived]:
+  - below 768px every dialog (both sizes) is a bottom sheet: full width, anchored to the bottom
+    edge, `radius-xl` on the top corners only, 24px padding, and at most the viewport height
+    minus 24px, so a sliver of the page stays visible above it. It slides up from the bottom
+    edge (normal duration) instead of fading in;
+  - the panel's bottom padding adds `env(safe-area-inset-bottom)`, so the actions clear the
+    home indicator of a phone with no home button;
+  - the actions share their row equally, so Cancel and Save are both wide, easy thumb targets;
+    a start action's row does the same.
 
 ### 4.9 Top navigation bar
 
