@@ -340,6 +340,18 @@
   color: var(--amber-text-primary);
 }
 
+/* text field start: a short prefix such as "×", in place of a leading icon */
+.amber-text-field__prefix {
+  position: absolute;
+  top: 50%;
+  left: var(--amber-space-4);
+  color: var(--amber-text-muted);
+  font-size: var(--amber-type-body-size);
+  line-height: var(--amber-type-body-line-height);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
 /* text field end: a unit suffix and an optional trailing control, such as an sm icon button */
 .amber-text-field__end {
   position: absolute;

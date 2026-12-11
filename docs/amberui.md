@@ -217,7 +217,11 @@ raised border, body text in text-primary and a text-muted placeholder.
 - **Leading icon and focus over error** [derived]: a leading icon is 20px, text-muted and
   sits 16px from the start edge, with the text starting 8px after it. While focused, the
   focus styling (accent-500 border plus ring) wins over the error border.
-- **Suffix and trailing control** [derived]: for amounts and similar fields.
+- **Prefix, suffix and trailing control** [derived]: for amounts and similar fields.
+  - `prefix` is a short sign or unit before the text, such as "×" on a quantity, in body
+    text-muted, 16px from the start edge, with the text starting 8px after it. Like the suffix,
+    it's part of the input's description, read before the suffix. A field has a leading icon or
+    a prefix, not both; with both, the icon shows.
   - `suffix` is a short unit such as "€" or "kg", in body text-muted, 16px from the end edge.
     It's part of the input's description (`aria-describedby`), so it's read with the field.
   - The `trailing` slot holds one small control inside the field's end, such as an `sm` icon

@@ -12,6 +12,7 @@ export interface AmberTextFieldProps {
   disabled?: boolean
   placeholder?: string
   leadingIcon?: Component
+  prefix?: string
   suffix?: string
   id?: string
 }
@@ -28,6 +29,7 @@ const props = withDefaults(defineProps<AmberTextFieldProps>(), {
   disabled: false,
   placeholder: undefined,
   leadingIcon: undefined,
+  prefix: undefined,
   suffix: undefined,
   id: undefined,
 })
@@ -37,7 +39,10 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 const { controlId, hasError, hintId, errorId, describedBy } = useField('AmberTextField', props)
 
 const slots = useSlots()
+const prefixId = computed(() => `${controlId.value}-prefix`)
 const suffixId = computed(() => `${controlId.value}-suffix`)
+// A field has a leading icon or a prefix, not both; the icon wins.
+const showPrefix = computed(() => Boolean(props.prefix) && !props.leadingIcon)
 const hasEnd = computed(() => Boolean(props.suffix) || Boolean(slots.trailing))
 // The suffix and trailing control sit over the input's end, so the text has to stop before them:
 // end offset (6px beside a 36px trailing button, 16px otherwise) + suffix + gap + button + 8px.
@@ -52,10 +57,30 @@ const endPadding = computed(() => {
   parts.push('var(--amber-space-2)')
   return `calc(${parts.join(' + ')})`
 })
+// The prefix sits over the input's start: 16px + prefix + 8px before the text. Like a suffix,
+// it's a short sign or unit such as "×" or "#", so its width in ch is close enough.
+const startPadding = computed(() =>
+  showPrefix.value
+    ? `calc(var(--amber-space-4) + ${props.prefix!.length}ch + var(--amber-space-2))`
+    : undefined,
+)
+
+const inputStyle = computed(() => {
+  const style: Record<string, string> = {}
+  if (startPadding.value) style.paddingLeft = startPadding.value
+  if (endPadding.value) style.paddingRight = endPadding.value
+  return Object.keys(style).length ? style : undefined
+})
+
 const inputDescribedBy = computed(
   () =>
-    [props.suffix ? suffixId.value : '', describedBy.value ?? ''].filter(Boolean).join(' ') ||
-    undefined,
+    [
+      showPrefix.value ? prefixId.value : '',
+      props.suffix ? suffixId.value : '',
+      describedBy.value ?? '',
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined,
 )
 
 function onInput(event: Event) {
@@ -84,6 +109,7 @@ function onInput(event: Event) {
         aria-hidden="true"
         :size="20"
       />
+      <span v-if="showPrefix" :id="prefixId" class="amber-text-field__prefix">{{ prefix }}</span>
       <input
         v-bind="{ ...$attrs, class: undefined, style: undefined }"
         :id="controlId"
@@ -95,7 +121,7 @@ function onInput(event: Event) {
         :aria-label="!label && ariaLabel ? ariaLabel : undefined"
         :aria-describedby="inputDescribedBy"
         :aria-invalid="hasError ? 'true' : undefined"
-        :style="endPadding ? { paddingRight: endPadding } : undefined"
+        :style="inputStyle"
         @input="onInput"
       />
       <div
