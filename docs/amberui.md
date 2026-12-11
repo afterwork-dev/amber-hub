@@ -448,8 +448,10 @@ overlay with a scrim.
   (not the window), with a scrim and the drawer at the start edge, inset by the margin and no
   taller than the visible viewport. It slides in over `--amber-duration-normal`. It is not modal:
   there is no focus trap.
-- On open, focus moves to the first focusable element in the drawer. Escape and a click on the
-  scrim close it, and focus returns to the menu button. If the shell becomes wide while it is
+- On open, focus moves to the first focusable element in the drawer. Escape, a click on the
+  scrim and a click on one of the drawer's nav items close it, and focus returns to the menu
+  button. Closing on a nav item matters where the shell stays mounted across routes, so the
+  drawer doesn't stay over the page that was just picked. If the shell becomes wide while it is
   open, the overlay closes and the drawer moves back into the body.
 
 ### 4.11 Spinner
