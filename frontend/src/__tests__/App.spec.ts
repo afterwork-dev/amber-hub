@@ -21,7 +21,7 @@ describe('App', () => {
     })
 
     mount(App, {
-      global: { stubs: { 'v-app': { template: '<div><slot /></div>' }, 'router-view': Page } },
+      global: { stubs: { 'router-view': Page } },
     })
 
     expect(toast).toHaveProperty('show')

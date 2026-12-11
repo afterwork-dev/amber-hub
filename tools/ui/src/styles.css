@@ -1997,9 +1997,9 @@
 
 /*
  * Layout and text utilities (docs/amberui.md section 5). Small, token-only helpers for spacing,
- * flex layout and text, so screens and apps don't need Vuetify's d-flex, pa-*, text-* classes.
+ * flex layout and text, so screens and apps don't need a framework's helper classes.
  * Spacing utilities use the 4px scale: the number is the --amber-space-N token, so amber-mb-4 is
- * 16px, the same as Vuetify's mb-4. There are no steps 3, 5, 7 and so on: round to the scale.
+ * 16px. There are no steps 3, 5, 7 and so on: round to the scale.
  */
 
 /* grid: a 12-column grid with the 24px gutter (2.5), like the app shell's content area */

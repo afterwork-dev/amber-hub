@@ -1,13 +1,12 @@
 import { defineConfig } from 'vitest/config'
 import { loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import vuetify from 'vite-plugin-vuetify'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
   return {
-    plugins: [vue(), vuetify({ autoImport: true })],
+    plugins: [vue()],
     server: {
       port: Number(env.FRONTEND_PORT) || 5173,
       proxy: {
@@ -20,11 +19,6 @@ export default defineConfig(({ mode }) => {
       globals: true,
       setupFiles: ['./src/test/setup.ts'],
       exclude: ['e2e/**', 'node_modules/**'],
-      server: {
-        deps: {
-          inline: ['vuetify'],
-        },
-      },
       coverage: {
         exclude: [
           'node_modules/**',

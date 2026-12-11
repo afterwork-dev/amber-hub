@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { createVuetify } from 'vuetify'
 import YearlyIncomeChart from '../YearlyIncomeChart.vue'
 import { ChartStub } from './chartStub'
 
@@ -12,10 +11,7 @@ const years = [
 ]
 
 function mountChart() {
-  return mount(YearlyIncomeChart, {
-    props: { years },
-    global: { plugins: [createVuetify({ theme: false })] },
-  })
+  return mount(YearlyIncomeChart, { props: { years } })
 }
 
 describe('YearlyIncomeChart', () => {
