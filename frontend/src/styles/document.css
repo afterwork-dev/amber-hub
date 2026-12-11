@@ -45,10 +45,22 @@ textarea {
   color: inherit;
 }
 
-/* Pages fill the screen, so the app shell's drawer runs to the bottom (see HomePage). */
+/*
+ * Pages fill the screen, so the app shell's drawer runs to the bottom (see HomePage).
+ * With viewport-fit=cover (index.html) and the translucent status bar of the home-screen app,
+ * the page runs under the notch and the home indicator; the safe-area padding keeps every page
+ * clear of them. On screens without a notch the insets are 0.
+ */
 #app {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+/* No grey flash on tap in mobile Safari; AmberUI's own pressed states show the press. */
+html {
+  -webkit-tap-highlight-color: transparent;
 }
