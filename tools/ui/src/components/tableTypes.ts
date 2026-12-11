@@ -47,4 +47,7 @@ export interface AmberTableProps<T> {
   emptyDescription?: string
   loadingLabel?: string
   retryLabel?: string
+  // On phones (below 768px), shows each row as a stacked block instead of a row of columns: the
+  // main cell on top, then one "label  value" line per other column, so nothing scrolls sideways.
+  stackOnPhone?: boolean
 }

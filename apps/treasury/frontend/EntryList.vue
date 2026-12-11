@@ -18,6 +18,7 @@
       row-key="id"
       caption="Treasury entries"
       hide-caption
+      stack-on-phone
       :loading="loading"
       :error="error"
       loading-label="Loading your entries"

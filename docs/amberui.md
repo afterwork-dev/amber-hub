@@ -679,6 +679,13 @@ monthly values.
   - Error: an error status message (4.7) with a "Try again" ghost button.
 - **Narrow screens:** a column can be marked to hide below tablet (1024px) or phone
   (768px) widths. The columns that remain scroll horizontally.
+- **Stacked on phones** [derived]: a table of records that are read one at a time rather than
+  compared by column, such as Treasury entries or API keys, can stack instead. Below 768px each
+  row is then a block with 16px block and 24px inline padding and a raised hairline between
+  blocks: the main cell on top in text-primary, weight 500, then one line per other column
+  with its title as a caption text-muted label at the start and the value at the end. Empty
+  cells leave out their line. Row actions sit at the block's top end. The header row stays for
+  screen readers only.
 - **Accessibility:** it uses semantic `<table>`, `<thead>`, `<th scope="col">` and
   `<tbody>`, and a `<caption>` that can be visually hidden.
 
@@ -715,6 +722,9 @@ monthly values.
     and is never narrower than 160px or its longest word. Its header doesn't wrap, and its cells
     get 12px block padding, so a one-line row keeps its 52px height and a two-line row is 72px.
     A numeric column ignores `wrap`, so amounts stay on one line;
+  - `stackOnPhone` turns on the stacked phone layout. Each body cell carries its column title in
+    `data-label`, and a cell with an empty display value and no `cell-{key}` slot is marked
+    empty, so the stacked layout can leave it out;
   - "below tablet" and "below phone" mean viewport widths under 1024px and 768px.
 
 ### 4.16 Empty state

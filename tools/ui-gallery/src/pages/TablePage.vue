@@ -263,6 +263,26 @@ const retries = ref(0)
     hide-caption
   />
 
+  <h2 class="section-heading">Stacked on phones</h2>
+  <p class="note">
+    With <code>stack-on-phone</code>, each row below 768px becomes a block: the main cell on top,
+    then a label and value line per column, and empty cells are left out. Nothing scrolls sideways.
+    Narrow the window, or open the phone viewport, to see it.
+  </p>
+  <AmberTable
+    data-testid="stack-table"
+    :columns="wrapColumns"
+    :rows="wrapEntries"
+    row-key="id"
+    caption="Stacked on phones"
+    hide-caption
+    stack-on-phone
+  >
+    <template #actions="{ row }">
+      <AmberIconButton :icon="Trash2" size="sm" :label="`Delete ${row.name}`" />
+    </template>
+  </AmberTable>
+
   <h2 class="section-heading">Fixed height, pinned header</h2>
   <AmberTable
     class="fixed-height"

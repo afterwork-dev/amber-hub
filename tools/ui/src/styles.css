@@ -1589,6 +1589,99 @@
   .amber-table__cell--hide-phone {
     display: none;
   }
+
+  /*
+   * stackOnPhone: each row is a block with the main cell on top and a "label  value" line per
+   * other column, so the whole record reads at a glance and nothing scrolls sideways. The header
+   * row stays for screen readers only; each cell's label comes from its data-label.
+   */
+  .amber-table--stack-phone {
+    overflow: visible;
+  }
+
+  .amber-table--stack-phone :is(.amber-table__table, tbody, tfoot, tr, td) {
+    display: block;
+  }
+
+  .amber-table--stack-phone thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .amber-table--stack-phone .amber-table__row,
+  .amber-table--stack-phone .amber-table__footer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--amber-space-1);
+    padding: var(--amber-space-4) var(--amber-space-6);
+  }
+
+  .amber-table--stack-phone .amber-table__row + .amber-table__row,
+  .amber-table--stack-phone .amber-table__footer {
+    border-top: 1px solid var(--amber-raised);
+  }
+
+  .amber-table--stack-phone .amber-table__cell {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--amber-space-4);
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    border: none !important;
+    text-align: end;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .amber-table--stack-phone .amber-table__cell::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--amber-text-muted);
+    font-size: var(--amber-type-caption-size);
+    line-height: var(--amber-type-caption-line-height);
+    text-align: start;
+  }
+
+  .amber-table--stack-phone .amber-table__cell--main {
+    justify-content: flex-start;
+    margin-bottom: var(--amber-space-1);
+    font-weight: 500;
+    text-align: start;
+  }
+
+  .amber-table--stack-phone .amber-table__cell--main::before,
+  .amber-table--stack-phone .amber-table__cell--actions::before {
+    content: none;
+  }
+
+  .amber-table--stack-phone .amber-table__cell--empty,
+  .amber-table--stack-phone .amber-table__cell--hide-phone {
+    display: none;
+  }
+
+  /* row actions sit at the top end of the block, beside the main cell */
+  .amber-table--stack-phone
+    .amber-table__row:has(.amber-table__cell--actions)
+    .amber-table__cell--main {
+    padding-inline-end: 40px;
+  }
+
+  .amber-table--stack-phone .amber-table__cell--actions {
+    position: absolute;
+    top: calc(var(--amber-space-1) + var(--amber-space-2));
+    inset-inline-end: var(--amber-space-4);
+    width: auto;
+  }
+
+  .amber-table--stack-phone .amber-table__state,
+  .amber-table--stack-phone .amber-table__state-body tr {
+    display: block;
+  }
 }
 
 /* toast */
