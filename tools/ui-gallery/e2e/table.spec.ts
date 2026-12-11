@@ -50,7 +50,9 @@ test('marked columns hide on a phone', async ({ page }) => {
 test('a wrapping column takes a second line instead of making the table scroll', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1280, height: 900 })
+  // About 920px of frame, close to the Hub's content width at 1280px; the gallery's own shell
+  // margins and drawer take the rest.
+  await page.setViewportSize({ width: 1440, height: 900 })
   const container = page.getByTestId('wrap-table')
   await container.scrollIntoViewIfNeeded()
   const { scrollWidth, clientWidth } = await container.evaluate((element) => ({
