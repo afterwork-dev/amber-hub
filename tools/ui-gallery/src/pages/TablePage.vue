@@ -279,7 +279,7 @@ const retries = ref(0)
     stack-on-phone
   >
     <template #actions="{ row }">
-      <AmberIconButton :icon="Trash2" size="sm" :label="`Delete ${row.name}`" />
+      <AmberIconButton :icon="Trash2" size="sm" :ariaLabel="`Delete ${row.name}`" />
     </template>
   </AmberTable>
 
