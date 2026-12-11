@@ -43,3 +43,16 @@
   position: relative;
   block-size: 280px;
 }
+
+/* On phones the app flows with the page instead: one scroll for the whole screen, so the browser
+   bar can collapse, a tap on the status bar scrolls to the top, and there's no box scrolling
+   inside a box. The !important wins over the measured inline height. */
+@media (max-width: 767.98px) {
+  .investment-income-shell {
+    block-size: auto !important;
+  }
+
+  .investment-income-scroll {
+    overflow-y: visible;
+  }
+}
