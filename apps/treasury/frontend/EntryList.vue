@@ -26,7 +26,7 @@
       @retry="emit('retry')"
     >
       <template #cell-name="{ row }">
-        <span class="amber-inline-flex amber-items-center amber-gap-2">
+        <span class="amber-inline-flex amber-items-start amber-gap-2">
           <span
             v-if="formatEntryCategoryEmoji(row.categoryId)"
             role="img"
@@ -94,7 +94,7 @@ const visibleEntries = computed(() =>
 )
 
 const columns: AmberTableColumn<TreasuryEntry>[] = [
-  { key: 'name', title: 'Name', main: true },
+  { key: 'name', title: 'Name', main: true, wrap: true },
   { key: 'serialNo', title: 'Serial No', value: (entry) => entry.serialNo ?? '' },
   {
     key: 'purchaseDate',

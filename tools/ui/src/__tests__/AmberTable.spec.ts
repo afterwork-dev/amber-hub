@@ -51,6 +51,16 @@ describe('AmberTable', () => {
     expect(wrapper.findAll('tbody tr')).toHaveLength(3)
   })
 
+  it('marks the cells of a wrapping column, but never a numeric one or a header', () => {
+    const wrapper = mountTable({
+      columns: [{ ...columns[0], wrap: true }, { ...columns[1], wrap: true }, columns[2]],
+    })
+    const cells = wrapper.findAll('tbody tr')[0]!.findAll('td')
+    expect(cells[0]!.classes()).toContain('amber-table__cell--wrap')
+    expect(cells[1]!.classes()).not.toContain('amber-table__cell--wrap')
+    expect(cells[2]!.classes()).not.toContain('amber-table__cell--wrap')
+  })
+
   it('can hide the caption visually', () => {
     const wrapper = mountTable({ hideCaption: true })
     expect(wrapper.get('caption').classes()).toContain('amber-table__caption--hidden')

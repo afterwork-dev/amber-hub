@@ -16,6 +16,10 @@ export interface AmberTableColumn<T> {
   sortValue?: (row: T) => unknown
   // Hides the column below tablet (1024px) or phone (768px) widths.
   hideBelow?: 'tablet' | 'phone'
+  // Lets this column's cells wrap onto more lines, so a column of long text such as names gives
+  // up width before the table has to scroll. It wraps between words, never inside one, and stays
+  // at least 160px wide. The header doesn't wrap, and a numeric column ignores it.
+  wrap?: boolean
 }
 
 export interface AmberTableSort {

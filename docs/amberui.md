@@ -687,8 +687,8 @@ monthly values.
     name or a function) and a required `caption`, with `hideCaption` to hide it visually;
   - a column has `key`, `title`, and optionally `value` (the display text, formatted by the
     app), `numeric`, `main`, `sortable`, `sortValue` (what it sorts by, so a formatted column
-    still sorts by the raw number or date; defaults to `row[key]`) and `hideBelow`
-    (`'tablet'` or `'phone'`); without a `main` column, the first column is the main one;
+    still sorts by the raw number or date; defaults to `row[key]`), `hideBelow`
+    (`'tablet'` or `'phone'`) and `wrap`; without a `main` column, the first column is the main one;
   - the table sorts its rows itself; `v-model:sort` (`{ key, order }` or `null`) is optional,
     a newly sorted column starts ascending, and empty values stay last in both directions;
   - the unsorted and descending chevron is Lucide `ChevronDown`, ascending is `ChevronUp`,
@@ -709,6 +709,12 @@ monthly values.
   - the header row is always sticky, so it pins as soon as the container has a height;
   - cells don't wrap, so columns that don't fit scroll; the body states stay pinned to the
     visible width (a size container on the table and `100cqi`);
+  - `wrap` on a column lets its cells wrap, for a column of long free text such as names. The
+    table then narrows that column before it scrolls, so five columns of a Treasury entry fit a
+    1280px laptop instead of cutting off the last one. It wraps between words, never inside one,
+    and is never narrower than 160px or its longest word. Its header doesn't wrap, and its cells
+    get 12px block padding, so a one-line row keeps its 52px height and a two-line row is 72px.
+    A numeric column ignores `wrap`, so amounts stay on one line;
   - "below tablet" and "below phone" mean viewport widths under 1024px and 768px.
 
 ### 4.16 Empty state

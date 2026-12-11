@@ -46,3 +46,24 @@ test('marked columns hide on a phone', async ({ page }) => {
   await expect(table.getByRole('columnheader', { name: 'Location' })).toBeHidden()
   await expect(table.getByRole('columnheader', { name: 'Serial no' })).toBeHidden()
 })
+
+test('a wrapping column takes a second line instead of making the table scroll', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const container = page.getByTestId('wrap-table')
+  await container.scrollIntoViewIfNeeded()
+  const { scrollWidth, clientWidth } = await container.evaluate((element) => ({
+    scrollWidth: element.scrollWidth,
+    clientWidth: element.clientWidth,
+  }))
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth)
+
+  const rows = container.getByRole('row')
+  const longName = await rows.nth(1).boundingBox()
+  const shortName = await rows.nth(3).boundingBox()
+  expect(longName?.height ?? 0).toBeGreaterThan(shortName?.height ?? 0)
+  expect(shortName?.height).toBe(52)
+  // The numeric column stays on one line.
+  await expect(rows.nth(1).getByRole('cell').nth(3)).toHaveCSS('white-space', 'nowrap')
+})
