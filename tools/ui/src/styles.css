@@ -239,6 +239,12 @@
     font-weight: var(--amber-type-subheading-weight);
     line-height: var(--amber-type-subheading-line-height);
   }
+
+  /* When the actions wrap below the title, they start under it rather than hang off the end.
+     On the title's row the title grows, so they still sit at the end there. */
+  .amber-page-header__actions {
+    margin-left: 0;
+  }
 }
 
 /* text field and select: shared field parts */

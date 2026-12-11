@@ -777,7 +777,8 @@ a "New" button, or an asset's name with Back and a "more" menu.
   one line.
 - **Narrow widths:** the title takes the space the leading control and the actions leave, and
   ends in an ellipsis there, as long as that is at least 160px. When it isn't, such as two text
-  buttons on a phone, the actions wrap onto a second row, aligned to the end, 8px below.
+  buttons on a phone, the actions wrap onto a second row, 8px below: aligned to the end on
+  tablet and desktop, and to the start on phones, so they sit under the title like a toolbar.
 - **Accessibility:** it's a `<header>`, and the title is an `<h1>` (or `<h2>` with
   `level="2"`), since it names the page.
 
