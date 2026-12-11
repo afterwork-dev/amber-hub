@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, ref } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
-import { AmberConfirmHost, AmberToastHost } from '@amber-hub/ui'
+import {
+  AmberAppShell,
+  AmberConfirmHost,
+  AmberNavDrawer,
+  AmberNavItem,
+  AmberNavSection,
+  AmberToastHost,
+  AmberTopBar,
+} from '@amber-hub/ui'
 import { groups, pages } from './pages'
 import { findPreset, frameWidthKey, viewportPresets, type ViewportPreset } from './viewports'
 
@@ -12,10 +20,10 @@ const preset = computed(() => findPreset(route.query.viewport))
 const viewportQuery = computed(() => (preset.value ? { viewport: preset.value.id } : {}))
 const title = computed(() => pages.find((page) => page.path === route.path)?.title)
 
-const nav = groups.map((group) => ({
-  group,
-  pages: pages.filter((page) => page.group === group),
-}))
+// A group with no pages yet has nothing to link to, so it gets no section.
+const nav = groups
+  .map((group) => ({ group, pages: pages.filter((page) => page.group === group) }))
+  .filter((entry) => entry.pages.length > 0)
 
 function select(next: ViewportPreset | undefined) {
   const query = { ...route.query }
@@ -39,21 +47,27 @@ onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
-  <div class="gallery">
-    <nav class="gallery-nav" aria-label="Gallery pages">
-      <p class="gallery-brand">AmberUI</p>
-      <section v-for="entry in nav" :key="entry.group" class="gallery-nav-group">
-        <h2 class="gallery-nav-heading">{{ entry.group }}</h2>
-        <ul v-if="entry.pages.length" class="gallery-nav-list">
-          <li v-for="page in entry.pages" :key="page.path">
-            <RouterLink class="gallery-nav-link" :to="{ path: page.path, query: viewportQuery }">
-              {{ page.title }}
-            </RouterLink>
-          </li>
-        </ul>
-        <p v-else class="gallery-nav-empty">No pages yet</p>
-      </section>
-    </nav>
+  <!-- The gallery's own frame is the AmberUI app shell: the drawer lists the pages and, below
+       1024px, hides behind the top bar's menu button. -->
+  <AmberAppShell class="gallery">
+    <template #top-bar><AmberTopBar app-name="AmberUI" /></template>
+
+    <template #drawer>
+      <!-- No header: the top bar already names the gallery. -->
+      <AmberNavDrawer label="Gallery pages">
+        <AmberNavSection v-for="entry in nav" :key="entry.group" :label="entry.group">
+          <AmberNavItem
+            v-for="page in entry.pages"
+            :key="page.path"
+            :as="RouterLink"
+            :to="{ path: page.path, query: viewportQuery }"
+            :active="route.path === page.path"
+          >
+            {{ page.title }}
+          </AmberNavItem>
+        </AmberNavSection>
+      </AmberNavDrawer>
+    </template>
 
     <div class="gallery-main">
       <div class="gallery-toolbar" role="toolbar" aria-label="Viewport">
@@ -77,7 +91,7 @@ onBeforeUnmount(() => observer?.disconnect())
         </button>
       </div>
 
-      <main class="gallery-content">
+      <div class="gallery-content">
         <div
           ref="frame"
           class="gallery-frame"
@@ -89,7 +103,7 @@ onBeforeUnmount(() => observer?.disconnect())
             <AmberConfirmHost><RouterView /></AmberConfirmHost>
           </AmberToastHost>
         </div>
-      </main>
+      </div>
     </div>
-  </div>
+  </AmberAppShell>
 </template>

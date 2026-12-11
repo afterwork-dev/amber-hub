@@ -42,6 +42,12 @@ async function closeDrawer() {
   if (menuButton?.isConnected) menuButton.focus()
 }
 
+// Picking a page in the overlay drawer closes it, as the page under it is the one picked. A
+// shell that stays mounted across routes would otherwise keep the drawer over the new page.
+function onOverlayClick(event: MouseEvent) {
+  if (event.target instanceof Element && event.target.closest('.amber-nav-item')) closeDrawer()
+}
+
 watch(narrow, (value) => {
   if (!value) closeDrawer()
 })
@@ -83,7 +89,12 @@ onBeforeUnmount(() => {
       <slot v-if="!narrow" name="drawer" />
       <main class="amber-app-shell__content"><slot /></main>
     </div>
-    <div v-if="narrow && open" ref="overlay" class="amber-app-shell__overlay">
+    <div
+      v-if="narrow && open"
+      ref="overlay"
+      class="amber-app-shell__overlay"
+      @click="onOverlayClick"
+    >
       <div class="amber-app-shell__scrim" @click="closeDrawer" />
       <slot name="drawer" />
     </div>

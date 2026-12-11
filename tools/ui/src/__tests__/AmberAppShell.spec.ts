@@ -120,6 +120,19 @@ describe('AmberAppShell narrow', () => {
     expect(wrapper.find('.amber-app-shell__overlay').exists()).toBe(false)
   })
 
+  it('closes when a nav item in the overlay is picked, and returns focus', async () => {
+    wrapper = mountShell()
+    await resize(800)
+    const button = wrapper.get('button[aria-label="Open navigation"]')
+    await button.trigger('click')
+    await wrapper.get('.amber-app-shell__overlay .amber-nav-section__label').trigger('click')
+    expect(wrapper.find('.amber-app-shell__overlay').exists()).toBe(true)
+    await wrapper.get('.amber-app-shell__overlay .amber-nav-item').trigger('click')
+    expect(wrapper.find('.amber-app-shell__overlay').exists()).toBe(false)
+    await nextTick()
+    expect(document.activeElement).toBe(button.element)
+  })
+
   it('ignores Escape while the overlay is closed', async () => {
     wrapper = mountShell()
     await resize(800)

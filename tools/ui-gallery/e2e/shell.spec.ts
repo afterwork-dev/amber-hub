@@ -73,3 +73,31 @@ test('the motion demo has a non-zero transition duration by default', async ({ p
   const block = page.getByTestId('demo-duration-fast')
   expect(await block.evaluate((el) => getComputedStyle(el).transitionDuration)).not.toBe('0s')
 })
+
+test('the gallery menu is an AmberUI drawer, inline when wide', async ({ page }) => {
+  await page.goto('/foundations/radius')
+  const drawer = page.getByRole('navigation', { name: 'Gallery pages' })
+  await expect(drawer).toBeVisible()
+  await expect(drawer.getByRole('group', { name: 'Components' })).toBeVisible()
+  await expect(drawer.getByRole('link', { name: 'Radius' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('button', { name: 'Open navigation' })).toHaveCount(0)
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('the gallery menu opens from the top bar and closes once a page is picked', async ({
+    page,
+  }) => {
+    await page.goto('/foundations/radius')
+    const drawer = page.getByRole('navigation', { name: 'Gallery pages' })
+    await expect(drawer).toHaveCount(0)
+    const menu = page.getByRole('button', { name: 'Open navigation' })
+    await menu.click()
+    await drawer.getByRole('link', { name: 'Buttons' }).click()
+    await expect(page).toHaveURL('/components/buttons')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Buttons')
+    await expect(drawer).toHaveCount(0)
+    await expect(menu).toBeFocused()
+  })
+})

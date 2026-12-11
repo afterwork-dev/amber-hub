@@ -13,10 +13,11 @@ for (const layout of layouts) {
       page,
     }) => {
       await page.goto(`/layouts/${layout}?viewport=${preset.id}`)
-      const shell = page.locator('.amber-app-shell')
+      // The demo's shell, inside the frame; the gallery itself runs in a shell too.
+      const frame = page.getByTestId('frame')
+      const shell = frame.locator('.amber-app-shell')
       await expect(shell).toHaveClass(new RegExp(`amber-app-shell--${preset.id}`))
 
-      const frame = page.getByTestId('frame')
       const overflow = await frame.evaluate((el) => el.scrollWidth - el.clientWidth)
       expect(overflow).toBeLessThanOrEqual(0)
 
@@ -42,7 +43,7 @@ test('the phone drawer opens over a scrim, closes with Escape and links keep the
   const drawer = page.getByRole('navigation', { name: 'Main' })
   await expect(drawer).toBeVisible()
   await expect(menu).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.locator('.amber-app-shell__scrim')).toBeVisible()
+  await expect(page.getByTestId('frame').locator('.amber-app-shell__scrim')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(drawer).toHaveCount(0)
   await expect(menu).toBeFocused()

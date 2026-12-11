@@ -25,81 +25,23 @@ input {
   box-shadow: var(--amber-focus-ring);
 }
 
+/* The shell fills the window, so the inline drawer runs to the bottom of the screen. */
 .gallery {
-  display: flex;
   min-height: 100vh;
 }
 
-.gallery-nav {
-  flex: 0 0 240px;
-  padding: var(--amber-space-6) var(--amber-space-4);
-  background: var(--amber-card);
-}
-
-.gallery-brand {
-  margin: 0 0 var(--amber-space-6);
-  font-size: var(--amber-type-subheading-size);
-  font-weight: var(--amber-type-subheading-weight);
-  line-height: var(--amber-type-subheading-line-height);
-}
-
-.gallery-nav-group + .gallery-nav-group {
-  margin-top: var(--amber-space-6);
-}
-
-.gallery-nav-heading {
-  margin: 0 0 var(--amber-space-2);
-  color: var(--amber-text-muted);
-  font-size: var(--amber-type-overline-size);
-  font-weight: var(--amber-type-overline-weight);
-  line-height: var(--amber-type-overline-line-height);
-  text-transform: uppercase;
-}
-
-.gallery-nav-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.gallery-nav-link {
-  display: block;
-  padding: var(--amber-space-2) var(--amber-space-4);
-  border-radius: var(--amber-radius-sm);
-  color: var(--amber-text-secondary);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.gallery-nav-link:hover {
-  color: var(--amber-text-primary);
-}
-
-.gallery-nav-link[aria-current='page'] {
-  background: var(--amber-accent-tint);
-  color: var(--amber-accent-400);
-}
-
-.gallery-nav-empty {
-  margin: 0;
-  padding: 0 var(--amber-space-4);
-  color: var(--amber-text-muted);
-  font-size: var(--amber-type-caption-size);
-  line-height: var(--amber-type-caption-line-height);
-}
-
 .gallery-main {
+  grid-column: 1 / -1;
   display: flex;
-  flex: 1;
   flex-direction: column;
+  gap: var(--amber-space-4);
   min-width: 0;
 }
 
 .gallery-toolbar {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--amber-space-2);
-  padding: var(--amber-space-4) var(--amber-space-6);
-  border-bottom: 1px solid var(--amber-raised);
 }
 
 .gallery-toolbar-button {
@@ -118,8 +60,8 @@ input {
 }
 
 .gallery-content {
-  flex: 1;
   overflow-x: auto;
+  border-radius: var(--amber-radius-xl);
 }
 
 .gallery-frame {
@@ -177,7 +119,8 @@ input {
 }
 
 /* Layout demos: children of the shell's 12-column content grid. The size classes come from the
-   shell's own width, so these follow the frame and not the window. */
+   shell's own width, so these follow the frame and not the window. They name the demo's shell,
+   inside the frame, because the gallery itself runs in an app shell too. */
 .demo-span-full {
   grid-column: span 12;
 }
@@ -188,21 +131,21 @@ input {
   grid-column: span 12;
 }
 
-.amber-app-shell--tablet .demo-span-half,
-.amber-app-shell--desktop .demo-span-half {
+.gallery-frame .amber-app-shell--tablet .demo-span-half,
+.gallery-frame .amber-app-shell--desktop .demo-span-half {
   grid-column: span 6;
 }
 
-.amber-app-shell--tablet .demo-span-third,
-.amber-app-shell--desktop .demo-span-third {
+.gallery-frame .amber-app-shell--tablet .demo-span-third,
+.gallery-frame .amber-app-shell--desktop .demo-span-third {
   grid-column: span 4;
 }
 
-.amber-app-shell--tablet .demo-span-tile {
+.gallery-frame .amber-app-shell--tablet .demo-span-tile {
   grid-column: span 6;
 }
 
-.amber-app-shell--desktop .demo-span-tile {
+.gallery-frame .amber-app-shell--desktop .demo-span-tile {
   grid-column: span 4;
 }
 
@@ -210,7 +153,7 @@ input {
   grid-column: span 12;
 }
 
-.amber-app-shell--desktop .demo-span-form {
+.gallery-frame .amber-app-shell--desktop .demo-span-form {
   grid-column: 3 / span 8;
 }
 
