@@ -341,7 +341,7 @@ text-secondary. Actions are aligned to the end, 8px apart, with the primary acti
   - it is a native `<dialog>` opened with `showModal()`, so it sits in the top layer, makes the
     page inert and works inside a shadow root;
   - it sets `margin: auto` itself, the browser's own centring for a modal, so a host page's CSS
-    reset (such as Vuetify's) can't pin it to the top-left corner;
+    reset (such as `* { margin: 0 }`) can't pin it to the top-left corner;
   - all content and padding sit in a `.amber-dialog__panel` wrapper, so a click whose
     `pointerdown` and `click` both target the `<dialog>` itself is a scrim click, and a text
     selection drag that ends outside does not close it;
@@ -839,8 +839,6 @@ Utilities are for the space between and around components.
 - **Growing AmberUI:** when a screen or app needs a component, variant or style that isn't
   here yet, it's added to AmberUI: first to this document, then to `tools/ui/` with tests, and
   to the gallery. It isn't built as a one-off in the screen or app.
-- **Vuetify** is being replaced. New UI uses AmberUI only. Until it's gone, the Hub runs both
-  side by side: Vuetify's plugin and styles stay loaded, and AmberUI's `amber-` prefixed
-  classes don't collide with them. Existing Vuetify screens are migrated one screen or app
-  at a time, swapping Vuetify's helper classes (`d-flex`, `pa-4`, `text-h6`, …) for the
-  utilities in section 5, and Vuetify is removed once nothing uses it.
+- **Vuetify** has been removed: every Hub screen and app is built from AmberUI. The Hub's own
+  document baseline (box sizing, body margin, inherited type, a full-height `#app` column) lives
+  in `frontend/src/styles/document.css`; AmberUI components don't depend on it.

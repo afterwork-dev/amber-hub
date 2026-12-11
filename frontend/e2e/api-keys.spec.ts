@@ -108,8 +108,7 @@ test('a key is created, revealed once, copied, and gone after a reload', async (
 
   await expect(page.getByRole('heading', { name: 'API Keys', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'New' }).click()
-  await page.locator('.v-select').click()
-  await page.getByRole('option', { name: '60 days' }).click()
+  await page.getByLabel('Validity').selectOption({ label: '60 days' })
   await page.getByRole('button', { name: 'Create' }).click()
 
   expect(requests).toEqual([{ validityDays: 60 }])
@@ -123,7 +122,7 @@ test('a key is created, revealed once, copied, and gone after a reload', async (
   expect(clipboard).toBe(API_KEY)
 
   await page.getByRole('button', { name: 'Done' }).click()
-  await expect(keyField).toHaveCount(0)
+  await expect(keyField).toBeHidden()
   expect(await page.content()).not.toContain(API_KEY)
 
   await page.reload()
@@ -156,14 +155,19 @@ test('the list shows status, deletes behind a confirm dialog, and returns to emp
   await login(page)
   mockApiKeyApi(page, {
     initial: [
-      { id: 'live', description: 'CI pipeline', createdAt: '2026-08-01T10:00:00.000Z', expiresAt: futureIso },
+      {
+        id: 'live',
+        description: 'CI pipeline',
+        createdAt: '2026-08-01T10:00:00.000Z',
+        expiresAt: futureIso,
+      },
       { id: 'stale', description: '', createdAt: '2026-06-01T10:00:00.000Z', expiresAt: pastIso },
     ],
   })
   await page.goto('/settings')
 
   await expect(page.getByText('CI pipeline')).toBeVisible()
-  await expect(page.getByText('No description')).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'No description', exact: true })).toBeVisible()
   await expect(page.getByText('Active')).toBeVisible()
   await expect(page.getByText('Expired')).toBeVisible()
 
@@ -172,7 +176,7 @@ test('the list shows status, deletes behind a confirm dialog, and returns to emp
   await expect(page.getByText(/cannot be undone/i)).toBeVisible()
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
 
-  await expect(page.getByText('No description')).toHaveCount(0)
+  await expect(page.getByRole('cell', { name: 'No description', exact: true })).toHaveCount(0)
   await expect(page.getByText('API key deleted')).toBeVisible()
   await expect(page.getByText('CI pipeline')).toBeVisible()
 
@@ -189,7 +193,12 @@ test('a cancelled confirmation leaves the key in place', async ({ page }) => {
   await login(page)
   mockApiKeyApi(page, {
     initial: [
-      { id: 'live', description: 'Keep me', createdAt: '2026-08-01T10:00:00.000Z', expiresAt: futureIso },
+      {
+        id: 'live',
+        description: 'Keep me',
+        createdAt: '2026-08-01T10:00:00.000Z',
+        expiresAt: futureIso,
+      },
     ],
   })
   await page.goto('/settings')

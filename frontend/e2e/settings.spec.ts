@@ -77,7 +77,7 @@ test('the back control returns to the home page, including after arriving direct
   await expect(page.getByText('Hello, alice')).toBeVisible()
 })
 
-test('the settings drawer holds one selected "API Key" entry beside the API Keys section', async ({
+test('the settings drawer holds one selected "API Keys" entry beside the API Keys section', async ({
   page,
 }) => {
   const consoleErrors: string[] = []
@@ -90,16 +90,16 @@ test('the settings drawer holds one selected "API Key" entry beside the API Keys
   await login(page)
   await page.goto('/settings')
 
-  const entries = page.locator('.v-navigation-drawer .v-list-item')
+  const entries = page.getByRole('navigation', { name: 'Settings' }).getByRole('link')
   await expect(entries).toHaveCount(1)
-  await expect(entries.first()).toHaveText('API Key')
-  await expect(entries.first()).toHaveClass(/v-list-item--active/)
-  await expect(page.locator('.v-main')).toContainText('API Keys')
+  await expect(entries.first()).toHaveText('API Keys')
+  await expect(entries.first()).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('main')).toContainText('API Keys')
 
   await entries.first().click()
 
   await expect(page).toHaveURL('/settings')
-  await expect(entries.first()).toHaveClass(/v-list-item--active/)
-  await expect(page.locator('.v-main')).toContainText('API Keys')
+  await expect(entries.first()).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('main')).toContainText('API Keys')
   expect(consoleErrors).toEqual([])
 })

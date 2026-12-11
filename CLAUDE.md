@@ -21,7 +21,7 @@ All UI, in the Hub and in apps, is built from AmberUI (`@amber-hub/ui` in `tools
 doesn't have yet, **add it to AmberUI** rather than bolting a one-off into the screen or app:
 spec it in `docs/amberui.md`, build it in `tools/ui/` with tests, and show it in the gallery
 (`tools/ui-gallery/`). Then use it. Do this in its own PR ahead of the screen that needs it,
-where practical. Never add new UI with Vuetify.
+where practical. The Hub no longer uses Vuetify; don't bring it, or another UI framework, back.
 
 When working on files under `apps/`, see [apps/CLAUDE.md](apps/CLAUDE.md). The developer-facing
 guide is [developer.md](developer.md).

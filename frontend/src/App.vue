@@ -1,11 +1,9 @@
 <template>
-  <v-app>
-    <AmberToastHost>
-      <AmberConfirmHost>
-        <router-view />
-      </AmberConfirmHost>
-    </AmberToastHost>
-  </v-app>
+  <AmberToastHost>
+    <AmberConfirmHost>
+      <router-view />
+    </AmberConfirmHost>
+  </AmberToastHost>
 </template>
 
 <script setup lang="ts">

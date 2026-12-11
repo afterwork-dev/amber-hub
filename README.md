@@ -53,7 +53,7 @@ Amber Hub is alpha software and has not had a security review. In particular:
 
 ## Development
 
-A monorepo with an independently runnable `backend/` (Fastify) and `frontend/` (Vue 3 + Vuetify), plus a `shared/` package for types used by both.
+A monorepo with an independently runnable `backend/` (Fastify) and `frontend/` (Vue 3 + AmberUI), plus a `shared/` package for types used by both.
 
 ## Prerequisites
 
@@ -215,7 +215,7 @@ The gallery has a Playwright smoke test that opens every gallery page and fails 
 
 ```text
 backend/         # Fastify + TypeScript API, served under /api/...
-frontend/        # Vue 3 + Vuetify SPA (Vite)
+frontend/        # Vue 3 + AmberUI SPA (Vite)
 shared/          # Types shared by both (ApiResponse<T>, error codes)
 apps/            # In-repo Apps, one workspace each (see developer.md)
 tools/app-sdk/   # The App-Hub contract: types + callAppApi, one of the two Hub packages an App may import, with @amber-hub/ui
