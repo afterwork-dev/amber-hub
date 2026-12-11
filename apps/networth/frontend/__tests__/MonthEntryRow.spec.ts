@@ -26,6 +26,10 @@ describe('MonthEntryRow', () => {
     expect(mountRow({ amount: '-' }).text()).not.toContain('=')
   })
 
+  it('marks the quantity as a multiplier', () => {
+    expect(mountRow().find('.networth-entry__quantity .amber-text-field__prefix').text()).toBe('×')
+  })
+
   it('switches an amount between asset and liability', async () => {
     const wrapper = mountRow({ amount: '500' })
     const toggle = wrapper.find('[aria-label="Switch between asset and liability"]')

@@ -23,6 +23,8 @@ defineProps<{ summaries: MonthSummary[] }>()
 
 const emit = defineEmits<{ select: [month: string] }>()
 
+// On phones only Month and Net worth fit side by side, so assets and liabilities give way there
+// rather than make the table scroll sideways. The month itself still has them all.
 const columns: AmberTableColumn<MonthSummary>[] = [
   { key: 'month', title: 'Month', main: true },
   {
@@ -30,12 +32,14 @@ const columns: AmberTableColumn<MonthSummary>[] = [
     title: 'Assets',
     value: (summary) => formatEur(summary.assetsCents),
     numeric: true,
+    hideBelow: 'phone',
   },
   {
     key: 'liabilitiesCents',
     title: 'Liabilities',
     value: (summary) => formatEur(summary.liabilitiesCents),
     numeric: true,
+    hideBelow: 'phone',
   },
   {
     key: 'networthCents',
