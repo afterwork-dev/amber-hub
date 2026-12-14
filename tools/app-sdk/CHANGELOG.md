@@ -4,6 +4,23 @@ All notable changes to `@amber-hub/app-sdk` are documented here, mapped to the d
 App-Hub interface revision each version targets (developer.md is unversioned itself, so this
 is the practical way to tell which contract a given SDK version was built against).
 
+## 0.4.0 — 2026-12-14
+
+Adds file storage to the frontend contract, for images and other files an App's data refers to.
+Additive only — Apps built against 0.3.0 keep working unchanged.
+
+- `uploadAppFile(appId, file, { name? })` stores a `Blob` or `File` for the signed-in user and
+  resolves with an `AppFile` (`id`, `name`, `contentType`, `size`, `createdAt`, `url`).
+- `appFileUrl(appId, fileId)` is where a stored file is served (`/resources/{appId}/files/{id}`),
+  e.g. as an `<img>` src. `deleteAppFile(appId, fileId)` deletes one.
+- Files belong to the user who stored them, in the App that stored them: nobody else can load
+  or delete them. Up to 10 MB each by default.
+- New shared error codes: `APP_FILE_TOO_LARGE`, `APP_FILE_INVALID`; `APP_FILE_NOT_FOUND` now also
+  covers stored files.
+
+Requires a Hub that serves `/resources/{appId}/files`. Check `SDK_VERSION` against the Hub you
+target.
+
 ## 0.3.0 — 2026-09-06
 
 Adds MCP tool publishing to the backend contract. Additive only — Apps built against 0.2.0 keep working unchanged.

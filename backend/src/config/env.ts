@@ -57,3 +57,8 @@ export function getAppBackendCallTimeoutMs(): number {
 export function getMcpToolResultMaxChars(): number {
   return Number(process.env.MCP_TOOL_RESULT_MAX_CHARS) || 200000
 }
+
+/** The largest file an app may store, in bytes (10 MiB unless APP_FILE_MAX_BYTES says otherwise). */
+export function getAppFileMaxBytes(): number {
+  return Number(process.env.APP_FILE_MAX_BYTES) || 10 * 1024 * 1024
+}

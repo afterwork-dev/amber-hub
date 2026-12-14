@@ -157,6 +157,30 @@ usual `APP_BACKEND_HANDLER_ERROR`. See
 [developer.md](../../developer.md#storing-data)
 for the full reference.
 
+## Storing files
+
+Your frontend stores files, such as pasted images, with `uploadAppFile` and keeps the returned
+`id` or `url` in a record:
+
+```ts
+import { appFileUrl, deleteAppFile, uploadAppFile } from '@amber-hub/app-sdk'
+
+const file = await uploadAppFile(context.appId, pastedImage, { name: 'chart.png' })
+// { id: '…', name: 'chart.png', contentType: 'image/png', size: 48213, createdAt: '…',
+//   url: '/resources/notes/files/…' }
+
+img.src = appFileUrl(context.appId, file.id)
+await deleteAppFile(context.appId, file.id)
+```
+
+- **A file is its user's**: only the user who stored it can load or delete it, through your App.
+- **Up to 10 MB a file** by default; bigger ones reject with `APP_FILE_TOO_LARGE`, empty ones
+  with `APP_FILE_INVALID`, a missing one with `APP_FILE_NOT_FOUND`.
+- **Stored files never change**, so the Hub serves them with a long cache.
+
+Errors are the same `AppApiError` that `callAppApi` throws. See
+[developer.md](../../developer.md#storing-files) for the full reference.
+
 ## Publishing MCP tools
 
 Your backend can offer some of its functionality as [MCP](https://modelcontextprotocol.io)

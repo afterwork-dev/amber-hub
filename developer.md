@@ -416,8 +416,9 @@ bodies are forwarded to your handler as `context.query`/`context.body` exactly a
 ### What this API does **not** provide (v1)
 
 - **No direct database access.** `context` carries no database handle, address, or credentials.
-  Durable state goes through `appManager.storage` (see [Storing data](#storing-data) below) — that
-  is the only persistence path, and the Hub owns everything about it.
+  Durable state goes through `appManager.storage` (see [Storing data](#storing-data) below), and
+  bytes through the SDK's file storage (see [Storing files](#storing-files)) — those are the only
+  persistence paths, and the Hub owns everything about them.
 - **No path parameters.** Register one exact `path` string per route; there's no `:id`-style
   capture group.
 - **No App-to-App calls.** Your backend is only reachable by your own App's frontend, through your
@@ -498,6 +499,48 @@ try {
 
 Not in v1: aggregations, multi-operation transactions, custom indexes, and per-App quotas.
 Deleting an App does not delete its stored data.
+
+### Storing files
+
+Records hold JSON. For bytes, such as an image the user pastes into a note, your **frontend**
+stores a file with the SDK and keeps its id or URL in a record:
+
+```ts
+import { appFileUrl, deleteAppFile, uploadAppFile } from '@amber-hub/app-sdk'
+
+// e.g. in a paste handler: event.clipboardData.files[0]
+const file = await uploadAppFile(context.appId, pastedImage, { name: 'chart.png' })
+// file: { id, name, contentType: 'image/png', size, createdAt, url }
+markdown += `![chart](${file.url})`
+
+img.src = appFileUrl(context.appId, file.id) // the same URL as file.url
+await deleteAppFile(context.appId, file.id)
+```
+
+Under the hood these are plain same-origin requests, signed in with the Hub session like the rest
+of your frontend:
+
+| | |
+|---|---|
+| `POST /resources/{appId}/files?name=chart.png` | Stores the raw request body, typed by its `Content-Type`. Answers `201` with the file. |
+| `GET /resources/{appId}/files/{id}` | Serves the file with its type and a long `immutable` cache: a stored file never changes. |
+| `DELETE /resources/{appId}/files/{id}` | Deletes it. |
+
+What the Hub guarantees, and what it expects from you:
+
+- **A file is its user's.** Only the user who stored it can load or delete it, and only through
+  the App that stored it. Anyone else gets `APP_FILE_NOT_FOUND`, never a hint that it exists.
+- **Up to 10 MB a file** by default (`APP_FILE_MAX_BYTES` on the Hub). Bigger uploads fail with
+  `APP_FILE_TOO_LARGE`; an empty one with `APP_FILE_INVALID`.
+- **Any type**, named after the `File` or the `name` you pass, without folder parts. Files are
+  served sandboxed with `nosniff`, so an HTML or SVG file opened directly can't run script on the
+  Hub's origin. In an `<img>`, images show as usual.
+- **Files live in the Hub's database** (GridFS), so they're backed up with your records.
+
+Failures reject with the SDK's `AppApiError`, carrying `errorCode`.
+
+Not in v1: listing an App's files, access from your backend, sharing a file between users, and
+quotas. Deleting a record does not delete the files it mentions, so delete those yourself.
 
 ## Publishing MCP tools
 

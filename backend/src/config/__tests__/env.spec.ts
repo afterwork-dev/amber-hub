@@ -108,3 +108,24 @@ describe('getAppsStoragePath', () => {
     )
   })
 })
+
+describe('getAppFileMaxBytes', () => {
+  const original = process.env.APP_FILE_MAX_BYTES
+
+  afterEach(() => {
+    if (original === undefined) delete process.env.APP_FILE_MAX_BYTES
+    else process.env.APP_FILE_MAX_BYTES = original
+  })
+
+  it('defaults to 10 MiB', async () => {
+    delete process.env.APP_FILE_MAX_BYTES
+    const { getAppFileMaxBytes } = await import('../env')
+    expect(getAppFileMaxBytes()).toBe(10 * 1024 * 1024)
+  })
+
+  it('uses APP_FILE_MAX_BYTES when set', async () => {
+    process.env.APP_FILE_MAX_BYTES = '2048'
+    const { getAppFileMaxBytes } = await import('../env')
+    expect(getAppFileMaxBytes()).toBe(2048)
+  })
+})

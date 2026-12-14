@@ -4,6 +4,7 @@ import { connectMongo, disconnectMongo } from './db/mongoClient'
 import { ensureIndexes as ensureApiKeyIndexes } from './repositories/apiKey/apiKeyRepository'
 import { ensureIndexes as ensureUserIndexes } from './repositories/user/userRepository'
 import { apiKeysRoutes } from './routes/apiKeys/apiKeys.routes'
+import { appFilesRoutes } from './routes/appFiles/appFiles.routes'
 import { appApiRoutes } from './routes/app-api/appApi.routes'
 import { mcpRoutes } from './routes/mcp/mcp.routes'
 import { appsRoutes } from './routes/apps/apps.routes'
@@ -23,6 +24,7 @@ async function start(): Promise<void> {
   await server.register(appsRoutes, { prefix: '/api' })
   await server.register(apiKeysRoutes, { prefix: '/api' })
   await server.register(resourcesRoutes, { prefix: '/resources' })
+  await server.register(appFilesRoutes, { prefix: '/resources' })
   await server.register(appApiRoutes, { prefix: '/app-api' })
   await server.register(mcpRoutes, { prefix: '/mcp' })
   await server.listen({ port: PORT, host: '0.0.0.0' })
