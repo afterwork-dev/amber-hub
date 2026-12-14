@@ -52,8 +52,9 @@ const wide = `| Asset | Jan | Feb | Mar | Apr | May | Jun | Jul | Aug | Sep | Oc
 | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
 | ETF | 1.020 € | 1.034 € | 1.051 € | 1.047 € | 1.063 € | 1.080 € | 1.092 € | 1.088 € | 1.101 € | 1.119 € | 1.131 € | 1.140 € |`
 
-// <\/script> keeps the SFC parser from ending this script block here.
-const unsafe = `<script>alert('hi')<\/script> stays text, and so does <b>this</b>.
+// The closing script tag is built from two pieces, so the SFC parser doesn't end this script
+// block on it.
+const unsafe = `<script>alert('hi')<${'/'}script> stays text, and so does <b>this</b>.
 
 [A javascript: link](javascript:alert(1)) isn't a link.`
 
