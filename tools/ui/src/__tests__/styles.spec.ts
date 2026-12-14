@@ -35,6 +35,30 @@ describe('styles.css', () => {
     expect(rule).toContain('transform: translateY(-50%)')
   })
 
+  it('gives the text area the text input look, and grows it from a hidden copy of its text', () => {
+    const rule = (selector: string) => {
+      const start = css.indexOf(`${selector} {`)
+      expect(start).toBeGreaterThanOrEqual(0)
+      return css.slice(start, css.indexOf('}', start))
+    }
+    expect(rule('.amber-text-area__box')).toContain('grid-template-columns: minmax(0, 1fr)')
+    const shared = rule('.amber-text-area__input,\n.amber-text-area__box::after')
+    expect(shared).toContain('grid-area: 1 / 1')
+    expect(shared).toContain('padding: 12px var(--amber-space-4)')
+    expect(shared).toContain('border: 1px solid var(--amber-raised)')
+    expect(shared).toContain('border-radius: var(--amber-radius-md)')
+    expect(shared).toContain('white-space: pre-wrap')
+    expect(shared).toContain('overflow-wrap: break-word')
+    expect(rule('.amber-text-area__input')).toContain('resize: vertical')
+    expect(rule('.amber-text-area--auto-grow .amber-text-area__box::after')).toContain(
+      "content: attr(data-value) ' '",
+    )
+    expect(rule('.amber-text-area--auto-grow .amber-text-area__input')).toContain('resize: none')
+    expect(css).toContain(
+      '.amber-text-area__input:focus-visible,\n.amber-text-area.amber-is-focus .amber-text-area__input {',
+    )
+  })
+
   it('shrinks an icon-only-on-phone button to its icon only inside a phone-size shell', () => {
     const scope = '.amber-app-shell--phone .amber-button--icon-only-on-phone'
     expect(css).toContain(`${scope} {\n  width: var(--amber-space-12);\n  padding: 0;\n}`)

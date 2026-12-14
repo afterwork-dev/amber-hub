@@ -228,6 +228,15 @@ raised border, body text in text-primary and a text-muted placeholder.
     button (4.1) that flips an amount between asset and liability. The button sits 6px from the
     end edge, centred in the 48px input; a suffix sits 8px before it.
   - The input's end padding grows so text never runs under the suffix or the control.
+- **Multi-line** [derived]: `AmberTextArea` is the text input for text longer than a line, such
+  as a note's Markdown. It has the same fill, border, radius, type, label, hint, error, focus
+  and disabled states, with 12px block padding and the usual 16px inline padding.
+  - It's `rows` lines tall (default 4, never under 48px) and scrolls inside once the text is
+    longer; the user can drag it taller.
+  - With `autoGrow`, it starts `rows` lines tall and grows with its text instead, so a long text
+    scrolls with the page, not inside the field. It has no drag handle then.
+  - Long words and URLs wrap, so the text never scrolls sideways. There's no leading icon,
+    prefix, suffix or trailing control.
 
 ### 4.3 Select
 

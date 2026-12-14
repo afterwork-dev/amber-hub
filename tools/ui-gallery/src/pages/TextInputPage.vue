@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { AmberIconButton, AmberSelect, AmberTextField } from '@amber-hub/ui'
+import { AmberIconButton, AmberSelect, AmberTextArea, AmberTextField } from '@amber-hub/ui'
 import { Diff, Search } from '@amber-hub/ui/icons'
 
 const items = [
@@ -37,6 +37,35 @@ const signedError = ref('12,5')
 function flip(value: string) {
   return value.startsWith('-') ? value.slice(1) : `-${value}`
 }
+
+const areaStates = [
+  { id: 'default', label: 'Default' },
+  { id: 'focus', label: 'Focused', class: 'amber-is-focus' },
+  { id: 'filled', label: 'Filled' },
+  { id: 'disabled', label: 'Disabled' },
+  { id: 'error', label: 'Error' },
+  { id: 'hint', label: 'With hint' },
+] as const
+const areaValues = ref<Record<string, string>>({
+  default: '',
+  focus: '',
+  filled: 'Bought 3 coins at the fair.\nThe dealer said the 1979 one is rarer than it looks.',
+  disabled: 'Notes are read-only while the import runs.',
+  error: '',
+  hint: '',
+})
+const note = ref(
+  [
+    '# Compound interest',
+    '',
+    'Money grows on the money it already earned.',
+    '',
+    '- Rule of 72: years to double = 72 / rate',
+    '- At 6%, that is about 12 years',
+    '',
+    'Long links wrap too: https://example.com/courses/personal-finance/lessons/compound-interest',
+  ].join('\n'),
+)
 
 const locations = [
   { value: 'safe', label: 'Home safe' },
@@ -125,6 +154,33 @@ const selectValues = ref<Record<string, string | undefined>>({
     </figure>
   </div>
 
+  <h2 class="section-heading">Multi-line</h2>
+  <div class="field-grid">
+    <figure v-for="state in areaStates" :key="state.id" class="field-cell">
+      <AmberTextArea
+        v-model="areaValues[state.id]"
+        :label="state.label"
+        :rows="3"
+        :class="'class' in state ? state.class : undefined"
+        :placeholder="state.id === 'default' ? 'What did you learn?' : undefined"
+        :disabled="state.id === 'disabled'"
+        :error="state.id === 'error' ? 'A note needs some text' : undefined"
+        :hint="state.id === 'hint' ? 'Markdown works here' : undefined"
+      />
+    </figure>
+  </div>
+
+  <h2 class="section-heading">Multi-line that grows with its text</h2>
+  <div class="area-wide">
+    <AmberTextArea
+      v-model="note"
+      label="Note"
+      :rows="6"
+      auto-grow
+      hint="Type past the last line: the field grows instead of scrolling."
+    />
+  </div>
+
   <h2 class="section-heading">Select</h2>
   <div class="field-grid">
     <figure v-for="state in selectStates" :key="state.id" class="field-cell">
@@ -192,6 +248,10 @@ const selectValues = ref<Record<string, string | undefined>>({
 
 .field-cell {
   margin: 0;
+}
+
+.area-wide {
+  max-width: 640px;
 }
 
 .note {
