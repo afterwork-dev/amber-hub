@@ -104,3 +104,16 @@
     border-block-start: 1px solid var(--amber-border);
   }
 }
+
+/* On phones the app flows with the page instead: one scroll for the whole screen, so the browser
+   bar can collapse, a tap on the status bar scrolls to the top, and there's no box scrolling
+   inside a box. The !important wins over the measured inline height. */
+@media (max-width: 767.98px) {
+  .networth-shell {
+    block-size: auto !important;
+  }
+
+  .networth-content {
+    overflow-y: visible;
+  }
+}
