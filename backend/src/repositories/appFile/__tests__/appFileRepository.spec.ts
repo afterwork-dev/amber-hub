@@ -36,7 +36,7 @@ async function readAll(id: string): Promise<Buffer> {
 
 const newFile = (data: Buffer) => ({
   appId: 'notes',
-  userId: 'user-1',
+  uploadedBy: 'user-1',
   name: 'chart.png',
   contentType: 'image/png',
   data,
@@ -49,7 +49,7 @@ describe('appFileRepository', () => {
     expect(stored).toEqual({
       id: expect.any(String),
       appId: 'notes',
-      userId: 'user-1',
+      uploadedBy: 'user-1',
       name: 'chart.png',
       contentType: 'image/png',
       size: 4,

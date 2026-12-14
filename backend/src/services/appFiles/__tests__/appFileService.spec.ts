@@ -16,18 +16,33 @@ const repository = vi.hoisted(() => ({
   deleteById: vi.fn(),
 }))
 const apps = vi.hoisted(() => ({ getApp: vi.fn() }))
+const backends = vi.hoisted(() => ({ checkFileAccess: vi.fn() }))
 
 vi.mock('../../../repositories/appFile/appFileRepository', () => repository)
 vi.mock('../../apps/appListService', () => apps)
+vi.mock('../../appBackends/appBackendManager', () => backends)
+
+const ALICE = { id: 'user-1', username: 'alice' }
+const BOB = { id: 'user-2', username: 'bob' }
 
 const document = {
   id: '65f0c0ffee0000000000abcd',
   appId: 'notes',
-  userId: 'user-1',
+  uploadedBy: 'user-1',
   name: 'chart.png',
   contentType: 'image/png',
   size: 4,
   createdAt: new Date('2026-12-14T10:00:00.000Z'),
+}
+
+/** The file as the app's check is asked about it. */
+const asked = {
+  id: document.id,
+  name: 'chart.png',
+  contentType: 'image/png',
+  size: 4,
+  createdAt: '2026-12-14T10:00:00.000Z',
+  uploadedBy: 'user-1',
 }
 
 beforeEach(() => {
@@ -36,8 +51,9 @@ beforeEach(() => {
     id: 'notes',
     displayName: 'Notes',
     frontend: null,
-    backend: null,
+    backend: { entry: 'backend/index.js' },
   })
+  backends.checkFileAccess.mockResolvedValue(true)
 })
 
 describe('cleanFileName', () => {
@@ -68,18 +84,25 @@ describe('cleanContentType', () => {
 })
 
 describe('storeAppFile', () => {
-  it('stores the bytes for the app and user, and returns the file with its url', async () => {
+  const upload = {
+    name: 'charts/chart.png',
+    contentType: 'image/png',
+    data: Buffer.from([1, 2, 3, 4]),
+  }
+
+  it('asks the app, then stores the bytes with who uploaded them and returns the file', async () => {
     repository.insert.mockResolvedValue(document)
 
-    const file = await storeAppFile('notes', 'user-1', {
-      name: 'charts/chart.png',
-      contentType: 'image/png',
-      data: Buffer.from([1, 2, 3, 4]),
-    })
+    const file = await storeAppFile('notes', ALICE, upload)
 
+    expect(backends.checkFileAccess).toHaveBeenCalledWith('notes', {
+      action: 'store',
+      user: ALICE,
+      file: { name: 'chart.png', contentType: 'image/png', size: 4 },
+    })
     expect(repository.insert).toHaveBeenCalledWith({
       appId: 'notes',
-      userId: 'user-1',
+      uploadedBy: 'user-1',
       name: 'chart.png',
       contentType: 'image/png',
       data: Buffer.from([1, 2, 3, 4]),
@@ -94,80 +117,112 @@ describe('storeAppFile', () => {
     })
   })
 
+  it('stores nothing when the app says no', async () => {
+    backends.checkFileAccess.mockResolvedValue(false)
+    await expect(storeAppFile('notes', ALICE, upload)).rejects.toMatchObject({
+      errorCode: 'APP_FILE_NOT_ALLOWED',
+      statusCode: 403,
+    })
+    expect(repository.insert).not.toHaveBeenCalled()
+  })
+
+  it('stores nothing when the app can’t be asked, and says why', async () => {
+    const down = Object.assign(new Error('down'), { errorCode: 'APP_BACKEND_CRASHED' })
+    backends.checkFileAccess.mockRejectedValue(down)
+    await expect(storeAppFile('notes', ALICE, upload)).rejects.toBe(down)
+    expect(repository.insert).not.toHaveBeenCalled()
+  })
+
   it('rejects an empty file with APP_FILE_INVALID', async () => {
     await expect(
-      storeAppFile('notes', 'user-1', {
-        name: 'x',
-        contentType: 'image/png',
-        data: Buffer.alloc(0),
-      }),
+      storeAppFile('notes', ALICE, { name: 'x', contentType: 'image/png', data: Buffer.alloc(0) }),
     ).rejects.toMatchObject({ errorCode: 'APP_FILE_INVALID', statusCode: 400 })
+    expect(backends.checkFileAccess).not.toHaveBeenCalled()
     expect(repository.insert).not.toHaveBeenCalled()
   })
 
   it('rejects an app that is not installed, or an id that is not an app id', async () => {
     apps.getApp.mockResolvedValue(null)
-    await expect(
-      storeAppFile('ghost', 'user-1', {
-        name: 'x',
-        contentType: 'image/png',
-        data: Buffer.from([1]),
-      }),
-    ).rejects.toMatchObject({ errorCode: 'APP_NOT_FOUND', statusCode: 404 })
+    await expect(storeAppFile('ghost', ALICE, upload)).rejects.toMatchObject({
+      errorCode: 'APP_NOT_FOUND',
+      statusCode: 404,
+    })
 
     apps.getApp.mockClear()
-    await expect(
-      storeAppFile('..', 'user-1', { name: 'x', contentType: 'image/png', data: Buffer.from([1]) }),
-    ).rejects.toMatchObject({ errorCode: 'APP_NOT_FOUND' })
+    await expect(storeAppFile('..', ALICE, upload)).rejects.toMatchObject({
+      errorCode: 'APP_NOT_FOUND',
+    })
     expect(apps.getApp).not.toHaveBeenCalled()
     expect(repository.insert).not.toHaveBeenCalled()
   })
 })
 
 describe('openAppFile', () => {
-  it("opens the owner's file", async () => {
+  it('opens a file the app lets the user read', async () => {
     const stream = Readable.from([Buffer.from([1])])
     repository.findById.mockResolvedValue(document)
     repository.openDownloadStream.mockReturnValue(stream)
 
-    const result = await openAppFile('notes', 'user-1', document.id)
+    const result = await openAppFile('notes', BOB, document.id)
 
-    expect(result.stream).toBe(stream)
+    expect(backends.checkFileAccess).toHaveBeenCalledWith('notes', {
+      action: 'read',
+      user: BOB,
+      file: asked,
+    })
     expect(result.file.url).toBe(appFileUrl('notes', document.id))
+    // The bytes are only opened when they're sent.
+    expect(repository.openDownloadStream).not.toHaveBeenCalled()
+    expect(result.stream()).toBe(stream)
     expect(repository.openDownloadStream).toHaveBeenCalledWith(document.id)
   })
 
-  it("answers not found for another user's file, another app's file, or no file", async () => {
+  it('answers not found when the app says no, can’t answer, or the file isn’t the app’s', async () => {
     repository.findById.mockResolvedValue(document)
-    await expect(openAppFile('notes', 'user-2', document.id)).rejects.toMatchObject({
+    backends.checkFileAccess.mockResolvedValueOnce(false)
+    await expect(openAppFile('notes', BOB, document.id)).rejects.toMatchObject({
       errorCode: 'APP_FILE_NOT_FOUND',
       statusCode: 404,
     })
-    await expect(openAppFile('treasury', 'user-1', document.id)).rejects.toMatchObject({
+    backends.checkFileAccess.mockRejectedValueOnce(new Error('timeout'))
+    await expect(openAppFile('notes', ALICE, document.id)).rejects.toMatchObject({
+      errorCode: 'APP_FILE_NOT_FOUND',
+    })
+
+    backends.checkFileAccess.mockClear()
+    await expect(openAppFile('treasury', ALICE, document.id)).rejects.toMatchObject({
       errorCode: 'APP_FILE_NOT_FOUND',
     })
     repository.findById.mockResolvedValue(null)
-    await expect(openAppFile('notes', 'user-1', 'missing')).rejects.toMatchObject({
+    await expect(openAppFile('notes', ALICE, 'missing')).rejects.toMatchObject({
       errorCode: 'APP_FILE_NOT_FOUND',
     })
+    // Another app's file, or none: that app isn't even asked.
+    expect(backends.checkFileAccess).not.toHaveBeenCalled()
     expect(repository.openDownloadStream).not.toHaveBeenCalled()
   })
 })
 
 describe('deleteAppFile', () => {
-  it("deletes the owner's file", async () => {
+  it('deletes a file the app lets the user delete', async () => {
     repository.findById.mockResolvedValue(document)
     repository.deleteById.mockResolvedValue(true)
 
-    await deleteAppFile('notes', 'user-1', document.id)
+    await deleteAppFile('notes', ALICE, document.id)
 
+    expect(backends.checkFileAccess).toHaveBeenCalledWith('notes', {
+      action: 'delete',
+      user: ALICE,
+      file: asked,
+    })
     expect(repository.deleteById).toHaveBeenCalledWith(document.id)
   })
 
-  it("never deletes another user's file", async () => {
+  it('never deletes a file the app doesn’t let the user delete', async () => {
     repository.findById.mockResolvedValue(document)
+    backends.checkFileAccess.mockResolvedValue(false)
 
-    await expect(deleteAppFile('notes', 'user-2', document.id)).rejects.toMatchObject({
+    await expect(deleteAppFile('notes', BOB, document.id)).rejects.toMatchObject({
       errorCode: 'APP_FILE_NOT_FOUND',
     })
     expect(repository.deleteById).not.toHaveBeenCalled()
@@ -177,7 +232,7 @@ describe('deleteAppFile', () => {
     repository.findById.mockResolvedValue(document)
     repository.deleteById.mockResolvedValue(false)
 
-    await expect(deleteAppFile('notes', 'user-1', document.id)).rejects.toMatchObject({
+    await expect(deleteAppFile('notes', ALICE, document.id)).rejects.toMatchObject({
       errorCode: 'APP_FILE_NOT_FOUND',
     })
   })

@@ -26,6 +26,8 @@ function cookieHeader(): { cookie: string } {
   return { cookie: `accessToken=${token}` }
 }
 
+const ALICE = { id: 'user-1', username: 'alice' }
+
 const storedFile = {
   id: '65f0c0ffee0000000000abcd',
   name: 'chart.png',
@@ -80,7 +82,7 @@ describe('app file routes', () => {
 
       expect(response.statusCode).toBe(201)
       expect(response.json()).toEqual({ success: true, data: storedFile, error: null })
-      expect(service.storeAppFile).toHaveBeenCalledWith('notes', 'user-1', {
+      expect(service.storeAppFile).toHaveBeenCalledWith('notes', ALICE, {
         name: 'chart.png',
         contentType: 'image/png',
         data: Buffer.from([1, 2, 3, 4]),
@@ -117,6 +119,22 @@ describe('app file routes', () => {
       expect(response.statusCode).toBe(400)
       expect(response.json().error.errorCode).toBe('APP_FILE_INVALID')
       expect(service.storeAppFile.mock.calls[0]![2].data).toEqual(Buffer.alloc(0))
+    })
+
+    it('passes on the app’s no as 403 APP_FILE_NOT_ALLOWED', async () => {
+      service.storeAppFile.mockRejectedValue(
+        new AppError('APP_FILE_NOT_ALLOWED', 'The app does not allow storing this file.', 403),
+      )
+
+      const response = await server.inject({
+        method: 'POST',
+        url: '/resources/notes/files?name=chart.png',
+        headers: { ...cookieHeader(), 'content-type': 'image/png' },
+        payload: Buffer.from([1, 2, 3, 4]),
+      })
+
+      expect(response.statusCode).toBe(403)
+      expect(response.json().error.errorCode).toBe('APP_FILE_NOT_ALLOWED')
     })
 
     it('rejects a body over the limit with APP_FILE_TOO_LARGE, without storing it', async () => {
@@ -182,10 +200,11 @@ describe('app file routes', () => {
       expect(response.statusCode).toBe(401)
     })
 
-    it("serves the owner's file with its type, a long cache and a sandbox", async () => {
+    it('serves a file the app allows, with its type, a sandbox and no stale copies', async () => {
+      const stream = vi.fn(() => Readable.from([Buffer.from([1, 2, 3, 4])]))
       service.openAppFile.mockResolvedValue({
         file: { ...storedFile, name: 'Zinseszins Übersicht.png' },
-        stream: Readable.from([Buffer.from([1, 2, 3, 4])]),
+        stream,
       })
 
       const response = await server.inject({
@@ -194,12 +213,14 @@ describe('app file routes', () => {
         headers: cookieHeader(),
       })
 
-      expect(service.openAppFile).toHaveBeenCalledWith('notes', 'user-1', storedFile.id)
+      expect(service.openAppFile).toHaveBeenCalledWith('notes', ALICE, storedFile.id)
       expect(response.statusCode).toBe(200)
       expect(response.rawPayload).toEqual(Buffer.from([1, 2, 3, 4]))
       expect(response.headers['content-type']).toBe('image/png')
       expect(response.headers['content-length']).toBe('4')
-      expect(response.headers['cache-control']).toBe('private, max-age=31536000, immutable')
+      // The browser may keep a copy but asks every time, so the app decides on every use.
+      expect(response.headers['cache-control']).toBe('private, no-cache')
+      expect(response.headers.etag).toBe(`"${storedFile.id}"`)
       expect(response.headers['x-content-type-options']).toBe('nosniff')
       expect(response.headers['content-security-policy']).toMatch(/^sandbox; default-src 'none'/)
       expect(response.headers['content-disposition']).toBe(
@@ -207,7 +228,24 @@ describe('app file routes', () => {
       )
     })
 
-    it('answers 404 for a file that is missing or not the caller’s', async () => {
+    it('answers 304 without the bytes when the browser’s copy is still the file', async () => {
+      const stream = vi.fn(() => Readable.from([Buffer.from([1, 2, 3, 4])]))
+      service.openAppFile.mockResolvedValue({ file: storedFile, stream })
+
+      const response = await server.inject({
+        method: 'GET',
+        url: `/resources/notes/files/${storedFile.id}`,
+        headers: { ...cookieHeader(), 'if-none-match': `"${storedFile.id}"` },
+      })
+
+      // The app was still asked: a copy is only reused while the app allows it.
+      expect(service.openAppFile).toHaveBeenCalledWith('notes', ALICE, storedFile.id)
+      expect(response.statusCode).toBe(304)
+      expect(response.rawPayload).toHaveLength(0)
+      expect(stream).not.toHaveBeenCalled()
+    })
+
+    it('answers 404 for a file that is missing or the app doesn’t allow', async () => {
       service.openAppFile.mockRejectedValue(
         new AppError('APP_FILE_NOT_FOUND', 'The requested app file could not be found.', 404),
       )
@@ -224,7 +262,7 @@ describe('app file routes', () => {
   })
 
   describe('DELETE /resources/:appId/files/:fileId', () => {
-    it("deletes the caller's file", async () => {
+    it('deletes a file the app allows', async () => {
       service.deleteAppFile.mockResolvedValue(undefined)
 
       const response = await server.inject({
@@ -235,7 +273,7 @@ describe('app file routes', () => {
 
       expect(response.statusCode).toBe(200)
       expect(response.json()).toEqual({ success: true, data: null, error: null })
-      expect(service.deleteAppFile).toHaveBeenCalledWith('notes', 'user-1', storedFile.id)
+      expect(service.deleteAppFile).toHaveBeenCalledWith('notes', ALICE, storedFile.id)
     })
 
     it('requires a signed-in user', async () => {

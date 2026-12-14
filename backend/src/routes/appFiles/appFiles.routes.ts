@@ -57,7 +57,7 @@ function readFileBody(
  * - `POST /:appId/files?name=chart.png` stores the raw request body, typed by its Content-Type
  * - `GET /:appId/files/:fileId` serves it back
  * - `DELETE /:appId/files/:fileId` deletes it
- * Only the user who stored a file can load or delete it.
+ * The app decides each one: its backend's file access check is asked first (see appFileService).
  */
 export async function appFilesRoutes(fastify: FastifyInstance): Promise<void> {
   // Scoped to this plugin: every upload is bytes, even application/json or text/plain.

@@ -27,7 +27,7 @@ export async function uploadAppFileHandler(
   request: FastifyRequest<{ Params: { appId: string }; Querystring: { name?: string } }>,
   reply: FastifyReply,
 ): Promise<void> {
-  const file = await storeAppFile(request.params.appId, request.user!.id, {
+  const file = await storeAppFile(request.params.appId, request.user!, {
     name: request.query.name,
     contentType: request.headers['content-type'],
     // No body at all reaches here as undefined; it's stored as nothing, so it fails as empty.
@@ -40,19 +40,25 @@ export async function uploadAppFileHandler(
 export async function getAppFileHandler(
   request: FastifyRequest<{ Params: FileParams }>,
   reply: FastifyReply,
-): Promise<Readable> {
+): Promise<Readable | undefined> {
   const { appId, fileId } = request.params
-  const { file, stream } = await openAppFile(appId, request.user!.id, fileId)
+  const { file, stream } = await openAppFile(appId, request.user!, fileId)
+  // A stored file never changes, so its id tags its content. The browser may keep a copy, but
+  // asks again on every use: the app decides each time whether the user still gets it.
+  const etag = `"${file.id}"`
+  reply.header('etag', etag).header('cache-control', 'private, no-cache')
+  if (request.headers['if-none-match'] === etag) {
+    reply.status(304)
+    return undefined
+  }
   reply
     .status(200)
     .type(file.contentType)
     .header('content-length', file.size)
     .header('content-disposition', contentDisposition(file.name))
-    // A file never changes once stored, and only its owner may load it.
-    .header('cache-control', 'private, max-age=31536000, immutable')
     .header('x-content-type-options', 'nosniff')
     .header('content-security-policy', FILE_CSP)
-  return stream
+  return stream()
 }
 
 export async function deleteAppFileHandler(
@@ -60,7 +66,7 @@ export async function deleteAppFileHandler(
   reply: FastifyReply,
 ): Promise<void> {
   const { appId, fileId } = request.params
-  await deleteAppFile(appId, request.user!.id, fileId)
+  await deleteAppFile(appId, request.user!, fileId)
   const body: ApiResponse<null> = { success: true, data: null, error: null }
   reply.status(200).send(body)
 }

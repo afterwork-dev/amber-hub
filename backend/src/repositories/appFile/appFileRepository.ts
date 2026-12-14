@@ -5,14 +5,15 @@ import { getDb } from '../../db/mongoClient'
 /**
  * App files live in one GridFS bucket (collections `app_files.files` and `app_files.chunks`),
  * next to the apps' records in the same database, so they're backed up and restored with them.
- * Which app and user a file belongs to is part of its metadata.
+ * The app a file belongs to and the user who uploaded it are part of its metadata.
  */
 const BUCKET_NAME = 'app_files'
 
 export interface AppFileDocument {
   id: string
   appId: string
-  userId: string
+  /** The user who uploaded it: a fact the app may use in its access check, nothing more. */
+  uploadedBy: string
   name: string
   contentType: string
   size: number
@@ -21,7 +22,7 @@ export interface AppFileDocument {
 
 export interface NewAppFile {
   appId: string
-  userId: string
+  uploadedBy: string
   name: string
   contentType: string
   data: Buffer
@@ -29,7 +30,7 @@ export interface NewAppFile {
 
 interface AppFileMetadata {
   appId: string
-  userId: string
+  uploadedBy: string
   contentType: string
 }
 
@@ -42,7 +43,7 @@ function toDomain(file: GridFSFile): AppFileDocument {
   return {
     id: file._id.toString(),
     appId: metadata.appId,
-    userId: metadata.userId,
+    uploadedBy: metadata.uploadedBy,
     name: file.filename,
     contentType: metadata.contentType,
     size: file.length,
@@ -54,7 +55,7 @@ export async function insert(file: NewAppFile): Promise<AppFileDocument> {
   const id = new ObjectId()
   const metadata: AppFileMetadata = {
     appId: file.appId,
-    userId: file.userId,
+    uploadedBy: file.uploadedBy,
     contentType: file.contentType,
   }
   await new Promise<void>((resolve, reject) => {

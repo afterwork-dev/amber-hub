@@ -390,6 +390,10 @@ session in the first place.
 `@amber-hub/app-sdk` exports these shapes as types (`AppBackendInit`, `AppManager`,
 `AppRouteHandler`, `RouteContext`).
 
+`appManager` has two more registrations, each in its own section: `registerFileAccess` decides
+who gets your App's files ([Storing files](#storing-files)), and `registerTool` publishes MCP
+tools ([Publishing MCP tools](#publishing-mcp-tools)).
+
 ### Calling your backend from your own frontend
 
 Your App's frontend reaches your backend through:
@@ -517,30 +521,64 @@ img.src = appFileUrl(context.appId, file.id) // the same URL as file.url
 await deleteAppFile(context.appId, file.id)
 ```
 
+Your **backend** decides who may store, load and delete which file, with one check. The Hub
+keeps the bytes but makes no access decision of its own: it asks your check every time.
+
+```js
+export default function init(appManager) {
+  appManager.registerFileAccess(async ({ action, user, file }) => {
+    if (action === 'store') {
+      return file.contentType.startsWith('image/') // e.g. pictures only
+    }
+    // read or delete: e.g. only the uploader
+    return file.uploadedBy === user.id
+  })
+}
+```
+
+The check gets `{ action, user, file }` and answers `true` to allow:
+
+| `action` | `file` | When |
+|---|---|---|
+| `'store'` | `{ name, contentType, size }` | Before an upload is stored. |
+| `'read'` | `{ id, name, contentType, size, createdAt, uploadedBy }` | Before every load, also of a copy the browser already has. |
+| `'delete'` | same as `'read'` | Before a delete. |
+
+`uploadedBy` is the id of the user whose upload stored the file: a fact your check may use, such
+as for "only the uploader", or ignore, such as when your App shares a page and its pictures with
+others. The check runs in your backend, so it can look at your own records too, e.g. "may this
+user see the note this picture belongs to?"
+
 Under the hood these are plain same-origin requests, signed in with the Hub session like the rest
 of your frontend:
 
 | | |
 |---|---|
-| `POST /resources/{appId}/files?name=chart.png` | Stores the raw request body, typed by its `Content-Type`. Answers `201` with the file. |
-| `GET /resources/{appId}/files/{id}` | Serves the file with its type and a long `immutable` cache: a stored file never changes. |
-| `DELETE /resources/{appId}/files/{id}` | Deletes it. |
+| `POST /resources/{appId}/files?name=chart.png` | Asks your check (`'store'`), then stores the raw request body, typed by its `Content-Type`. Answers `201` with the file. |
+| `GET /resources/{appId}/files/{id}` | Asks your check (`'read'`), then serves the file with its type. |
+| `DELETE /resources/{appId}/files/{id}` | Asks your check (`'delete'`), then deletes it. |
 
 What the Hub guarantees, and what it expects from you:
 
-- **A file is its user's.** Only the user who stored it can load or delete it, and only through
-  the App that stored it. Anyone else gets `APP_FILE_NOT_FOUND`, never a hint that it exists.
+- **Your check decides, every time.** Only `true` allows. A no on an upload fails with
+  `APP_FILE_NOT_ALLOWED`. A no on a load or delete, like a file of another App, is
+  `APP_FILE_NOT_FOUND`: never a hint that the file exists. An App without a check, or whose
+  check throws or doesn't answer in time, can't load or delete files; an upload then fails
+  with the backend's error (such as `APP_BACKEND_NOT_DECLARED` for an App without a backend).
+- **A file stays with its App.** Only the App that stored it can serve it.
 - **Up to 10 MB a file** by default (`APP_FILE_MAX_BYTES` on the Hub). Bigger uploads fail with
   `APP_FILE_TOO_LARGE`; an empty one with `APP_FILE_INVALID`.
 - **Any type**, named after the `File` or the `name` you pass, without folder parts. Files are
   served sandboxed with `nosniff`, so an HTML or SVG file opened directly can't run script on the
   Hub's origin. In an `<img>`, images show as usual.
+- **Stored files never change.** The browser may keep a copy (`ETag`, `Cache-Control:
+  no-cache`), but asks first each time, so a change in your check applies at once.
 - **Files live in the Hub's database** (GridFS), so they're backed up with your records.
 
 Failures reject with the SDK's `AppApiError`, carrying `errorCode`.
 
-Not in v1: listing an App's files, access from your backend, sharing a file between users, and
-quotas. Deleting a record does not delete the files it mentions, so delete those yourself.
+Not in v1: listing an App's files, reading a file's bytes from your backend, and quotas.
+Deleting a record does not delete the files it mentions, so delete those yourself.
 
 ## Publishing MCP tools
 

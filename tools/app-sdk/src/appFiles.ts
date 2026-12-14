@@ -17,7 +17,7 @@ export interface AppFile {
   url: string
 }
 
-/** Where a stored file is served: same-origin, for the signed-in user who stored it. */
+/** Where a stored file is served: same-origin, to the users your backend's check allows. */
 export function appFileUrl(appId: string, fileId: string): string {
   return `/resources/${encodeURIComponent(appId)}/files/${encodeURIComponent(fileId)}`
 }
@@ -59,9 +59,10 @@ async function send<T>(url: string, init: RequestInit): Promise<T> {
 }
 
 /**
- * Stores a file, such as an image the user pasted, for the signed-in user. It's typed by the
- * Blob's own type and named after the File (or `options.name`). Rejects with an `AppApiError`:
- * `APP_FILE_TOO_LARGE` (over 10 MB by default), `APP_FILE_INVALID` (empty), `APP_NOT_FOUND`.
+ * Stores a file, such as an image the user pasted, if your backend's file access check allows
+ * it. It's typed by the Blob's own type and named after the File (or `options.name`). Rejects
+ * with an `AppApiError`: `APP_FILE_NOT_ALLOWED` (your check said no), `APP_FILE_TOO_LARGE`
+ * (over 10 MB by default), `APP_FILE_INVALID` (empty), `APP_NOT_FOUND`.
  */
 export async function uploadAppFile(
   appId: string,
@@ -78,7 +79,10 @@ export async function uploadAppFile(
   })
 }
 
-/** Deletes one of the signed-in user's files. Rejects with `APP_FILE_NOT_FOUND` if it's gone. */
+/**
+ * Deletes a stored file. Rejects with `APP_FILE_NOT_FOUND` if it's gone, or if your backend's
+ * check doesn't let the signed-in user delete it.
+ */
 export async function deleteAppFile(appId: string, fileId: string): Promise<void> {
   await send<null>(appFileUrl(appId, fileId), { method: 'DELETE' })
 }

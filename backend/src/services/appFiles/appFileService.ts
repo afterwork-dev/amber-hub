@@ -2,6 +2,7 @@ import type { Readable } from 'node:stream'
 import { AppError } from '../../errors/AppError'
 import * as appFileRepository from '../../repositories/appFile/appFileRepository'
 import type { AppFileDocument } from '../../repositories/appFile/appFileRepository'
+import { checkFileAccess } from '../appBackends/appBackendManager'
 import { getApp } from '../apps/appListService'
 
 /** A stored file as the Hub hands it to an app (the SDK's `AppFile`). */
@@ -67,36 +68,68 @@ function notFound(): AppError {
   return new AppError('APP_FILE_NOT_FOUND', 'The requested app file could not be found.', 404)
 }
 
+export interface FileUser {
+  id: string
+  username: string
+}
+
 /**
- * A file is the uploading user's, inside one app: another user, or the same user in another app,
- * gets "not found", never a hint that the file exists.
+ * A file the app's check allows the user to read or delete. Anything else, a missing file, a file
+ * of another app, a "no" or no answer at all, is "not found": never a hint that the file exists.
  */
-async function requireOwnFile(
+async function requireAllowedFile(
   appId: string,
-  userId: string,
+  user: FileUser,
   fileId: string,
+  action: 'read' | 'delete',
 ): Promise<AppFileDocument> {
   const file = await appFileRepository.findById(fileId)
-  if (!file || file.appId !== appId || file.userId !== userId) {
+  if (!file || file.appId !== appId) {
+    throw notFound()
+  }
+  const allowed = await checkFileAccess(appId, {
+    action,
+    user,
+    file: {
+      id: file.id,
+      name: file.name,
+      contentType: file.contentType,
+      size: file.size,
+      createdAt: file.createdAt.toISOString(),
+      uploadedBy: file.uploadedBy,
+    },
+  }).catch(() => false)
+  if (!allowed) {
     throw notFound()
   }
   return file
 }
 
+/** Stores a file for an app, if the app's check allows the user to. */
 export async function storeAppFile(
   appId: string,
-  userId: string,
+  user: FileUser,
   upload: FileUpload,
 ): Promise<AppFile> {
   await requireApp(appId)
   if (upload.data.length === 0) {
     throw new AppError('APP_FILE_INVALID', 'The file is empty.', 400)
   }
+  const name = cleanFileName(upload.name)
+  const contentType = cleanContentType(upload.contentType)
+  const allowed = await checkFileAccess(appId, {
+    action: 'store',
+    user,
+    file: { name, contentType, size: upload.data.length },
+  })
+  if (!allowed) {
+    throw new AppError('APP_FILE_NOT_ALLOWED', 'The app does not allow storing this file.', 403)
+  }
   const stored = await appFileRepository.insert({
     appId,
-    userId,
-    name: cleanFileName(upload.name),
-    contentType: cleanContentType(upload.contentType),
+    uploadedBy: user.id,
+    name,
+    contentType,
     data: upload.data,
   })
   return toAppFile(stored)
@@ -104,15 +137,15 @@ export async function storeAppFile(
 
 export async function openAppFile(
   appId: string,
-  userId: string,
+  user: FileUser,
   fileId: string,
-): Promise<{ file: AppFile; stream: Readable }> {
-  const file = await requireOwnFile(appId, userId, fileId)
-  return { file: toAppFile(file), stream: appFileRepository.openDownloadStream(file.id) }
+): Promise<{ file: AppFile; stream: () => Readable }> {
+  const file = await requireAllowedFile(appId, user, fileId, 'read')
+  return { file: toAppFile(file), stream: () => appFileRepository.openDownloadStream(file.id) }
 }
 
-export async function deleteAppFile(appId: string, userId: string, fileId: string): Promise<void> {
-  const file = await requireOwnFile(appId, userId, fileId)
+export async function deleteAppFile(appId: string, user: FileUser, fileId: string): Promise<void> {
+  const file = await requireAllowedFile(appId, user, fileId, 'delete')
   if (!(await appFileRepository.deleteById(file.id))) {
     throw notFound()
   }

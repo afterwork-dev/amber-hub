@@ -70,6 +70,38 @@ export interface ToolCallRequestMessage {
   user: { id: string; username: string }
 }
 
+/** A file as a file access check sees it. */
+export interface FileAccessFile {
+  name: string
+  contentType: string
+  size: number
+}
+
+/** A file already stored: what the Hub knows about it, including who uploaded it. */
+export interface StoredFileAccessFile extends FileAccessFile {
+  id: string
+  createdAt: string
+  uploadedBy: string
+}
+
+/**
+ * What the app is asked: may `user` store, read or delete this file? The app's answer is the only
+ * thing that decides: the Hub keeps the bytes but makes no access decision of its own.
+ */
+export type FileAccessRequest =
+  | { action: 'store'; user: { id: string; username: string }; file: FileAccessFile }
+  | {
+      action: 'read' | 'delete'
+      user: { id: string; username: string }
+      file: StoredFileAccessFile
+    }
+
+export interface FileAccessRequestMessage {
+  type: 'file-access'
+  requestId: string
+  request: FileAccessRequest
+}
+
 export interface RunnerErrorMessage {
   type: 'runner-error'
   errorMessage: string
@@ -78,6 +110,7 @@ export interface RunnerErrorMessage {
 export type HubToRunnerMessage =
   | CallRequestMessage
   | ToolCallRequestMessage
+  | FileAccessRequestMessage
   | StorageResponseMessage
   | StorageErrorMessage
 
