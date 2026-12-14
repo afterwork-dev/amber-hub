@@ -21,18 +21,15 @@
         :key="app.id"
         class="amber-col-span-4 amber-col-span-tablet-6 amber-col-span-phone-12"
       >
-        <AmberCard interactive>
+        <AmberCard interactive class="dashboard-app">
           <template #title>
-            <h2
-              class="amber-type-subheading amber-m-0 amber-flex amber-items-center amber-justify-between amber-gap-4"
-            >
+            <h2 class="amber-type-subheading amber-m-0">
               <RouterLink
                 class="amber-card__link"
                 :to="{ name: 'app-view', params: { appId: app.id } }"
               >
                 {{ app.displayName }}
               </RouterLink>
-              <ChevronRight :size="20" class="amber-text-muted" aria-hidden="true" />
             </h2>
           </template>
         </AmberCard>
@@ -51,7 +48,7 @@ import {
   AmberPageHeader,
   AmberStatusMessage,
 } from '@amber-hub/ui'
-import { ChevronRight, LayoutGrid } from '@amber-hub/ui/icons'
+import { LayoutGrid } from '@amber-hub/ui/icons'
 import { useAppsStore } from '../../stores/appsStore'
 
 // The same apps as the drawer, as tiles, so on a phone they're one tap away instead of behind the
@@ -68,5 +65,10 @@ onMounted(async () => {
 <style scoped>
 .dashboard-apps {
   list-style: none;
+}
+
+/* Tiles in a row are as tall as the tallest one, such as a name that takes two lines. */
+.dashboard-app {
+  block-size: 100%;
 }
 </style>
