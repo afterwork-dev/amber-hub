@@ -2,7 +2,7 @@
   <div>
     <AmberLoadingState v-if="loading" :label="appName ? `Loading ${appName}…` : 'Loading…'" />
     <AmberStatusMessage v-else-if="error" variant="error">{{ error }}</AmberStatusMessage>
-    <div v-show="!loading && !error" ref="container"></div>
+    <div v-show="!loading && !error" ref="container" @click="followOwnLink"></div>
   </div>
 </template>
 
@@ -53,4 +53,26 @@ watch(
 onBeforeUnmount(() => {
   unload()
 })
+
+/**
+ * A plain click on a link to one of the app's own paths, such as `<a href="/apps/notes/n/42">`
+ * in text the app shows, moves there like `navigate` does instead of loading the whole Hub
+ * again. Links the app handles itself, links to other places, new-tab clicks and downloads are
+ * left to the browser.
+ */
+function followOwnLink(event: MouseEvent) {
+  if (event.defaultPrevented || event.button !== 0) return
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  const link = event
+    .composedPath()
+    .find((target): target is HTMLAnchorElement => target instanceof HTMLAnchorElement)
+  if (!link?.href || link.hasAttribute('download')) return
+  if (link.target && link.target !== '_self') return
+  const url = new URL(link.href)
+  const base = `/apps/${encodeURIComponent(props.appId)}`
+  if (url.origin !== window.location.origin) return
+  if (url.pathname !== base && !url.pathname.startsWith(`${base}/`)) return
+  event.preventDefault()
+  emit('navigate', `${url.pathname.slice(base.length) || '/'}${url.search}${url.hash}`, false)
+}
 </script>

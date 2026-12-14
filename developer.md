@@ -233,10 +233,12 @@ export const mount: AppMount = (root, context) => {
 }
 ```
 
-Move between your screens with `navigate`. A plain `<a href>` in your shadow root loads the whole
-Hub again, which unmounts and remounts your App. A new path starts at the top of the page, and
-back and forward return to where the user was; a change of only the query or hash leaves the
-scroll alone.
+Move between your screens with `navigate`. A plain link to one of your own paths, such as
+`<a href="/apps/notes/n/42">` in text your App shows, works the same way: a click on it moves
+there without loading the Hub again (unless your own click handler took the click first). A click
+that opens a new tab or window, a `download` link and links anywhere else are left to the
+browser. A new path starts at the top of the page, and back and forward return to where the user
+was; a change of only the query or hash leaves the scroll alone.
 
 ### Shadow DOM styling
 
