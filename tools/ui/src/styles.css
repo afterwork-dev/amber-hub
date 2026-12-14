@@ -4,7 +4,8 @@
  *
  * The amber-is-hover, amber-is-focus and amber-is-pressed classes exist for the gallery: they
  * force a state for preview and get exactly the same styles as :hover, :focus-visible and :active.
- * The field roots (amber-text-field, amber-select, amber-choice) accept amber-is-focus for their control.
+ * The field roots (amber-text-field, amber-text-area, amber-select, amber-choice) accept amber-is-focus
+ * for their control.
  */
 
 .amber-button {
@@ -247,8 +248,9 @@
   }
 }
 
-/* text field and select: shared field parts */
+/* text field, text area and select: shared field parts */
 .amber-text-field,
+.amber-text-area,
 .amber-select {
   box-sizing: border-box;
   display: block;
@@ -403,6 +405,76 @@
   background: var(--amber-base);
   color: var(--amber-text-muted);
   cursor: not-allowed;
+}
+
+/* text area: the text input's look for text longer than a line */
+/* minmax(0, 1fr): a long word or URL in the hidden copy must not widen the field */
+.amber-text-area__box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.amber-text-area__input,
+.amber-text-area__box::after {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 12px var(--amber-space-4);
+  border: 1px solid var(--amber-raised);
+  border-radius: var(--amber-radius-md);
+  font-family: inherit;
+  font-size: var(--amber-type-body-size);
+  line-height: var(--amber-type-body-line-height);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.amber-text-area__input {
+  min-height: var(--amber-space-12);
+  background: var(--amber-card);
+  color: var(--amber-text-primary);
+  resize: vertical;
+  transition:
+    border-color var(--amber-duration-fast) var(--amber-easing),
+    box-shadow var(--amber-duration-fast) var(--amber-easing);
+}
+
+.amber-text-area__input::placeholder {
+  color: var(--amber-text-muted);
+  opacity: 1;
+}
+
+/* auto-grow: a hidden copy of the text (plus a space, so a trailing line break counts) sizes the
+   grid cell, and the textarea fills it; it never scrolls or resizes itself */
+.amber-text-area--auto-grow .amber-text-area__box::after {
+  content: attr(data-value) ' ';
+  visibility: hidden;
+}
+
+.amber-text-area--auto-grow .amber-text-area__input {
+  overflow: hidden;
+  resize: none;
+}
+
+.amber-text-area--error .amber-text-area__input {
+  border-color: var(--amber-error);
+}
+
+/* focus: wins over the error border */
+.amber-text-area__input:focus-visible,
+.amber-text-area.amber-is-focus .amber-text-area__input {
+  border-color: var(--amber-accent-500);
+  outline: none;
+  box-shadow: var(--amber-focus-ring);
+}
+
+.amber-text-area__input:disabled {
+  border-color: var(--amber-card);
+  background: var(--amber-base);
+  color: var(--amber-text-muted);
+  cursor: not-allowed;
+  resize: none;
 }
 
 /* switch, checkbox and radio: shared row */
