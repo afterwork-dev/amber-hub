@@ -962,7 +962,7 @@
   flex-direction: column;
   gap: var(--amber-space-4);
   max-height: calc(100dvh - 32px);
-  padding: var(--amber-space-8);
+  padding: var(--amber-dialog-padding, var(--amber-space-8));
 }
 
 .amber-dialog__title {
@@ -975,8 +975,9 @@
 
 .amber-dialog__body {
   min-height: 0;
-  margin: calc(-1 * var(--amber-space-1)) calc(-1 * var(--amber-space-8));
-  padding: var(--amber-space-1) var(--amber-space-8);
+  margin: calc(-1 * var(--amber-space-1))
+    calc(-1 * var(--amber-dialog-padding, var(--amber-space-8)));
+  padding: var(--amber-space-1) var(--amber-dialog-padding, var(--amber-space-8));
   overflow-y: auto;
   overscroll-behavior: contain;
   color: var(--amber-text-secondary);
@@ -1000,10 +1001,48 @@
   margin-right: auto;
 }
 
-/* on phones it takes its own row, so Cancel and Save stay together at the end below it */
+/*
+ * On phones a dialog is a bottom sheet: full width, anchored to the bottom edge where the thumb
+ * is, with only its top corners rounded. The panel keeps clear of the home indicator (safe area),
+ * and the actions share the row, so Cancel and Save are both large, easy targets.
+ */
 @media (max-width: 767.98px) {
-  .amber-dialog__actions-start {
+  .amber-dialog,
+  .amber-dialog--lg {
+    --amber-dialog-padding: var(--amber-space-6);
+    margin: auto 0 0;
+    width: 100%;
+    max-height: calc(100dvh - var(--amber-space-6));
+    border-radius: var(--amber-radius-xl) var(--amber-radius-xl) 0 0;
+    animation-name: amber-sheet-in;
+  }
+
+  .amber-dialog__panel {
+    max-height: calc(100dvh - var(--amber-space-6));
+    padding-bottom: calc(var(--amber-space-6) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .amber-dialog__actions > * {
+    flex: 1 1 0;
+  }
+
+  /* the start action takes its own row, so Cancel and Save stay together below it */
+  .amber-dialog__actions > .amber-dialog__actions-start {
     flex-basis: 100%;
+  }
+
+  .amber-dialog__actions-start > * {
+    flex: 1 1 0;
+  }
+}
+
+@keyframes amber-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
   }
 }
 
