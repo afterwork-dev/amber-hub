@@ -1,17 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import type { AppManager, AppRouteHandler, RouteContext } from '@amber-hub/app-sdk/backend'
+import type {
+  AppManager,
+  AppRouteHandler,
+  FileAccessHandler,
+  RouteContext,
+} from '@amber-hub/app-sdk/backend'
 import init from '../index'
 import { memoryStorage } from './memoryStorage'
 
 function start() {
   const routes = new Map<string, AppRouteHandler>()
+  let fileAccess: FileAccessHandler | undefined
   const appManager: AppManager = {
     storage: memoryStorage(),
     registerRoute(method, path, handler) {
       routes.set(`${method} ${path}`, handler as AppRouteHandler)
     },
     registerTool() {},
-    registerFileAccess() {},
+    registerFileAccess(handler) {
+      fileAccess = handler
+    },
   }
   init(appManager)
   const call = async (route: string, context: Partial<RouteContext> = {}) => {
@@ -24,7 +32,7 @@ function start() {
       ...context,
     })
   }
-  return { routes, call }
+  return { routes, call, fileAccess }
 }
 
 describe('notes backend', () => {
@@ -36,6 +44,20 @@ describe('notes backend', () => {
       'PUT /page',
       'DELETE /page',
     ])
+  })
+
+  it('keeps pictures to whoever added them', () => {
+    const { fileAccess } = start()
+    const file = {
+      id: 'f1',
+      name: 'chart.png',
+      contentType: 'image/png',
+      size: 4,
+      createdAt: '2026-12-14T10:00:00.000Z',
+      uploadedBy: 'u1',
+    }
+    expect(fileAccess?.({ action: 'read', user: { id: 'u1', username: 'alice' }, file })).toBe(true)
+    expect(fileAccess?.({ action: 'read', user: { id: 'u2', username: 'bob' }, file })).toBe(false)
   })
 
   it('creates, lists, reads, changes and deletes a page', async () => {
@@ -50,7 +72,10 @@ describe('notes backend', () => {
     expect(await call('PUT /page', { query: { id: page.id }, body: { body: 'y' } })).toMatchObject({
       page: { body: 'y' },
     })
-    expect(await call('DELETE /page', { query: { id: page.id } })).toEqual({ deleted: [page.id] })
+    expect(await call('DELETE /page', { query: { id: page.id } })).toEqual({
+      deleted: [page.id],
+      pictures: [],
+    })
     expect(await call('GET /page', { query: { id: page.id } })).toEqual({ page: null })
   })
 

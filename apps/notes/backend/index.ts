@@ -1,4 +1,5 @@
 import type { AppBackendInit } from '@amber-hub/app-sdk/backend'
+import { canAccessFile } from './files'
 import { createPage, deletePage, getPage, listPages, updatePage } from './pages'
 import { requireId, validateNewPage, validatePageChanges } from './validation'
 
@@ -31,6 +32,8 @@ const init: AppBackendInit = (appManager) => {
   appManager.registerRoute('DELETE', '/page', (context) =>
     deletePage(storage, context.user, requireId(context.query)),
   )
+
+  appManager.registerFileAccess(canAccessFile)
 }
 
 export default init

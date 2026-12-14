@@ -53,6 +53,7 @@ export function fakeApi(initial: PageSummary[] = []) {
       doomed.forEach((gone) => pages.delete(gone))
       return doomed
     }),
+    uploadPicture: vi.fn(async (file: File) => `/resources/notes/files/${file.name}-id`),
   } satisfies NotesApi
   return { api, pages }
 }

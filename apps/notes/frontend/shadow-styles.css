@@ -64,6 +64,19 @@
   white-space: nowrap;
 }
 
+.notes-editor__writer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--amber-space-2);
+}
+
+.notes-editor__pictures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--amber-space-2) var(--amber-space-4);
+}
+
 .notes-view__body,
 .notes-editor__preview {
   padding-bottom: var(--amber-space-12);

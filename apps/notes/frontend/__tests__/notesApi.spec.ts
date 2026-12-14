@@ -48,8 +48,34 @@ describe('notesApi', () => {
       body: { body: 'x' },
     })
 
-    fetch = respondWith({ deleted: ['n', 'm'] })
+    fetch = respondWith({ deleted: ['n', 'm'], pictures: [] })
     expect(await api.deletePage('n')).toEqual(['n', 'm'])
     expect(request(fetch).method).toBe('DELETE')
+  })
+
+  it('deletes the pictures only the deleted pages showed, shrugging off failures', async () => {
+    const fetch = vi.fn(async (url: string, init?: RequestInit) =>
+      init?.method === 'DELETE' && url.includes('/files/p2')
+        ? new Response('down', { status: 503 })
+        : new Response(
+            JSON.stringify({ success: true, data: { deleted: ['n'], pictures: ['p1', 'p2'] } }),
+          ),
+    )
+    vi.stubGlobal('fetch', fetch)
+    expect(await api.deletePage('n')).toEqual(['n'])
+    expect(fetch.mock.calls.map(([url, init]) => `${init?.method} ${url}`)).toEqual([
+      'DELETE /app-api/notes/page?id=n',
+      'DELETE /resources/notes/files/p1',
+      'DELETE /resources/notes/files/p2',
+    ])
+  })
+
+  it('uploads a picture and gives its address', async () => {
+    const fetch = respondWith({ id: 'p1', url: '/resources/notes/files/p1' })
+    const file = new File(['x'], 'chart.png', { type: 'image/png' })
+    expect(await api.uploadPicture(file)).toBe('/resources/notes/files/p1')
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('/resources/notes/files?name=chart.png')
+    expect(init.body).toBe(file)
   })
 })
