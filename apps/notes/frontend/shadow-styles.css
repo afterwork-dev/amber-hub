@@ -1,0 +1,70 @@
+:host {
+  display: block;
+}
+
+/* One pane at a time below 720px of app width (NotesApp decides), the list and the page side by
+   side from there. The page scrolls with the Hub's page; the list stays in view beside it. */
+.notes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--amber-space-6);
+  align-items: start;
+}
+
+.notes--two-pane {
+  grid-template-columns: 280px minmax(0, 1fr);
+}
+
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--amber-space-4);
+  min-width: 0;
+}
+
+.notes--two-pane .notes__list {
+  position: sticky;
+  top: var(--amber-space-6);
+  max-height: calc(100dvh - 2 * var(--amber-space-6));
+}
+
+/* A long list scrolls on its own, below the header and the filter. */
+.notes--two-pane .notes-list__pages {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.notes__page {
+  min-width: 0;
+}
+
+.notes-view,
+.notes-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--amber-space-6);
+  max-width: 760px;
+}
+
+.notes-editor {
+  gap: var(--amber-space-4);
+}
+
+.notes-editor__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--amber-space-4);
+}
+
+.notes-editor__status {
+  flex: 1;
+  min-width: 0;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.notes-view__body,
+.notes-editor__preview {
+  padding-bottom: var(--amber-space-12);
+}
