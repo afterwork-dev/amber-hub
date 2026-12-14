@@ -20,6 +20,7 @@ const components: Record<string, () => Promise<RouteComponent>> = {
   '/components/menu': () => import('./pages/MenuPage.vue'),
   '/components/segmented-control': () => import('./pages/SegmentedControlPage.vue'),
   '/components/page-header': () => import('./pages/PageHeaderPage.vue'),
+  '/components/markdown': () => import('./pages/MarkdownPage.vue'),
   '/layouts/app-view': () => import('./pages/AppViewPage.vue'),
   '/layouts/app-shell': () => import('./pages/AppShellPage.vue'),
   '/layouts/dashboard': () => import('./pages/DashboardPage.vue'),
