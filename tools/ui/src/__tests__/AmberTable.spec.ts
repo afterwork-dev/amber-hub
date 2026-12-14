@@ -61,6 +61,30 @@ describe('AmberTable', () => {
     expect(cells[2]!.classes()).not.toContain('amber-table__cell--wrap')
   })
 
+  it('stacks rows on phones only when asked, labelling each cell and marking empty ones', () => {
+    expect(mountTable().classes()).not.toContain('amber-table--stack-phone')
+    const wrapper = mountTable({ stackOnPhone: true })
+    expect(wrapper.classes()).toContain('amber-table--stack-phone')
+    const cells = wrapper.findAll('tbody tr')[2]!.findAll('td')
+    expect(cells.map((cell) => cell.attributes('data-label'))).toEqual([
+      'Name',
+      'Value',
+      'Location',
+    ])
+    expect(cells[0]!.classes()).not.toContain('amber-table__cell--empty')
+    expect(cells[1]!.classes()).toContain('amber-table__cell--empty')
+  })
+
+  it('never marks a cell empty when a slot renders it', () => {
+    const wrapper = mountTable(
+      { stackOnPhone: true },
+      { 'cell-amountCents': () => h('span', 'n/a') },
+    )
+    const cell = wrapper.findAll('tbody tr')[2]!.findAll('td')[1]!
+    expect(cell.text()).toBe('n/a')
+    expect(cell.classes()).not.toContain('amber-table__cell--empty')
+  })
+
   it('can hide the caption visually', () => {
     const wrapper = mountTable({ hideCaption: true })
     expect(wrapper.get('caption').classes()).toContain('amber-table__caption--hidden')

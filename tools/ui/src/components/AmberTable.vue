@@ -20,6 +20,7 @@ const props = withDefaults(defineProps<AmberTableProps<T>>(), {
   emptyDescription: undefined,
   loadingLabel: 'Loading',
   retryLabel: 'Try again',
+  stackOnPhone: false,
 })
 
 // One column is sorted at a time. Works without a binding; bind `v-model:sort` to set or read it.
@@ -113,6 +114,11 @@ function toggleSort(column: AmberTableColumn<T>) {
   sort.value = { key: column.key, order: sortOrder(column) === 'asc' ? 'desc' : 'asc' }
 }
 
+// A cell with nothing to show; a stacked row leaves out its line rather than show a bare label.
+function isEmptyCell(column: AmberTableColumn<T>, row: T): boolean {
+  return !slots[`cell-${column.key}`] && display(cellValue(column, row)) === ''
+}
+
 function columnClasses(column: AmberTableColumn<T>) {
   return {
     'amber-table__cell--numeric': column.numeric,
@@ -124,7 +130,10 @@ function columnClasses(column: AmberTableColumn<T>) {
 </script>
 
 <template>
-  <div class="amber-table" :class="{ 'amber-table--interactive': interactive }">
+  <div
+    class="amber-table"
+    :class="{ 'amber-table--interactive': interactive, 'amber-table--stack-phone': stackOnPhone }"
+  >
     <table class="amber-table__table">
       <caption
         class="amber-table__caption"
@@ -194,7 +203,11 @@ function columnClasses(column: AmberTableColumn<T>) {
             v-for="column in columns"
             :key="column.key"
             class="amber-table__cell"
-            :class="columnClasses(column)"
+            :class="[
+              columnClasses(column),
+              { 'amber-table__cell--empty': isEmptyCell(column, row) },
+            ]"
+            :data-label="column.title"
           >
             <slot :name="`cell-${column.key}`" :row="row" :value="cellValue(column, row)">
               {{ display(cellValue(column, row)) }}

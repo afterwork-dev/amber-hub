@@ -5,6 +5,7 @@
     row-key="id"
     caption="API keys"
     hide-caption
+    stack-on-phone
     :loading="loading"
     :error="error"
     loading-label="Loading your API keys"
