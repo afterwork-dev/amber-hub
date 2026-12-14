@@ -1,7 +1,7 @@
 {
   "name": "Amber Hub",
   "short_name": "Amber Hub",
-  "description": "Your personal finance hub",
+  "description": "Your personal hub",
   "id": "/",
   "start_url": "/",
   "scope": "/",
