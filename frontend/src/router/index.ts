@@ -7,6 +7,7 @@ import ApiKeyPage from '../pages/settings/ApiKeyPage.vue'
 import RegisterPage from '../pages/register/RegisterPage.vue'
 import LoginPage from '../pages/login/LoginPage.vue'
 import { requireAuth } from './guards/requireAuth'
+import { scrollBehavior } from './scrollBehavior'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -15,7 +16,13 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true },
     children: [
       { path: '', name: 'dashboard', component: DashboardPage },
-      { path: 'apps/:appId', name: 'app-view', component: AppViewPage, props: true },
+      {
+        // Everything after the app id is the app's own path (AppContext.path in the SDK).
+        path: 'apps/:appId/:appPath(.*)?',
+        name: 'app-view',
+        component: AppViewPage,
+        props: (route) => ({ appId: String(route.params.appId) }),
+      },
     ],
   },
   {
@@ -39,6 +46,7 @@ const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
+  scrollBehavior,
 })
 
 router.beforeEach(requireAuth)

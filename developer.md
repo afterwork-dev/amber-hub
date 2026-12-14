@@ -176,7 +176,7 @@ through a `blob:` URL — so genuine relative `import`s inside it resolve normal
 Your entry file must export two functions:
 
 ```ts
-export function mount(root: ShadowRoot, context: { appId: string }): void
+export function mount(root: ShadowRoot, context: AppContext): void
 export function unmount(root: ShadowRoot): void
 ```
 
@@ -186,8 +186,9 @@ export function unmount(root: ShadowRoot): void
 - **`unmount(root)`** is called once, before the Hub mounts a different App or when the user
   navigates away. Tear down whatever `mount` created — unmount your framework's app instance,
   clear timers/listeners/watchers — so nothing outlives the visit.
-- **`context`** currently only carries `{ appId: string }`. More fields may be added later;
-  ignore keys you don't recognize rather than validating the object's exact shape.
+- **`context`** carries your `appId` and your App's own address (`path`, `navigate`,
+  `onPathChange`, see [Paths inside your App](#paths-inside-your-app)). More fields may be
+  added later; ignore keys you don't recognize rather than validating the object's exact shape.
 - Your module is loaded fresh on every visit to the App view page — don't assume `mount` runs
   only once globally; a user can navigate away and back.
 
@@ -202,6 +203,40 @@ The Hub, in turn, guarantees:
 
 `@amber-hub/app-sdk` exports these signatures as types (`AppMount`, `AppUnmount`, `AppContext`),
 so your own tooling flags a mismatch at compile time.
+
+### Paths inside your App
+
+Everything after `/apps/{appId}` in the Hub address belongs to your App. That gives each of your
+screens an address of its own, so a bookmark, a reload or a shared link opens it again, and the
+browser's back and forward buttons move between your screens.
+
+- **`context.path`** is your App's part of the address, query and hash included, always starting
+  with `/`: at `/apps/notes` it's `/`, at `/apps/notes/n/42?edit=1` it's `/n/42?edit=1`. It stays
+  percent-encoded, as in the address bar. It's live, so read it when you need it.
+- **`context.navigate(path, { replace })`** moves the Hub to another of your paths and adds a
+  history entry, or replaces the current one with `replace: true` (handy for a filter that
+  follows what the user types). The path must start with `/`. Your App stays mounted.
+- **`context.onPathChange(listener)`** tells you about every new path while you're mounted: after
+  `navigate`, after back and forward, and when the Hub's own menu link sends the user back to
+  your start page. It returns a function that stops listening; listeners end with the visit.
+
+```ts
+export const mount: AppMount = (root, context) => {
+  const show = (path: string) => {
+    const match = /^\/n\/([^/?#]+)/.exec(path)
+    render(root, match ? { note: decodeURIComponent(match[1]) } : { list: true })
+  }
+  show(context.path)
+  context.onPathChange(show)
+  // later, when the user picks a note:
+  // context.navigate(`/n/${encodeURIComponent(id)}`)
+}
+```
+
+Move between your screens with `navigate`. A plain `<a href>` in your shadow root loads the whole
+Hub again, which unmounts and remounts your App. A new path starts at the top of the page, and
+back and forward return to where the user was; a change of only the query or hash leaves the
+scroll alone.
 
 ### Shadow DOM styling
 
