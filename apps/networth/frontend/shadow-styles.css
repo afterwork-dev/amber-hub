@@ -65,16 +65,16 @@
   margin-block-start: calc(var(--amber-type-caption-line-height) + var(--amber-space-2));
 }
 
-/* On phones, the name shares a row with Remove, the category takes a row of its own, and the
-   amount shares one with a narrow quantity, so amounts and category names still fit. A hairline
-   keeps one entry apart from the next. */
+/* On phones, the name shares a row with Remove and takes all of it but Remove's 48px, the
+   category takes a row of its own, and the amount shares one with a 96px quantity, so amounts and
+   category names still fit. A hairline keeps one entry apart from the next. */
 @media (max-width: 767.98px) {
   .networth-entry {
-    grid-template-columns: minmax(0, 1fr) 96px;
+    grid-template-columns: minmax(0, 1fr) 32px 48px;
     grid-template-areas:
-      'name remove'
-      'category category'
-      'amount quantity';
+      'name name remove'
+      'category category category'
+      'amount quantity quantity';
   }
 
   .networth-entry__name {
