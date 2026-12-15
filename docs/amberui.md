@@ -855,6 +855,31 @@ a "New" button, or an asset's name with Back and a "more" menu.
   sideways in its own box.
 - **Rule:** a 1px raised hairline with 24px above and below.
 
+### 4.20 Tree [derived]
+
+A nested list of pages that opens and closes level by level, such as the pages of a notebook.
+Its rows follow the drawer's nav items (4.10), a size smaller, since a tree is usually long.
+
+- **Row:** 36px tall (44px on phones), `radius-sm`, body text-secondary on one line, cut with
+  an ellipsis. Each level is indented 16px. Hover: raised fill. Active: accent-tint fill,
+  accent-400 text at weight 600, `aria-current="page"`.
+- **Toggle:** an entry with children starts with a 16px chevron-right in text-muted (text-primary
+  on hover), in a 24px box (32px on phones), that turns down when it's open. Entries without
+  children get an empty box of the same size, so the titles line up. A list with no nesting at
+  all, such as filter results, has no boxes.
+- **Description:** an optional second line in caption text-muted, also cut with an ellipsis,
+  such as where an entry sits when the list is filtered.
+- **Behaviour:** the toggle opens and closes the entry; the title selects it. The tree keeps no
+  page state of its own: the caller says which entry is active and which are open.
+- **Accessibility:** a list (`<ul>`, nested lists with `role="group"`) of buttons. The toggle has
+  `aria-expanded` and an "Expand …"/"Collapse …" label.
+
+- **Tree details** [derived]:
+  - `AmberTree` takes `items` (each an `AmberTreeItem` with `id`, `label`, optional
+    `description` and `children`), `activeId` and an optional `ariaLabel`. `v-model:expanded`
+    is the list of open ids (default none); it emits `select` with the id of a picked entry;
+  - it has no fill or padding: it sits in the panel or card that holds it.
+
 ## 5. Utilities
 
 A small set of utility classes in `styles.css` covers spacing, flex layout and text, so screens

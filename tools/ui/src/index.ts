@@ -51,6 +51,9 @@ export { default as AmberAccountSwitcher } from './components/AmberAccountSwitch
 export type { AmberAccountSwitcherProps } from './components/AmberAccountSwitcher.vue'
 export { default as AmberAppShell } from './components/AmberAppShell.vue'
 export type { AmberAppShellProps } from './components/AmberAppShell.vue'
+export { default as AmberTree } from './components/AmberTree.vue'
+export type { AmberTreeProps } from './components/AmberTree.vue'
+export type { AmberTreeItem } from './components/tree'
 export { default as AmberTable } from './components/AmberTable.vue'
 export type {
   AmberTableColumn,

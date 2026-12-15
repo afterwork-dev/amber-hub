@@ -1468,6 +1468,131 @@
   }
 }
 
+/* tree: a nested list of pages. Rows follow the drawer's nav items, a size smaller. */
+.amber-tree,
+.amber-tree__group {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.amber-tree__row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--amber-space-1);
+  min-height: 36px;
+  padding-inline: calc(var(--amber-tree-level, 0) * var(--amber-space-4) + var(--amber-space-1))
+    var(--amber-space-2);
+  border-radius: var(--amber-radius-sm);
+  color: var(--amber-text-secondary);
+  transition:
+    background-color var(--amber-duration-fast) var(--amber-easing),
+    color var(--amber-duration-fast) var(--amber-easing);
+}
+
+.amber-tree__row:is(:hover, .amber-is-hover) {
+  background: var(--amber-raised);
+}
+
+.amber-tree__row--active,
+.amber-tree__row--active:is(:hover, .amber-is-hover) {
+  background: var(--amber-accent-tint);
+  color: var(--amber-accent-400);
+}
+
+.amber-tree__row--active .amber-tree__title {
+  font-weight: 600;
+}
+
+.amber-tree__toggle,
+.amber-tree__spacer {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.amber-tree--flat .amber-tree__spacer {
+  display: none;
+}
+
+.amber-tree__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--amber-radius-sm);
+  background: none;
+  color: var(--amber-text-muted);
+  cursor: pointer;
+}
+
+.amber-tree__toggle:is(:hover, .amber-is-hover) {
+  color: var(--amber-text-primary);
+}
+
+.amber-tree__toggle svg {
+  transition: transform var(--amber-duration-fast) var(--amber-easing);
+}
+
+.amber-tree__toggle--expanded svg {
+  transform: rotate(90deg);
+}
+
+.amber-tree__label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 6px var(--amber-space-1);
+  border: 0;
+  border-radius: var(--amber-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.amber-tree__toggle:is(:focus-visible, .amber-is-focus),
+.amber-tree__label:is(:focus-visible, .amber-is-focus) {
+  outline: 1px solid var(--amber-accent-500);
+  box-shadow: var(--amber-focus-ring);
+}
+
+/* A title is free text: one line, cut with an ellipsis rather than widening the list. */
+.amber-tree__title,
+.amber-tree__description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.amber-tree__title {
+  font-size: var(--amber-type-body-size);
+  line-height: var(--amber-type-body-line-height);
+}
+
+.amber-tree__description {
+  color: var(--amber-text-muted);
+  font-size: var(--amber-type-caption-size);
+  line-height: var(--amber-type-caption-line-height);
+}
+
+/* Phones get the drawer's 44px rows and a bigger target for the chevron. */
+@media (max-width: 767.98px) {
+  .amber-tree__row {
+    min-height: 44px;
+  }
+
+  .amber-tree__toggle,
+  .amber-tree__spacer {
+    width: 32px;
+    height: 32px;
+  }
+}
+
 /* table */
 .amber-table {
   box-sizing: border-box;
