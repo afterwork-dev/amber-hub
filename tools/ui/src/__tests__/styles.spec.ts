@@ -59,6 +59,22 @@ describe('styles.css', () => {
     )
   })
 
+  it('styles Markdown under .amber-markdown, before the utilities', () => {
+    const rule = (selector: string) => {
+      const start = css.indexOf(`${selector} {`)
+      expect(start).toBeGreaterThanOrEqual(0)
+      return css.slice(start, css.indexOf('}', start))
+    }
+    expect(rule('.amber-markdown')).toContain('color: var(--amber-text-secondary)')
+    expect(rule('.amber-markdown h2')).toContain('font-size: 28px')
+    expect(rule('.amber-markdown a')).toContain('text-decoration-color: var(--amber-border)')
+    expect(rule('.amber-markdown pre')).toContain('overflow-x: auto')
+    expect(rule('.amber-markdown img')).toContain('max-width: 100%')
+    expect(rule('.amber-markdown__table')).toContain('overflow-x: auto')
+    expect(rule('.amber-markdown__task--done')).toContain('background: var(--amber-accent-500)')
+    expect(css.indexOf('.amber-markdown {')).toBeLessThan(css.indexOf('.amber-grid {'))
+  })
+
   it('shrinks an icon-only-on-phone button to its icon only inside a phone-size shell', () => {
     const scope = '.amber-app-shell--phone .amber-button--icon-only-on-phone'
     expect(css).toContain(`${scope} {\n  width: var(--amber-space-12);\n  padding: 0;\n}`)

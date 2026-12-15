@@ -81,3 +81,5 @@ export type {
   AmberSegmentedControlProps,
   AmberSegmentedItem,
 } from './components/AmberSegmentedControl.vue'
+export { default as AmberMarkdown } from './components/AmberMarkdown.vue'
+export type { AmberMarkdownProps } from './components/AmberMarkdown.vue'
