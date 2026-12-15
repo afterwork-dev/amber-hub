@@ -15,6 +15,8 @@ export function useAssetList() {
   const assets = ref<InvestmentIncomeAsset[]>([])
   const loading = ref(false)
   const error = ref<string | null>(null)
+  /** Whether a load has succeeded yet: until then, an empty list says nothing. */
+  const loaded = ref(false)
 
   async function loadAssets(): Promise<void> {
     loading.value = true
@@ -23,6 +25,7 @@ export function useAssetList() {
     try {
       const result = await callAppApi<{ assets: InvestmentIncomeAsset[] }>('investment-income', 'GET', '/assets')
       assets.value = [...result.assets].sort(compareAssets)
+      loaded.value = true
     } catch {
       error.value = LOAD_FAILED
     } finally {
@@ -39,5 +42,5 @@ export function useAssetList() {
     assets.value = assets.value.filter((asset) => asset.id !== id)
   }
 
-  return { assets, loading, error, loadAssets, addAsset, removeAsset }
+  return { assets, loading, error, loaded, loadAssets, addAsset, removeAsset }
 }

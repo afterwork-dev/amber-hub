@@ -7,7 +7,7 @@ import InvestmentIncomeApp from './InvestmentIncomeApp.vue'
 
 let instance: App | null = null
 
-export const mount: AppMount = (root) => {
+export const mount: AppMount = (root, context) => {
   // The Hub's document styles don't cross the shadow boundary, so AmberUI's component styles are
   // inlined here. Its tokens are custom properties, which do inherit from the Hub.
   const style = document.createElement('style')
@@ -19,7 +19,8 @@ export const mount: AppMount = (root) => {
 
   // The toast host sits above the app, so the app's own setup can call useToast().
   instance = createApp({
-    render: () => h(AmberToastHost, null, () => h(InvestmentIncomeApp, { host: root.host })),
+    render: () =>
+      h(AmberToastHost, null, () => h(InvestmentIncomeApp, { host: root.host, context })),
   })
   instance.mount(mountPoint)
 }
