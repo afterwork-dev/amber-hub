@@ -24,7 +24,7 @@ describe('page registry', () => {
     ])
   })
 
-  it('has the Buttons, Text input & select, Switch, checkbox & radio, Card, badge & feedback, Dialog, Top bar & drawer, Table, Toast, Menu, Segmented control, Page header and Tree Components pages and the App shell, Dashboard, Form and App view Layouts pages', () => {
+  it('has the Buttons, Text input & select, Switch, checkbox & radio, Card, badge & feedback, Dialog, Top bar & drawer, Table, Toast, Menu, Segmented control, Page header, Markdown and Tree Components pages and the App shell, Dashboard, Form and App view Layouts pages', () => {
     expect(pages.filter((page) => page.group === 'Components')).toEqual([
       { group: 'Components', title: 'Buttons', path: '/components/buttons' },
       { group: 'Components', title: 'Text input & select', path: '/components/text-input' },
@@ -41,6 +41,7 @@ describe('page registry', () => {
         path: '/components/segmented-control',
       },
       { group: 'Components', title: 'Page header', path: '/components/page-header' },
+      { group: 'Components', title: 'Markdown', path: '/components/markdown' },
       { group: 'Components', title: 'Tree', path: '/components/tree' },
     ])
     expect(pages.filter((page) => page.group === 'Layouts')).toEqual([

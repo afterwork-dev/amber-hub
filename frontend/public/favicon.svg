@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#111111"/>
+  <!-- an amber gem: table on top, crown, pavilion to a point -->
+  <g transform="translate(256 262)">
+    <polygon points="-62,-108 62,-108 132,-38 0,128 -132,-38" fill="#FF8C00"/>
+    <polygon points="-62,-108 62,-108 36,-38 -36,-38" fill="#FFA733"/>
+    <polygon points="-62,-108 -36,-38 -132,-38" fill="#FFB85C"/>
+    <polygon points="62,-108 132,-38 36,-38" fill="#FF9A1F"/>
+    <polygon points="-132,-38 -36,-38 0,128" fill="#E67A00"/>
+    <polygon points="132,-38 36,-38 0,128" fill="#CC6A00"/>
+  </g>
+</svg>

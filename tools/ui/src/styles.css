@@ -2331,6 +2331,212 @@
 }
 
 /*
+ * markdown: formatted text from Markdown, such as a note (docs/amberui.md 4.19). The rules reach
+ * the elements markdown-it writes, so they're scoped under .amber-markdown.
+ */
+.amber-markdown {
+  color: var(--amber-text-secondary);
+  font-size: var(--amber-type-body-size);
+  line-height: var(--amber-type-body-line-height);
+  overflow-wrap: break-word;
+}
+
+.amber-markdown :is(p, ul, ol, blockquote, pre, .amber-markdown__table) {
+  margin: 0 0 var(--amber-space-4);
+}
+
+.amber-markdown :is(h2, h3, h4, h5, h6) {
+  margin: var(--amber-space-6) 0 var(--amber-space-2);
+  color: var(--amber-text-primary);
+  font-weight: 600;
+}
+
+/* headings sit one level down (# is an h2), since the page title owns the h1 */
+.amber-markdown h2 {
+  margin-top: var(--amber-space-8);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 36px;
+}
+
+.amber-markdown h3 {
+  font-size: var(--amber-type-subheading-size);
+  line-height: var(--amber-type-subheading-line-height);
+}
+
+.amber-markdown h4 {
+  font-size: 18px;
+  line-height: 26px;
+}
+
+.amber-markdown :is(h5, h6) {
+  font-size: var(--amber-type-body-size);
+  line-height: var(--amber-type-body-line-height);
+}
+
+.amber-markdown > :first-child {
+  margin-top: 0;
+}
+
+.amber-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.amber-markdown :is(strong, b) {
+  color: var(--amber-text-primary);
+  font-weight: 600;
+}
+
+.amber-markdown a {
+  color: var(--amber-text-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--amber-border);
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--amber-duration-fast) var(--amber-easing);
+}
+
+.amber-markdown a:hover {
+  text-decoration-color: var(--amber-accent-500);
+}
+
+.amber-markdown a:focus-visible {
+  border-radius: 4px;
+  outline: 1px solid var(--amber-accent-500);
+  box-shadow: var(--amber-focus-ring);
+}
+
+/* lists: nested lists sit 4px below their item */
+.amber-markdown :is(ul, ol) {
+  padding-left: var(--amber-space-6);
+}
+
+.amber-markdown li + li,
+.amber-markdown li > :is(ul, ol) {
+  margin-top: var(--amber-space-1);
+}
+
+.amber-markdown li > :is(ul, ol, p:last-child) {
+  margin-bottom: 0;
+}
+
+.amber-markdown li::marker {
+  color: var(--amber-text-muted);
+}
+
+/* task items: a 16px box in place of the bullet, filled with a check when done */
+.amber-markdown .amber-markdown__task-item {
+  position: relative;
+  list-style: none;
+}
+
+.amber-markdown__task {
+  position: absolute;
+  top: 4px;
+  left: calc(-1 * var(--amber-space-6));
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--amber-border);
+  border-radius: 5px;
+}
+
+.amber-markdown__task--done {
+  border-color: var(--amber-accent-500);
+  background: var(--amber-accent-500);
+}
+
+/* the check: two borders of a rotated box, in on-accent */
+.amber-markdown__task--done::after {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  width: 4px;
+  height: 7px;
+  border: solid var(--amber-on-accent);
+  border-width: 0 2px 2px 0;
+  content: '';
+  transform: rotate(45deg);
+}
+
+.amber-markdown blockquote {
+  padding: 0 0 0 var(--amber-space-4);
+  border-left: 3px solid var(--amber-border);
+  border-radius: 2px;
+}
+
+.amber-markdown hr {
+  margin: var(--amber-space-6) 0;
+  border: 0;
+  border-top: 1px solid var(--amber-raised);
+}
+
+/* code: the system monospace stack, which loads no font */
+.amber-markdown :is(code, pre) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+}
+
+.amber-markdown :not(pre) > code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--amber-raised);
+  color: var(--amber-text-primary);
+  font-size: 0.875em;
+}
+
+.amber-markdown pre {
+  padding: var(--amber-space-4);
+  overflow-x: auto;
+  border: 1px solid var(--amber-raised);
+  border-radius: var(--amber-radius-md);
+  background: var(--amber-card);
+  color: var(--amber-text-primary);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.amber-markdown pre code {
+  font-size: inherit;
+}
+
+/* images sit in a paragraph, which keeps the gap below them */
+.amber-markdown img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--amber-radius-md);
+}
+
+/* table: a wide one scrolls sideways in its own box */
+.amber-markdown__table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.amber-markdown table {
+  border-collapse: collapse;
+  overflow-wrap: normal;
+}
+
+.amber-markdown :is(th, td) {
+  padding: var(--amber-space-2) 12px;
+  border: 1px solid var(--amber-raised);
+  text-align: left;
+  vertical-align: top;
+}
+
+.amber-markdown th {
+  background: var(--amber-card);
+  color: var(--amber-text-primary);
+  font-weight: 600;
+}
+
+/* like the table component: headers and right-aligned (number) columns never wrap */
+.amber-markdown th,
+.amber-markdown td[style*='right'] {
+  white-space: nowrap;
+}
+
+/*
  * Layout and text utilities (docs/amberui.md section 5). Small, token-only helpers for spacing,
  * flex layout and text, so screens and apps don't need a framework's helper classes.
  * Spacing utilities use the 4px scale: the number is the --amber-space-N token, so amber-mb-4 is
