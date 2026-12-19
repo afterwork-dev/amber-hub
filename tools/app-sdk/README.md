@@ -61,6 +61,12 @@ export const unmount: AppUnmount = (root) => {
 }
 ```
 
+`context` also gives your App addresses of its own inside the Hub: `context.path` is
+everything after `/apps/{appId}` (`/` on your start page), `context.navigate('/n/42')` moves
+there without remounting, and `context.onPathChange(listener)` reports every new path, back and
+forward included. See
+[developer.md](../../developer.md#paths-inside-your-app).
+
 `AppMount`/`AppUnmount` match the real Hub's `mount(root, context)` / `unmount(root)`
 invocation exactly — a wrong signature is a compile error in your editor, not a mystery
 once the App is running. See

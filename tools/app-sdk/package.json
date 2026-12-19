@@ -1,7 +1,7 @@
 {
   "name": "@amber-hub/app-sdk",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "type": "module",
   "exports": {

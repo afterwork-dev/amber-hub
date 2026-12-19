@@ -4,6 +4,20 @@ All notable changes to `@amber-hub/app-sdk` are documented here, mapped to the d
 App-Hub interface revision each version targets (developer.md is unversioned itself, so this
 is the practical way to tell which contract a given SDK version was built against).
 
+## 0.5.0 — 2026-12-14
+
+Gives every App addresses of its own inside the Hub. Additive only — Apps built against 0.4.0
+keep working unchanged.
+
+- `AppContext` (the `context` passed to `mount`) gains `path`, `navigate(path, options?)` and
+  `onPathChange(listener)`. `path` is everything after `/apps/{appId}` in the Hub address, so an
+  App's screens can be bookmarked, reloaded and reached with back and forward. `navigate` moves
+  to another of the App's paths without remounting it; `onPathChange` reports every new path.
+- New export (`@amber-hub/app-sdk/frontend`): `AppNavigateOptions`.
+
+Requires a Hub that serves `/apps/{appId}/*`. An older Hub passes only `{ appId }`, so check
+`SDK_VERSION` against the Hub you target.
+
 ## 0.4.0 — 2026-12-14
 
 Adds file storage, for images and other files an App's data refers to. Additive only — Apps

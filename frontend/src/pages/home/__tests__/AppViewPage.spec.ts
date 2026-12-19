@@ -8,7 +8,8 @@ import { useAppsStore } from '../../../stores/appsStore'
 vi.mock('../../../components/apps/AppFrontendHost.vue', () => ({
   default: {
     name: 'AppFrontendHost',
-    props: ['appId', 'entry'],
+    props: ['appId', 'entry', 'path'],
+    emits: ['navigate'],
     template: '<div data-testid="app-frontend-host" />',
   },
 }))
@@ -18,7 +19,12 @@ function createTestRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: '/', name: 'dashboard', component: { template: '<div>Dashboard</div>' } },
-      { path: '/apps/:appId', name: 'app-view', component: AppViewPage, props: true },
+      {
+        path: '/apps/:appId/:appPath(.*)?',
+        name: 'app-view',
+        component: AppViewPage,
+        props: (route) => ({ appId: String(route.params.appId) }),
+      },
     ],
   })
 }
@@ -108,5 +114,45 @@ describe('AppViewPage', () => {
 
     expect(wrapper.text()).toContain('Sample App')
     expect(wrapper.findComponent({ name: 'AppFrontendHost' }).exists()).toBe(false)
+  })
+
+  describe('app paths', () => {
+    async function mountAt(url: string) {
+      const router = createTestRouter()
+      useAppsStore().apps = [
+        { id: 'notes', displayName: 'Notes', frontend: { entry: 'frontend/index.js' } },
+      ]
+      router.push(url)
+      await router.isReady()
+      const wrapper = mount(AppViewPage, {
+        props: { appId: 'notes' },
+        global: { plugins: [router] },
+      })
+      return { router, wrapper, host: () => wrapper.findComponent({ name: 'AppFrontendHost' }) }
+    }
+
+    it("passes the app's own part of the address to the host", async () => {
+      const { router, host } = await mountAt('/apps/notes/n/42?edit=1')
+      expect(host().props('path')).toBe('/n/42?edit=1')
+
+      await router.push('/apps/notes')
+      expect(host().props('path')).toBe('/')
+    })
+
+    it("routes the app's navigate to its own address, pushing or replacing", async () => {
+      const { router, host } = await mountAt('/apps/notes')
+
+      host().vm.$emit('navigate', '/n/42', false)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(router.currentRoute.value.fullPath).toBe('/apps/notes/n/42')
+
+      host().vm.$emit('navigate', '/n/43', true)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(router.currentRoute.value.fullPath).toBe('/apps/notes/n/43')
+
+      router.back()
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      expect(router.currentRoute.value.fullPath).toBe('/apps/notes')
+    })
   })
 })
