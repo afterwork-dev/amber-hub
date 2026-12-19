@@ -3,7 +3,7 @@
 A self-hosted hub for small personal apps. The Hub handles accounts, navigation, storage and an
 [MCP](https://modelcontextprotocol.io) endpoint; apps plug in through a small SDK and get their
 own frontend, backend and data. It ships with three proof of concept / showcase personal-finance apps: **Treasury**,
-**Net Worth** and **Investment Income**.
+**Net Worth** and **Investment Income**, and **Notes**, nested Markdown pages for things like course notes.
 
 > [!WARNING]
 > **Alpha — pre-MVP and not feature-complete.** Amber Hub is under active development and the
@@ -23,7 +23,7 @@ in mind.
 - App platform: apps as workspaces with their own frontend, backend and storage, built and
   shipped with the Hub ([developer.md](developer.md))
 - MCP endpoint with per-user API keys, so an LLM client can read and add data through app tools
-- Treasury, Net Worth and Investment Income apps
+- Treasury, Net Worth, Investment Income and Notes apps
 - Single-container Docker image
 
 **Not there yet**
