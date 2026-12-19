@@ -201,7 +201,7 @@ describe('app file routes', () => {
     })
 
     it('serves a file the app allows, with its type, a sandbox and no stale copies', async () => {
-      const stream = vi.fn(() => Readable.from([Buffer.from([1, 2, 3, 4])]))
+      const stream = vi.fn(async () => Readable.from([Buffer.from([1, 2, 3, 4])]))
       service.openAppFile.mockResolvedValue({
         file: { ...storedFile, name: 'Zinseszins Übersicht.png' },
         stream,
@@ -229,7 +229,7 @@ describe('app file routes', () => {
     })
 
     it('answers 304 without the bytes when the browser’s copy is still the file', async () => {
-      const stream = vi.fn(() => Readable.from([Buffer.from([1, 2, 3, 4])]))
+      const stream = vi.fn(async () => Readable.from([Buffer.from([1, 2, 3, 4])]))
       service.openAppFile.mockResolvedValue({ file: storedFile, stream })
 
       const response = await server.inject({
@@ -243,6 +243,31 @@ describe('app file routes', () => {
       expect(response.statusCode).toBe(304)
       expect(response.rawPayload).toHaveLength(0)
       expect(stream).not.toHaveBeenCalled()
+    })
+
+    it('answers 404 as plain JSON, without the file’s headers, when its bytes are missing', async () => {
+      service.openAppFile.mockResolvedValue({
+        file: storedFile,
+        stream: async () => {
+          throw new AppError(
+            'APP_FILE_NOT_FOUND',
+            'The requested app file could not be found.',
+            404,
+          )
+        },
+      })
+
+      const response = await server.inject({
+        method: 'GET',
+        url: `/resources/notes/files/${storedFile.id}`,
+        headers: cookieHeader(),
+      })
+
+      expect(response.statusCode).toBe(404)
+      expect(response.json().error.errorCode).toBe('APP_FILE_NOT_FOUND')
+      expect(response.headers['content-type']).toMatch(/^application\/json/)
+      expect(response.headers.etag).toBeUndefined()
+      expect(response.headers['content-disposition']).toBeUndefined()
     })
 
     it('answers 404 for a file that is missing or the app doesn’t allow', async () => {

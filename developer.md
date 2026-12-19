@@ -573,7 +573,8 @@ What the Hub guarantees, and what it expects from you:
   Hub's origin. In an `<img>`, images show as usual.
 - **Stored files never change.** The browser may keep a copy (`ETag`, `Cache-Control:
   no-cache`), but asks first each time, so a change in your check applies at once.
-- **Files live in the Hub's database** (GridFS), so they're backed up with your records.
+- **Files live with the rest of the Hub's data**: their bytes in a folder on the Hub's server (a
+  Docker volume), their details in its database. Back up both together.
 
 Failures reject with the SDK's `AppApiError`, carrying `errorCode`.
 

@@ -58,6 +58,12 @@ COPY docker/nginx.conf.template /etc/nginx/templates/nginx.conf.template
 COPY docker/docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 
+# Files apps store (pictures in notes, for example): their bytes live in this folder, their
+# metadata in MongoDB. Mount a volume here, as portainer-stack.yml does, or they go with the
+# container.
+ENV APP_FILES_PATH=/data/app-files
+RUN mkdir -p /data/app-files
+
 ENV PORT=9290
 EXPOSE 9290
 

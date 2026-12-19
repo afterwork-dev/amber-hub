@@ -1,5 +1,6 @@
 import { Readable } from 'node:stream'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setFileStoreForTests } from '../../../fileStore'
 import {
   appFileUrl,
   cleanContentType,
@@ -10,11 +11,20 @@ import {
 } from '../appFileService'
 
 const repository = vi.hoisted(() => ({
+  newId: vi.fn(),
   insert: vi.fn(),
   findById: vi.fn(),
-  openDownloadStream: vi.fn(),
   deleteById: vi.fn(),
 }))
+const store = {
+  ensureReady: vi.fn(),
+  write: vi.fn(),
+  open: vi.fn(),
+  delete: vi.fn(),
+  list: vi.fn(),
+}
+setFileStoreForTests(store)
+afterAll(() => setFileStoreForTests(null))
 const apps = vi.hoisted(() => ({ getApp: vi.fn() }))
 const backends = vi.hoisted(() => ({ checkFileAccess: vi.fn() }))
 
@@ -54,6 +64,9 @@ beforeEach(() => {
     backend: { entry: 'backend/index.js' },
   })
   backends.checkFileAccess.mockResolvedValue(true)
+  repository.newId.mockReturnValue(document.id)
+  store.write.mockResolvedValue(undefined)
+  store.delete.mockResolvedValue(true)
 })
 
 describe('cleanFileName', () => {
@@ -90,7 +103,7 @@ describe('storeAppFile', () => {
     data: Buffer.from([1, 2, 3, 4]),
   }
 
-  it('asks the app, then stores the bytes with who uploaded them and returns the file', async () => {
+  it('asks the app, writes the bytes, then records the file with who uploaded it', async () => {
     repository.insert.mockResolvedValue(document)
 
     const file = await storeAppFile('notes', ALICE, upload)
@@ -100,13 +113,19 @@ describe('storeAppFile', () => {
       user: ALICE,
       file: { name: 'chart.png', contentType: 'image/png', size: 4 },
     })
+    expect(store.write).toHaveBeenCalledWith(`notes/${document.id}`, Buffer.from([1, 2, 3, 4]))
     expect(repository.insert).toHaveBeenCalledWith({
+      id: document.id,
       appId: 'notes',
       uploadedBy: 'user-1',
       name: 'chart.png',
       contentType: 'image/png',
-      data: Buffer.from([1, 2, 3, 4]),
+      size: 4,
     })
+    // Bytes first, so a recorded file always has them.
+    expect(store.write.mock.invocationCallOrder[0]).toBeLessThan(
+      repository.insert.mock.invocationCallOrder[0]!,
+    )
     expect(file).toEqual({
       id: document.id,
       name: 'chart.png',
@@ -117,12 +136,29 @@ describe('storeAppFile', () => {
     })
   })
 
+  it('takes the bytes back out when the file can’t be recorded', async () => {
+    const failure = new Error('mongo down')
+    repository.insert.mockRejectedValue(failure)
+
+    await expect(storeAppFile('notes', ALICE, upload)).rejects.toBe(failure)
+    expect(store.delete).toHaveBeenCalledWith(`notes/${document.id}`)
+  })
+
+  it('records nothing when the bytes can’t be written', async () => {
+    const failure = new Error('disk full')
+    store.write.mockRejectedValue(failure)
+
+    await expect(storeAppFile('notes', ALICE, upload)).rejects.toBe(failure)
+    expect(repository.insert).not.toHaveBeenCalled()
+  })
+
   it('stores nothing when the app says no', async () => {
     backends.checkFileAccess.mockResolvedValue(false)
     await expect(storeAppFile('notes', ALICE, upload)).rejects.toMatchObject({
       errorCode: 'APP_FILE_NOT_ALLOWED',
       statusCode: 403,
     })
+    expect(store.write).not.toHaveBeenCalled()
     expect(repository.insert).not.toHaveBeenCalled()
   })
 
@@ -138,6 +174,7 @@ describe('storeAppFile', () => {
       storeAppFile('notes', ALICE, { name: 'x', contentType: 'image/png', data: Buffer.alloc(0) }),
     ).rejects.toMatchObject({ errorCode: 'APP_FILE_INVALID', statusCode: 400 })
     expect(backends.checkFileAccess).not.toHaveBeenCalled()
+    expect(store.write).not.toHaveBeenCalled()
     expect(repository.insert).not.toHaveBeenCalled()
   })
 
@@ -161,7 +198,7 @@ describe('openAppFile', () => {
   it('opens a file the app lets the user read', async () => {
     const stream = Readable.from([Buffer.from([1])])
     repository.findById.mockResolvedValue(document)
-    repository.openDownloadStream.mockReturnValue(stream)
+    store.open.mockResolvedValue(stream)
 
     const result = await openAppFile('notes', BOB, document.id)
 
@@ -172,9 +209,21 @@ describe('openAppFile', () => {
     })
     expect(result.file.url).toBe(appFileUrl('notes', document.id))
     // The bytes are only opened when they're sent.
-    expect(repository.openDownloadStream).not.toHaveBeenCalled()
-    expect(result.stream()).toBe(stream)
-    expect(repository.openDownloadStream).toHaveBeenCalledWith(document.id)
+    expect(store.open).not.toHaveBeenCalled()
+    expect(await result.stream()).toBe(stream)
+    expect(store.open).toHaveBeenCalledWith(`notes/${document.id}`)
+  })
+
+  it('answers not found when a recorded file’s bytes are missing', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    repository.findById.mockResolvedValue(document)
+    store.open.mockResolvedValue(null)
+
+    const result = await openAppFile('notes', ALICE, document.id)
+
+    await expect(result.stream()).rejects.toMatchObject({ errorCode: 'APP_FILE_NOT_FOUND' })
+    expect(quiet).toHaveBeenCalled()
+    quiet.mockRestore()
   })
 
   it('answers not found when the app says no, can’t answer, or the file isn’t the app’s', async () => {
@@ -199,7 +248,7 @@ describe('openAppFile', () => {
     })
     // Another app's file, or none: that app isn't even asked.
     expect(backends.checkFileAccess).not.toHaveBeenCalled()
-    expect(repository.openDownloadStream).not.toHaveBeenCalled()
+    expect(store.open).not.toHaveBeenCalled()
   })
 })
 
@@ -216,6 +265,22 @@ describe('deleteAppFile', () => {
       file: asked,
     })
     expect(repository.deleteById).toHaveBeenCalledWith(document.id)
+    expect(store.delete).toHaveBeenCalledWith(`notes/${document.id}`)
+    // The record first: once it's gone, the file is gone for everyone.
+    expect(repository.deleteById.mock.invocationCallOrder[0]).toBeLessThan(
+      store.delete.mock.invocationCallOrder[0]!,
+    )
+  })
+
+  it('counts the file as deleted even when its bytes can’t be removed', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    repository.findById.mockResolvedValue(document)
+    repository.deleteById.mockResolvedValue(true)
+    store.delete.mockRejectedValue(new Error('read-only file system'))
+
+    await expect(deleteAppFile('notes', ALICE, document.id)).resolves.toBeUndefined()
+    expect(quiet).toHaveBeenCalled()
+    quiet.mockRestore()
   })
 
   it('never deletes a file the app doesn’t let the user delete', async () => {
@@ -226,6 +291,7 @@ describe('deleteAppFile', () => {
       errorCode: 'APP_FILE_NOT_FOUND',
     })
     expect(repository.deleteById).not.toHaveBeenCalled()
+    expect(store.delete).not.toHaveBeenCalled()
   })
 
   it('answers not found when the file went away in between', async () => {
@@ -235,5 +301,6 @@ describe('deleteAppFile', () => {
     await expect(deleteAppFile('notes', ALICE, document.id)).rejects.toMatchObject({
       errorCode: 'APP_FILE_NOT_FOUND',
     })
+    expect(store.delete).not.toHaveBeenCalled()
   })
 })

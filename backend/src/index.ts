@@ -1,6 +1,7 @@
 import { buildServer } from './buildServer'
 import { PORT } from './config/env'
 import { connectMongo, disconnectMongo } from './db/mongoClient'
+import { getFileStore } from './fileStore'
 import { ensureIndexes as ensureApiKeyIndexes } from './repositories/apiKey/apiKeyRepository'
 import { ensureIndexes as ensureUserIndexes } from './repositories/user/userRepository'
 import { apiKeysRoutes } from './routes/apiKeys/apiKeys.routes'
@@ -16,6 +17,8 @@ async function start(): Promise<void> {
   await connectMongo()
   await ensureUserIndexes()
   await ensureApiKeyIndexes()
+  // Fails the start, naming APP_FILES_PATH, if the files folder can't be written.
+  await getFileStore().ensureReady()
 
   await startAppBackends()
 

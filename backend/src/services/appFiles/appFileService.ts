@@ -1,5 +1,6 @@
 import type { Readable } from 'node:stream'
 import { AppError } from '../../errors/AppError'
+import { getFileStore } from '../../fileStore'
 import * as appFileRepository from '../../repositories/appFile/appFileRepository'
 import type { AppFileDocument } from '../../repositories/appFile/appFileRepository'
 import { checkFileAccess } from '../appBackends/appBackendManager'
@@ -64,6 +65,11 @@ async function requireApp(appId: string): Promise<void> {
   }
 }
 
+/** Where a file's bytes are in the file store: under its app, by its id. */
+export function fileKey(appId: string, fileId: string): string {
+  return `${appId}/${fileId}`
+}
+
 function notFound(): AppError {
   return new AppError('APP_FILE_NOT_FOUND', 'The requested app file could not be found.', 404)
 }
@@ -125,23 +131,46 @@ export async function storeAppFile(
   if (!allowed) {
     throw new AppError('APP_FILE_NOT_ALLOWED', 'The app does not allow storing this file.', 403)
   }
-  const stored = await appFileRepository.insert({
-    appId,
-    uploadedBy: user.id,
-    name,
-    contentType,
-    data: upload.data,
-  })
-  return toAppFile(stored)
+  // The bytes go first: a file the Hub knows about always has them. If recording the file
+  // fails, they're taken back out.
+  const id = appFileRepository.newId()
+  const key = fileKey(appId, id)
+  await getFileStore().write(key, upload.data)
+  try {
+    const stored = await appFileRepository.insert({
+      id,
+      appId,
+      uploadedBy: user.id,
+      name,
+      contentType,
+      size: upload.data.length,
+    })
+    return toAppFile(stored)
+  } catch (error) {
+    await getFileStore()
+      .delete(key)
+      .catch(() => false)
+    throw error
+  }
 }
 
 export async function openAppFile(
   appId: string,
   user: FileUser,
   fileId: string,
-): Promise<{ file: AppFile; stream: () => Readable }> {
+): Promise<{ file: AppFile; stream: () => Promise<Readable> }> {
   const file = await requireAllowedFile(appId, user, fileId, 'read')
-  return { file: toAppFile(file), stream: () => appFileRepository.openDownloadStream(file.id) }
+  // The bytes are only opened when they're sent, not for an answer that the browser's copy is
+  // still good.
+  const stream = async (): Promise<Readable> => {
+    const bytes = await getFileStore().open(fileKey(appId, file.id))
+    if (!bytes) {
+      console.error(`App file ${fileKey(appId, file.id)} is recorded but its bytes are missing`)
+      throw notFound()
+    }
+    return bytes
+  }
+  return { file: toAppFile(file), stream }
 }
 
 export async function deleteAppFile(appId: string, user: FileUser, fileId: string): Promise<void> {
@@ -149,4 +178,12 @@ export async function deleteAppFile(appId: string, user: FileUser, fileId: strin
   if (!(await appFileRepository.deleteById(file.id))) {
     throw notFound()
   }
+  // Once the record is gone the file is gone for everyone; bytes left over by a failure here
+  // are unreachable and only take space.
+  await getFileStore()
+    .delete(fileKey(appId, file.id))
+    .catch((error: unknown) => {
+      console.error(`Could not delete the bytes of app file ${fileKey(appId, file.id)}`, error)
+      return false
+    })
 }

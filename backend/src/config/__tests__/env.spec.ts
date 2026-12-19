@@ -129,3 +129,27 @@ describe('getAppFileMaxBytes', () => {
     expect(getAppFileMaxBytes()).toBe(2048)
   })
 })
+
+describe('getAppFilesPath', () => {
+  const original = process.env.APP_FILES_PATH
+
+  afterEach(() => {
+    if (original === undefined) delete process.env.APP_FILES_PATH
+    else process.env.APP_FILES_PATH = original
+  })
+
+  it('defaults to app-files in the backend package', async () => {
+    delete process.env.APP_FILES_PATH
+    const { getAppFilesPath } = await import('../env')
+    expect(getAppFilesPath()).toBe(resolve(BACKEND_ROOT, 'app-files'))
+  })
+
+  it('uses APP_FILES_PATH when set, made absolute', async () => {
+    process.env.APP_FILES_PATH = '/data/app-files'
+    const { getAppFilesPath } = await import('../env')
+    expect(getAppFilesPath()).toBe('/data/app-files')
+
+    process.env.APP_FILES_PATH = 'relative/files'
+    expect(getAppFilesPath()).toBe(resolve('relative/files'))
+  })
+})

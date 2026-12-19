@@ -46,19 +46,22 @@ export async function getAppFileHandler(
   // A stored file never changes, so its id tags its content. The browser may keep a copy, but
   // asks again on every use: the app decides each time whether the user still gets it.
   const etag = `"${file.id}"`
-  reply.header('etag', etag).header('cache-control', 'private, no-cache')
+  const caching = { etag, 'cache-control': 'private, no-cache' }
   if (request.headers['if-none-match'] === etag) {
-    reply.status(304)
+    reply.status(304).headers(caching)
     return undefined
   }
+  // Opened before any header is set, so a failure still answers as the Hub's usual JSON error.
+  const body = await stream()
   reply
     .status(200)
+    .headers(caching)
     .type(file.contentType)
     .header('content-length', file.size)
     .header('content-disposition', contentDisposition(file.name))
     .header('x-content-type-options', 'nosniff')
     .header('content-security-policy', FILE_CSP)
-  return stream()
+  return body
 }
 
 export async function deleteAppFileHandler(

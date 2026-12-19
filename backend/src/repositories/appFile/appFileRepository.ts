@@ -1,13 +1,19 @@
-import type { Readable } from 'node:stream'
-import { GridFSBucket, MongoRuntimeError, ObjectId, type GridFSFile } from 'mongodb'
+import { ObjectId, type Collection } from 'mongodb'
 import { getDb } from '../../db/mongoClient'
 
 /**
- * App files live in one GridFS bucket (collections `app_files.files` and `app_files.chunks`),
- * next to the apps' records in the same database, so they're backed up and restored with them.
- * The app a file belongs to and the user who uploaded it are part of its metadata.
+ * What the Hub knows about each stored file: one document per file in `app_files`, next to the
+ * apps' records. The bytes themselves are in the file store (see fileStore/).
  */
-const BUCKET_NAME = 'app_files'
+interface AppFileRecord {
+  _id: ObjectId
+  appId: string
+  uploadedBy: string
+  name: string
+  contentType: string
+  size: number
+  createdAt: Date
+}
 
 export interface AppFileDocument {
   id: string
@@ -20,85 +26,55 @@ export interface AppFileDocument {
   createdAt: Date
 }
 
-export interface NewAppFile {
-  appId: string
-  uploadedBy: string
-  name: string
-  contentType: string
-  data: Buffer
+export type NewAppFile = Omit<AppFileDocument, 'createdAt'>
+
+function appFiles(): Collection<AppFileRecord> {
+  return getDb().collection<AppFileRecord>('app_files')
 }
 
-interface AppFileMetadata {
-  appId: string
-  uploadedBy: string
-  contentType: string
-}
-
-function bucket(): GridFSBucket {
-  return new GridFSBucket(getDb(), { bucketName: BUCKET_NAME })
-}
-
-function toDomain(file: GridFSFile): AppFileDocument {
-  const metadata = file.metadata as AppFileMetadata
+function toDomain(record: AppFileRecord): AppFileDocument {
   return {
-    id: file._id.toString(),
-    appId: metadata.appId,
-    uploadedBy: metadata.uploadedBy,
-    name: file.filename,
-    contentType: metadata.contentType,
-    size: file.length,
-    createdAt: file.uploadDate,
+    id: record._id.toHexString(),
+    appId: record.appId,
+    uploadedBy: record.uploadedBy,
+    name: record.name,
+    contentType: record.contentType,
+    size: record.size,
+    createdAt: record.createdAt,
   }
+}
+
+/** A new file id, known before the file is stored so its bytes can be written first. */
+export function newId(): string {
+  return new ObjectId().toHexString()
 }
 
 export async function insert(file: NewAppFile): Promise<AppFileDocument> {
-  const id = new ObjectId()
-  const metadata: AppFileMetadata = {
+  const record: AppFileRecord = {
+    _id: new ObjectId(file.id),
     appId: file.appId,
     uploadedBy: file.uploadedBy,
+    name: file.name,
     contentType: file.contentType,
+    size: file.size,
+    createdAt: new Date(),
   }
-  await new Promise<void>((resolve, reject) => {
-    const upload = bucket().openUploadStreamWithId(id, file.name, { metadata })
-    upload.once('finish', () => resolve())
-    upload.once('error', reject)
-    upload.end(file.data)
-  })
-  const stored = await findById(id.toString())
-  if (!stored) {
-    throw new Error(`File ${id.toString()} was not found right after it was stored`)
-  }
-  return stored
+  await appFiles().insertOne(record)
+  return toDomain(record)
 }
 
 export async function findById(id: string): Promise<AppFileDocument | null> {
   if (!ObjectId.isValid(id)) {
     return null
   }
-  const [file] = await bucket()
-    .find({ _id: new ObjectId(id) })
-    .limit(1)
-    .toArray()
-  return file ? toDomain(file) : null
-}
-
-/** The file's bytes. Look the file up with findById first: this assumes it exists. */
-export function openDownloadStream(id: string): Readable {
-  return bucket().openDownloadStream(new ObjectId(id))
+  const record = await appFiles().findOne({ _id: new ObjectId(id) })
+  return record ? toDomain(record) : null
 }
 
 export async function deleteById(id: string): Promise<boolean> {
   if (!ObjectId.isValid(id)) {
     return false
   }
-  try {
-    await bucket().delete(new ObjectId(id))
-    return true
-  } catch (error) {
-    // GridFS reports a missing file as an error; for callers that's simply "nothing deleted".
-    if (error instanceof MongoRuntimeError && error.message.startsWith('File not found')) {
-      return false
-    }
-    throw error
-  }
+  const result = await appFiles().deleteOne({ _id: new ObjectId(id) })
+  return result.deletedCount === 1
 }

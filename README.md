@@ -181,6 +181,8 @@ docker run --rm -p 9290:9290 -e MONGODB_URI=mongodb://host.docker.internal:27017
 
 The image does not bundle a MongoDB server — `MONGODB_URI` must point at an external/sibling Mongo instance reachable from the container.
 
+Files that apps store, such as pictures in notes, keep their bytes in a folder and their metadata in MongoDB. The image puts that folder at `/data/app-files` (`APP_FILES_PATH`); mount a volume there, as `portainer-stack.yml` does, or the files go with the container. Back up that volume together with MongoDB's. Outside Docker the folder defaults to `backend/app-files/`.
+
 Open `http://localhost:9290` for the UI; `http://localhost:9290/api/...` for the API — both served through the same port, with `/api/...` proxied by nginx to the backend.
 
 Apps are baked into the image at `/app/backend/apps-data` by the same `npm run build` the image build runs. App content is immutable per release, so updating an app is just rebuilding and redeploying the Hub. Mounting a volume over that path would shadow the apps that shipped in the image.
