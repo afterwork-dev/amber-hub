@@ -31,7 +31,7 @@
           description="It may have been deleted."
         >
           <template #action>
-            <amber-button @click="location.navigate('/')">Back to notes</amber-button>
+            <amber-button @click="context.navigate('/')">Back to notes</amber-button>
           </template>
         </amber-empty-state>
         <page-editor
@@ -41,16 +41,16 @@
           :api="api"
           @saved="rememberPage"
           @gone="forgetPages([page.id])"
-          @done="location.navigate(pagePath(page.id))"
+          @done="context.navigate(pagePath(page.id), { replace: true })"
         />
         <page-view
           v-else
           :page="page"
           :show-back="!twoPane"
-          @edit="location.navigate(pagePath(page.id, true))"
+          @edit="context.navigate(pagePath(page.id, true), { replace: true })"
           @new-subpage="createPage(page.id)"
           @delete="deletePage(page)"
-          @back="location.navigate('/')"
+          @back="context.navigate('/')"
         />
       </template>
       <amber-empty-state
@@ -74,9 +74,9 @@ import {
   useToast,
 } from '@amber-hub/ui'
 import { FileQuestionMark, NotebookText } from '@amber-hub/ui/icons'
+import type { AppContext } from '@amber-hub/app-sdk/frontend'
 import type { Page, PageSummary } from '../shared/types'
 import type { NotesApi } from './notesApi'
-import type { NotesLocation } from './notesLocation'
 import { pagePath, parseNotesPath } from './notesPath'
 import { ancestorsOf, descendantsOf, pageTitle } from './pageTree'
 import PageEditor from './PageEditor.vue'
@@ -84,7 +84,7 @@ import PageList from './PageList.vue'
 import PageView from './PageView.vue'
 import { useWidth } from './useWidth'
 
-const props = defineProps<{ location: NotesLocation; api: NotesApi }>()
+const props = defineProps<{ context: AppContext; api: NotesApi }>()
 
 const toast = useToast()
 const confirm = useConfirm()
@@ -97,14 +97,14 @@ const root = ref<HTMLElement | null>(null)
 const width = useWidth(root)
 const twoPane = computed(() => width.value >= TWO_PANE_MIN_WIDTH)
 
-const path = ref(props.location.path)
-const stopListening = props.location.onPathChange((next) => (path.value = next))
+const path = ref(props.context.path)
+const stopListening = props.context.onPathChange((next) => (path.value = next))
 onBeforeUnmount(stopListening)
 const route = computed(() => parseNotesPath(path.value))
 const activeId = computed(() => (route.value.name === 'page' ? route.value.id : null))
 
 function openPage(id: string): void {
-  props.location.navigate(pagePath(id))
+  props.context.navigate(pagePath(id))
 }
 
 // The list: every page's title and place, loaded once and kept up to date by what the app does.
@@ -234,7 +234,7 @@ async function createPage(parentId: string | null): Promise<void> {
     if (parentId && !expanded.value.includes(parentId)) {
       expanded.value = [...expanded.value, parentId]
     }
-    props.location.navigate(pagePath(created.id, true))
+    props.context.navigate(pagePath(created.id, true))
   } catch {
     toast.show({ message: 'The page couldn’t be created. Try again.', variant: 'error' })
   }
@@ -256,7 +256,7 @@ async function deletePage(target: Page): Promise<void> {
     const deleted = await props.api.deletePage(target.id)
     const parent = target.parentId
     forgetPages([target.id, ...deleted])
-    props.location.navigate(parent && !deleted.includes(parent) ? pagePath(parent) : '/')
+    props.context.navigate(parent && !deleted.includes(parent) ? pagePath(parent) : '/')
     toast.show({ message: `Deleted “${pageTitle(target)}”.`, variant: 'success' })
   } catch {
     toast.show({ message: 'The page couldn’t be deleted. Try again.', variant: 'error' })

@@ -39,46 +39,46 @@ describe('NotesApp on a phone-width screen', () => {
   })
 
   it('opens a picked page, without the list', async () => {
-    const { wrapper, location, api } = open()
+    const { wrapper, context, api } = open()
     await flushPromises()
     await wrapper.findAll('.amber-tree__label')[1]!.trigger('click')
     await flushPromises()
 
-    expect(location.navigate).toHaveBeenCalledWith('/n/reading')
+    expect(context.navigate).toHaveBeenCalledWith('/n/reading')
     expect(api.getPage).toHaveBeenCalledWith('reading')
     expect(wrapper.find('.notes-view h1').text()).toBe('Reading list')
     expect(wrapper.find('.notes-list').exists()).toBe(false)
   })
 
   it('goes back to the list from a page', async () => {
-    const { wrapper, location } = open('/n/maths')
+    const { wrapper, context } = open('/n/maths')
     await flushPromises()
     await wrapper.find('[aria-label="Back to pages"]').trigger('click')
     await flushPromises()
-    expect(location.navigate).toHaveBeenLastCalledWith('/')
+    expect(context.navigate).toHaveBeenLastCalledWith('/')
     expect(titles(wrapper)).toContain('Maths')
   })
 
   it('reads a page once, and shows it again from memory when it comes back', async () => {
-    const { wrapper, location, api } = open('/n/maths')
+    const { wrapper, context, api } = open('/n/maths')
     await flushPromises()
-    location.navigate('/n/reading')
+    context.navigate('/n/reading')
     await flushPromises()
-    location.navigate('/n/maths')
+    context.navigate('/n/maths')
     await flushPromises()
     expect(wrapper.find('.notes-view h1').text()).toBe('Maths')
     expect(api.getPage.mock.calls).toEqual([['maths'], ['reading']])
   })
 
   it('says so when a page does not exist, with a way back', async () => {
-    const { wrapper, location } = open('/n/nope')
+    const { wrapper, context } = open('/n/nope')
     await flushPromises()
     expect(wrapper.text()).toContain('This page doesn’t exist')
     await wrapper
       .findAll('button')
       .find((b) => b.text() === 'Back to notes')!
       .trigger('click')
-    expect(location.navigate).toHaveBeenCalledWith('/')
+    expect(context.navigate).toHaveBeenCalledWith('/')
   })
 
   it('offers to try again when the list or a page fails to load', async () => {
@@ -113,10 +113,10 @@ describe('NotesApp on a phone-width screen', () => {
   })
 
   it('opens the pages above the open page, and the page itself once', async () => {
-    const { wrapper, location } = open('/n/algebra')
+    const { wrapper, context } = open('/n/algebra')
     await flushPromises()
     expect(titles(wrapper)).toEqual([])
-    location.navigate('/')
+    context.navigate('/')
     await flushPromises()
     expect(titles(wrapper)).toEqual(['Maths', 'Algebra', 'Groups', 'Reading list'])
     expect(JSON.parse(window.localStorage.getItem('amber-notes.expanded')!)).toEqual([
@@ -140,7 +140,7 @@ describe('NotesApp on a phone-width screen', () => {
   })
 
   it('creates a page and opens it for editing', async () => {
-    const { wrapper, location, api } = open()
+    const { wrapper, context, api } = open()
     await flushPromises()
     await wrapper
       .findAll('button')
@@ -148,12 +148,12 @@ describe('NotesApp on a phone-width screen', () => {
       .trigger('click')
     await flushPromises()
     expect(api.createPage).toHaveBeenCalledWith({ parentId: null, title: '' })
-    expect(location.navigate).toHaveBeenLastCalledWith('/n/new-1/edit')
+    expect(context.navigate).toHaveBeenLastCalledWith('/n/new-1/edit')
     expect(wrapper.find('.notes-editor').exists()).toBe(true)
   })
 
   it('creates a subpage from the page menu, under an opened parent', async () => {
-    const { wrapper, location, api } = open('/n/reading')
+    const { wrapper, context, api } = open('/n/reading')
     await flushPromises()
     await wrapper
       .findAll('[role="menuitem"]')
@@ -161,13 +161,13 @@ describe('NotesApp on a phone-width screen', () => {
       .trigger('click')
     await flushPromises()
     expect(api.createPage).toHaveBeenCalledWith({ parentId: 'reading', title: '' })
-    expect(location.navigate).toHaveBeenLastCalledWith('/n/new-1/edit')
+    expect(context.navigate).toHaveBeenLastCalledWith('/n/new-1/edit')
   })
 
   it('says so when a page cannot be created', async () => {
     const { api } = fakeApi(notebook)
     api.createPage.mockRejectedValueOnce(new Error('offline'))
-    const { wrapper, location } = open('/', api)
+    const { wrapper, context } = open('/', api)
     await flushPromises()
     await wrapper
       .findAll('button')
@@ -175,18 +175,18 @@ describe('NotesApp on a phone-width screen', () => {
       .trigger('click')
     await flushPromises()
     expect(document.body.textContent).toContain('The page couldn’t be created.')
-    expect(location.navigate).not.toHaveBeenCalled()
+    expect(context.navigate).not.toHaveBeenCalled()
   })
 
   it('edits in place: Edit and Done swap between reading and editing the page', async () => {
-    const { wrapper, location } = open('/n/maths')
+    const { wrapper, context } = open('/n/maths')
     await flushPromises()
     await wrapper
       .findAll('button')
       .find((b) => b.text() === 'Edit')!
       .trigger('click')
     await flushPromises()
-    expect(location.navigate).toHaveBeenLastCalledWith('/n/maths/edit')
+    expect(context.navigate).toHaveBeenLastCalledWith('/n/maths/edit', { replace: true })
     expect(wrapper.find('.notes-editor').exists()).toBe(true)
 
     await wrapper
@@ -194,18 +194,18 @@ describe('NotesApp on a phone-width screen', () => {
       .find((b) => b.text() === 'Done')!
       .trigger('click')
     await flushPromises()
-    expect(location.navigate).toHaveBeenLastCalledWith('/n/maths')
+    expect(context.navigate).toHaveBeenLastCalledWith('/n/maths', { replace: true })
     expect(wrapper.find('.notes-view').exists()).toBe(true)
   })
 
   it('takes saved changes into the list and the page', async () => {
     vi.useFakeTimers()
     try {
-      const { wrapper, location } = open('/n/reading/edit')
+      const { wrapper, context } = open('/n/reading/edit')
       await flushPromises()
       await wrapper.find('input[placeholder="Untitled"]').setValue('Books')
       await vi.advanceTimersByTimeAsync(1000)
-      location.navigate('/')
+      context.navigate('/')
       await flushPromises()
       expect(titles(wrapper)).toContain('Books')
     } finally {
@@ -230,27 +230,27 @@ describe('NotesApp on a phone-width screen', () => {
     )!
 
   it('deletes a page and the pages under it once confirmed, then shows its parent', async () => {
-    const { wrapper, location, api } = await askToDelete('/n/algebra')
+    const { wrapper, context, api } = await askToDelete('/n/algebra')
     expect(document.querySelector('dialog')?.textContent).toContain(
       'The page and the page under it are deleted for good.',
     )
     dialogButton('Delete').click()
     await flushPromises()
     expect(api.deletePage).toHaveBeenCalledWith('algebra')
-    expect(location.navigate).toHaveBeenLastCalledWith('/n/maths')
-    location.navigate('/')
+    expect(context.navigate).toHaveBeenLastCalledWith('/n/maths')
+    context.navigate('/')
     await flushPromises()
     expect(titles(wrapper)).toEqual(['Maths', 'Reading list'])
   })
 
   it('goes to the start page after deleting a top-level page', async () => {
-    const { location } = await askToDelete('/n/reading')
+    const { context } = await askToDelete('/n/reading')
     expect(document.querySelector('dialog')?.textContent).toContain(
       'The page and its text are deleted for good.',
     )
     dialogButton('Delete').click()
     await flushPromises()
-    expect(location.navigate).toHaveBeenLastCalledWith('/')
+    expect(context.navigate).toHaveBeenLastCalledWith('/')
   })
 
   it('counts every page under the one to delete', async () => {
@@ -262,7 +262,7 @@ describe('NotesApp on a phone-width screen', () => {
   it('keeps the page when the delete is cancelled or fails', async () => {
     const { api } = fakeApi(notebook)
     api.deletePage.mockRejectedValueOnce(new Error('offline'))
-    const { location } = await askToDelete('/n/reading', api)
+    const { context } = await askToDelete('/n/reading', api)
     dialogButton('Cancel').click()
     await flushPromises()
     expect(api.deletePage).not.toHaveBeenCalled()
@@ -275,7 +275,7 @@ describe('NotesApp on a phone-width screen', () => {
     dialogButton('Delete').click()
     await flushPromises()
     expect(document.body.textContent).toContain('The page couldn’t be deleted.')
-    expect(location.navigate).not.toHaveBeenCalled()
+    expect(context.navigate).not.toHaveBeenCalled()
   })
 
   it('drops a page deleted elsewhere while it was being edited', async () => {

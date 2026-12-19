@@ -12,6 +12,7 @@ function start() {
       routes.set(`${method} ${path}`, handler as AppRouteHandler)
     },
     registerTool() {},
+    registerFileAccess() {},
   }
   init(appManager)
   const call = async (route: string, context: Partial<RouteContext> = {}) => {

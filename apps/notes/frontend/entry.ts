@@ -5,7 +5,6 @@ import type { AppMount, AppUnmount } from '@amber-hub/app-sdk/frontend'
 import shadowStyles from './shadow-styles.css?inline'
 import NotesApp from './NotesApp.vue'
 import { notesApi } from './notesApi'
-import { memoryLocation } from './notesLocation'
 
 let instance: App | null = null
 
@@ -22,12 +21,9 @@ export const mount: AppMount = (root, context) => {
   // The toast and confirm hosts sit above the app, so its setup can call useToast() and
   // useConfirm().
   const api = notesApi(context.appId)
-  const location = memoryLocation()
   instance = createApp({
     render: () =>
-      h(AmberToastHost, null, () =>
-        h(AmberConfirmHost, null, () => h(NotesApp, { location, api })),
-      ),
+      h(AmberToastHost, null, () => h(AmberConfirmHost, null, () => h(NotesApp, { context, api }))),
   })
   instance.mount(mountPoint)
 }

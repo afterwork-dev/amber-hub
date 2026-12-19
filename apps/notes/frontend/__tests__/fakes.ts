@@ -2,10 +2,10 @@ import { vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { mount } from '@vue/test-utils'
 import { AmberConfirmHost, AmberToastHost } from '@amber-hub/ui'
+import type { AppContext } from '@amber-hub/app-sdk/frontend'
 import type { NewPage, Page, PageChanges, PageSummary } from '../../shared/types'
 import type { NotesApi } from '../notesApi'
 import NotesApp from '../NotesApp.vue'
-import { memoryLocation } from '../notesLocation'
 
 export const summary = (
   id: string,
@@ -57,23 +57,35 @@ export function fakeApi(initial: PageSummary[] = []) {
   return { api, pages }
 }
 
-/** The app's location, with `navigate` spied on. */
-export function fakeLocation(path = '/') {
-  const location = memoryLocation(path)
-  return Object.assign(location, { navigate: vi.fn(location.navigate) })
+/** A Hub that keeps the app's path and tells it about changes, as the real one does. */
+export function fakeContext(path = '/') {
+  const listeners = new Set<(path: string) => void>()
+  const context = {
+    appId: 'notes',
+    path,
+    navigate: vi.fn((next: string) => {
+      context.path = next
+      listeners.forEach((listener) => listener(next))
+    }),
+    onPathChange: (listener: (path: string) => void) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+  }
+  return context satisfies AppContext
 }
 
 export function mountNotes(options: { path?: string; api?: NotesApi } = {}) {
-  const location = fakeLocation(options.path)
+  const context = fakeContext(options.path)
   const api = options.api ?? fakeApi().api
   const wrapper = mount(
     defineComponent({
       render: () =>
         h(AmberToastHost, null, () =>
-          h(AmberConfirmHost, null, () => h(NotesApp, { location, api })),
+          h(AmberConfirmHost, null, () => h(NotesApp, { context, api })),
         ),
     }),
     { attachTo: document.body },
   )
-  return { wrapper, location, api }
+  return { wrapper, context, api }
 }

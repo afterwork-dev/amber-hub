@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mount, unmount } from '../entry'
+import { fakeContext } from './fakes'
 
 let container: HTMLDivElement
 let root: ShadowRoot
@@ -24,7 +25,7 @@ afterEach(() => {
 describe('Notes frontend entry', () => {
   it('renders the app into the ShadowRoot, its styles inside it', async () => {
     const headStyles = document.head.querySelectorAll('style').length
-    mount(root, { appId: 'notes' })
+    mount(root, fakeContext())
     await flushPromises()
 
     expect(root.querySelector('h1')?.textContent).toBe('Notes')
@@ -36,10 +37,10 @@ describe('Notes frontend entry', () => {
   })
 
   it('leaves the ShadowRoot empty on unmount, and can mount again', async () => {
-    mount(root, { appId: 'notes' })
+    mount(root, fakeContext())
     unmount(root)
     expect(root.childNodes).toHaveLength(0)
-    mount(root, { appId: 'notes' })
+    mount(root, fakeContext())
     await flushPromises()
     expect(root.querySelector('h1')?.textContent).toBe('Notes')
   })
