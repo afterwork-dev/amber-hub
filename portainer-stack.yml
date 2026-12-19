@@ -12,6 +12,9 @@ services:
       MONGODB_URI: mongodb://mongo:27017/amber-hub
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET to a long random value}
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:9290}
+    volumes:
+      # The bytes of files apps store; their metadata is in MongoDB. Back both up together.
+      - app_files:/data/app-files
     depends_on:
       - mongo
 
@@ -23,3 +26,4 @@ services:
 
 volumes:
   mongo_data:
+  app_files:

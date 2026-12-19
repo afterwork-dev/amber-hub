@@ -17,4 +17,5 @@ test-results/
 *.tsbuildinfo
 apps-data/
 backend/apps-data/
+backend/app-files/
 screenshots/

@@ -181,6 +181,8 @@ docker run --rm -p 9290:9290 -e MONGODB_URI=mongodb://host.docker.internal:27017
 
 The image does not bundle a MongoDB server — `MONGODB_URI` must point at an external/sibling Mongo instance reachable from the container.
 
+Files that apps store, such as pictures in notes, keep their bytes in a folder and their metadata in MongoDB. The image puts that folder at `/data/app-files` (`APP_FILES_PATH`); mount a volume there, as `portainer-stack.yml` does, or the files go with the container. Back up that volume together with MongoDB's. Outside Docker the folder defaults to `backend/app-files/`.
+
 Open `http://localhost:9290` for the UI; `http://localhost:9290/api/...` for the API — both served through the same port, with `/api/...` proxied by nginx to the backend.
 
 Apps are baked into the image at `/app/backend/apps-data` by the same `npm run build` the image build runs. App content is immutable per release, so updating an app is just rebuilding and redeploying the Hub. Mounting a volume over that path would shadow the apps that shipped in the image.
@@ -220,7 +222,7 @@ shared/          # Types shared by both (ApiResponse<T>, error codes)
 apps/            # In-repo Apps, one workspace each (see developer.md)
 tools/app-sdk/   # The App-Hub contract: types + callAppApi, one of the two Hub packages an App may import, with @amber-hub/ui
 tools/app-build/ # Build tooling: validates each App's package and syncs it into app storage
-tools/ui/        # AmberUI design system (@amber-hub/ui): design tokens, Lucide icons, layout and text utilities, and the components (`AmberButton`, `AmberIconButton`, `AmberTextField`, `AmberSelect`, `AmberSwitch`, `AmberCheckbox`, `AmberRadioGroup`, `AmberRadio`, `AmberPageHeader`, `AmberCard`, `AmberBadge`, `AmberStatusMessage`, `AmberSpinner`, `AmberLoadingState`, `AmberEmptyState`, `AmberSkeleton`, `AmberDialog`, `AmberConfirmDialog`, `AmberConfirmHost`, `AmberNavItem`, `AmberTopBar`, `AmberNavDrawer`, `AmberNavSection`, `AmberAccountSwitcher`, `AmberAppShell`, `AmberTable`, `AmberToast`, `AmberToastHost`, `AmberMenu`, `AmberMenuItem`, `AmberMenuGroup`, `AmberMenuSeparator`, `AmberSegmentedControl`); see docs/amberui.md
+tools/ui/        # AmberUI design system (@amber-hub/ui): design tokens, Lucide icons, layout and text utilities, and the components (`AmberButton`, `AmberIconButton`, `AmberTextField`, `AmberTextArea`, `AmberSelect`, `AmberSwitch`, `AmberCheckbox`, `AmberRadioGroup`, `AmberRadio`, `AmberPageHeader`, `AmberCard`, `AmberBadge`, `AmberStatusMessage`, `AmberSpinner`, `AmberLoadingState`, `AmberEmptyState`, `AmberSkeleton`, `AmberDialog`, `AmberConfirmDialog`, `AmberConfirmHost`, `AmberNavItem`, `AmberTopBar`, `AmberNavDrawer`, `AmberNavSection`, `AmberAccountSwitcher`, `AmberAppShell`, `AmberTree`, `AmberTable`, `AmberToast`, `AmberToastHost`, `AmberMenu`, `AmberMenuItem`, `AmberMenuGroup`, `AmberMenuSeparator`, `AmberSegmentedControl`, `AmberMarkdown`); see docs/amberui.md
 tools/ui-gallery/ # AmberUI gallery (dev only, not in the image): npm run gallery
 docker/          # nginx config template + entrypoint script for the single-container build
 Dockerfile       # multi-stage build: builds all workspaces, then assembles the runtime image

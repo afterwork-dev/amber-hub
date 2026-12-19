@@ -108,3 +108,48 @@ describe('getAppsStoragePath', () => {
     )
   })
 })
+
+describe('getAppFileMaxBytes', () => {
+  const original = process.env.APP_FILE_MAX_BYTES
+
+  afterEach(() => {
+    if (original === undefined) delete process.env.APP_FILE_MAX_BYTES
+    else process.env.APP_FILE_MAX_BYTES = original
+  })
+
+  it('defaults to 10 MiB', async () => {
+    delete process.env.APP_FILE_MAX_BYTES
+    const { getAppFileMaxBytes } = await import('../env')
+    expect(getAppFileMaxBytes()).toBe(10 * 1024 * 1024)
+  })
+
+  it('uses APP_FILE_MAX_BYTES when set', async () => {
+    process.env.APP_FILE_MAX_BYTES = '2048'
+    const { getAppFileMaxBytes } = await import('../env')
+    expect(getAppFileMaxBytes()).toBe(2048)
+  })
+})
+
+describe('getAppFilesPath', () => {
+  const original = process.env.APP_FILES_PATH
+
+  afterEach(() => {
+    if (original === undefined) delete process.env.APP_FILES_PATH
+    else process.env.APP_FILES_PATH = original
+  })
+
+  it('defaults to app-files in the backend package', async () => {
+    delete process.env.APP_FILES_PATH
+    const { getAppFilesPath } = await import('../env')
+    expect(getAppFilesPath()).toBe(resolve(BACKEND_ROOT, 'app-files'))
+  })
+
+  it('uses APP_FILES_PATH when set, made absolute', async () => {
+    process.env.APP_FILES_PATH = '/data/app-files'
+    const { getAppFilesPath } = await import('../env')
+    expect(getAppFilesPath()).toBe('/data/app-files')
+
+    process.env.APP_FILES_PATH = 'relative/files'
+    expect(getAppFilesPath()).toBe(resolve('relative/files'))
+  })
+})

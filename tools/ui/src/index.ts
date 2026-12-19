@@ -4,6 +4,8 @@ export { default as AmberIconButton } from './components/AmberIconButton.vue'
 export type { AmberIconButtonProps } from './components/AmberIconButton.vue'
 export { default as AmberTextField } from './components/AmberTextField.vue'
 export type { AmberTextFieldProps } from './components/AmberTextField.vue'
+export { default as AmberTextArea } from './components/AmberTextArea.vue'
+export type { AmberTextAreaProps } from './components/AmberTextArea.vue'
 export { default as AmberSelect } from './components/AmberSelect.vue'
 export type { AmberSelectItem, AmberSelectProps } from './components/AmberSelect.vue'
 export { default as AmberSwitch } from './components/AmberSwitch.vue'
@@ -49,6 +51,9 @@ export { default as AmberAccountSwitcher } from './components/AmberAccountSwitch
 export type { AmberAccountSwitcherProps } from './components/AmberAccountSwitcher.vue'
 export { default as AmberAppShell } from './components/AmberAppShell.vue'
 export type { AmberAppShellProps } from './components/AmberAppShell.vue'
+export { default as AmberTree } from './components/AmberTree.vue'
+export type { AmberTreeProps } from './components/AmberTree.vue'
+export type { AmberTreeItem } from './components/tree'
 export { default as AmberTable } from './components/AmberTable.vue'
 export type {
   AmberTableColumn,
@@ -79,3 +84,5 @@ export type {
   AmberSegmentedControlProps,
   AmberSegmentedItem,
 } from './components/AmberSegmentedControl.vue'
+export { default as AmberMarkdown } from './components/AmberMarkdown.vue'
+export type { AmberMarkdownProps } from './components/AmberMarkdown.vue'

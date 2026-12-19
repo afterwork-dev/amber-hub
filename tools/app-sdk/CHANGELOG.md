@@ -6,7 +6,7 @@ is the practical way to tell which contract a given SDK version was built agains
 
 ## 0.5.0 — 2026-12-14
 
-Gives every App addresses of its own inside the Hub. Additive only — Apps built against 0.3.0
+Gives every App addresses of its own inside the Hub. Additive only — Apps built against 0.4.0
 keep working unchanged.
 
 - `AppContext` (the `context` passed to `mount`) gains `path`, `navigate(path, options?)` and
@@ -17,6 +17,26 @@ keep working unchanged.
 
 Requires a Hub that serves `/apps/{appId}/*`. An older Hub passes only `{ appId }`, so check
 `SDK_VERSION` against the Hub you target.
+
+## 0.4.0 — 2026-12-14
+
+Adds file storage, for images and other files an App's data refers to. Additive only — Apps
+built against 0.3.0 keep working unchanged.
+
+- `uploadAppFile(appId, file, { name? })` stores a `Blob` or `File` and resolves with an
+  `AppFile` (`id`, `name`, `contentType`, `size`, `createdAt`, `url`).
+- `appFileUrl(appId, fileId)` is where a stored file is served (`/resources/{appId}/files/{id}`),
+  e.g. as an `<img>` src. `deleteAppFile(appId, fileId)` deletes one.
+- `AppManager` gains `registerFileAccess(handler)`: the App's backend decides who may store, read
+  and delete its files. The Hub asks it every time and never decides itself; without a check,
+  files can't be used. New exports (`@amber-hub/app-sdk/backend`): `FileAccessRequest`,
+  `FileAccessHandler`, `NewAppFile`, `StoredAppFile` (with `uploadedBy`, the uploader's id).
+- Up to 10 MB a file by default.
+- New shared error codes: `APP_FILE_TOO_LARGE`, `APP_FILE_INVALID`, `APP_FILE_NOT_ALLOWED`;
+  `APP_FILE_NOT_FOUND` now also covers stored files.
+
+Requires a Hub that serves `/resources/{appId}/files`. Check `SDK_VERSION` against the Hub you
+target.
 
 ## 0.3.0 — 2026-09-06
 

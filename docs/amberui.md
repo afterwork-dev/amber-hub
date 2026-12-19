@@ -68,7 +68,9 @@ surfaces or branding.
 
 ### 2.4 Typography
 
-The only family is **Inter**, self-hosted. Never load it from a third-party CDN.
+The only family is **Inter**, self-hosted. Never load it from a third-party CDN. Code in
+Markdown (4.19, derived) is the one exception: it uses the system monospace stack, which loads
+no font.
 
 | Token prefix                | Weight | Size | Line height | Use                                                           |
 | --------------------------- | ------ | ---- | ----------- | ------------------------------------------------------------- |
@@ -228,6 +230,15 @@ raised border, body text in text-primary and a text-muted placeholder.
     button (4.1) that flips an amount between asset and liability. The button sits 6px from the
     end edge, centred in the 48px input; a suffix sits 8px before it.
   - The input's end padding grows so text never runs under the suffix or the control.
+- **Multi-line** [derived]: `AmberTextArea` is the text input for text longer than a line, such
+  as a note's Markdown. It has the same fill, border, radius, type, label, hint, error, focus
+  and disabled states, with 12px block padding and the usual 16px inline padding.
+  - It's `rows` lines tall (default 4, never under 48px) and scrolls inside once the text is
+    longer; the user can drag it taller.
+  - With `autoGrow`, it starts `rows` lines tall and grows with its text instead, so a long text
+    scrolls with the page, not inside the field. It has no drag handle then.
+  - Long words and URLs wrap, so the text never scrolls sideways. There's no leading icon,
+    prefix, suffix or trailing control.
 
 ### 4.3 Select
 
@@ -809,6 +820,66 @@ a "New" button, or an asset's name with Back and a "more" menu.
   - it has no fill, border or padding: it sits at the top of the page's content, which owns the
     space around it.
 
+### 4.19 Markdown [derived]
+
+`AmberMarkdown` shows Markdown text, such as a note, as formatted text. It takes the text as
+`source` and fills the width it's given; it has no fill, border or padding of its own.
+
+- **What it reads:** CommonMark, plus tables, strikethrough (`~~text~~`), task items (`- [ ]`
+  and `- [x]`) and bare web addresses, which become links. A line break in the text is a line
+  break on the page, as it looks in the editor.
+- **Safety:** raw HTML in the text is shown as text, never run, and links with unsafe targets
+  (such as `javascript:`) don't become links.
+- **Text:** body type in text-secondary, bold in text-primary at 600. Blocks are 16px apart; the
+  first and last block have no outer margin. Long words and URLs wrap.
+- **Headings:** one level down from the Markdown, so the page's own title keeps the only
+  `<h1>`: `#` is an `<h2>`, `##` an `<h3>`, and so on, with `#####` and `######` both `<h6>`.
+  They're text-primary. `#` is 28px/36px at 700 with 32px above it, `##` is subheading (2.4),
+  `###` is 18px/26px, and the rest are body size; all but `#` are 600 with 24px above. Every
+  heading has 8px below, and none is as large as the page title.
+- **Links:** text-primary, underlined in the border colour; the underline turns accent-500 on
+  hover. Web links (`http`, `https`) open in a new tab. Other links, such as an app's own paths,
+  are left as they are, so an app can handle them on click.
+- **Lists:** 24px indent, items 4px apart, markers in text-muted. A task item shows a 16px box
+  (5px radius, border colour) in place of its bullet; done, it's filled accent-500 with an
+  on-accent check. Task boxes show state only; they can't be clicked.
+- **Quotes:** 16px start padding behind a 3px bar in the border colour.
+- **Code:** the system monospace stack, which loads no font (the one exception to Inter). Inline
+  code is 0.875em on a raised fill with 6px radius and 2px × 6px padding. A code block is
+  14px/22px on a card fill with a 1px raised border, `radius-md` and 16px padding, and scrolls
+  sideways instead of wrapping.
+- **Images:** their own size, but never wider than the text; `radius-md`; they load lazily.
+- **Tables:** 8px × 12px cell padding, raised hairlines, and a header row in text-primary at 600
+  on a card fill. As in the table component (4.15), headers and number columns (right-aligned,
+  `---:`) never wrap; other cells wrap between words. A table wider than the text scrolls
+  sideways in its own box.
+- **Rule:** a 1px raised hairline with 24px above and below.
+
+### 4.20 Tree [derived]
+
+A nested list of pages that opens and closes level by level, such as the pages of a notebook.
+Its rows follow the drawer's nav items (4.10), a size smaller, since a tree is usually long.
+
+- **Row:** 36px tall (44px on phones), `radius-sm`, body text-secondary on one line, cut with
+  an ellipsis. Each level is indented 16px. Hover: raised fill. Active: accent-tint fill,
+  accent-400 text at weight 600, `aria-current="page"`.
+- **Toggle:** an entry with children starts with a 16px chevron-right in text-muted (text-primary
+  on hover), in a 24px box (32px on phones), that turns down when it's open. Entries without
+  children get an empty box of the same size, so the titles line up. A list with no nesting at
+  all, such as filter results, has no boxes.
+- **Description:** an optional second line in caption text-muted, also cut with an ellipsis,
+  such as where an entry sits when the list is filtered.
+- **Behaviour:** the toggle opens and closes the entry; the title selects it. The tree keeps no
+  page state of its own: the caller says which entry is active and which are open.
+- **Accessibility:** a list (`<ul>`, nested lists with `role="group"`) of buttons. The toggle has
+  `aria-expanded` and an "Expand …"/"Collapse …" label.
+
+- **Tree details** [derived]:
+  - `AmberTree` takes `items` (each an `AmberTreeItem` with `id`, `label`, optional
+    `description` and `children`), `activeId` and an optional `ariaLabel`. `v-model:expanded`
+    is the list of open ids (default none); it emits `select` with the id of a picked entry;
+  - it has no fill or padding: it sits in the panel or card that holds it.
+
 ## 5. Utilities
 
 A small set of utility classes in `styles.css` covers spacing, flex layout and text, so screens
@@ -853,7 +924,9 @@ Utilities are for the space between and around components.
   document level because `@font-face` inside a shadow root is not applied. Custom
   properties inherit through shadow boundaries, so apps receive the tokens automatically.
 - **Apps** import `@amber-hub/ui` directly, as a dependency in their own `package.json` that
-  their build bundles. It is the one Hub repo package besides `@amber-hub/app-sdk` that the app
+  their build bundles. The package is marked free of side effects (except its CSS), so an app's
+  bundle only holds the components it imports: the Markdown parser behind `AmberMarkdown`
+  (4.19) only ships in apps that use it. It is the one Hub repo package besides `@amber-hub/app-sdk` that the app
   boundary lint allows. Apps inline `styles.css` into their own shadow root at mount, and mount
   their own toast and confirm hosts if they use them.
 - **The gallery** in `tools/ui-gallery/` (`npm run gallery`) shows every token, component,

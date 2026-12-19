@@ -163,6 +163,45 @@ usual `APP_BACKEND_HANDLER_ERROR`. See
 [developer.md](../../developer.md#storing-data)
 for the full reference.
 
+## Storing files
+
+Your frontend stores files, such as pasted images, with `uploadAppFile` and keeps the returned
+`id` or `url` in a record:
+
+```ts
+import { appFileUrl, deleteAppFile, uploadAppFile } from '@amber-hub/app-sdk'
+
+const file = await uploadAppFile(context.appId, pastedImage, { name: 'chart.png' })
+// { id: '…', name: 'chart.png', contentType: 'image/png', size: 48213, createdAt: '…',
+//   url: '/resources/notes/files/…' }
+
+img.src = appFileUrl(context.appId, file.id)
+await deleteAppFile(context.appId, file.id)
+```
+
+Your **backend** decides who gets which file. The Hub asks its check before every upload, load
+and delete, and makes no decision of its own:
+
+```js
+export default function init(appManager) {
+  // e.g. anyone may store, and only the uploader may load or delete
+  appManager.registerFileAccess(({ action, user, file }) =>
+    action === 'store' ? true : file.uploadedBy === user.id,
+  )
+}
+```
+
+- **Your check decides**: it gets `{ action, user, file }` and answers `true` to allow. A no
+  on an upload rejects with `APP_FILE_NOT_ALLOWED`; on a load or delete the file is
+  `APP_FILE_NOT_FOUND`, never a hint that it exists. Without a check, files can't be used.
+- **Up to 10 MB a file** by default; bigger ones reject with `APP_FILE_TOO_LARGE`, empty ones
+  with `APP_FILE_INVALID`, a missing one with `APP_FILE_NOT_FOUND`.
+- **Stored files never change**: the browser keeps a copy but asks each time it uses it, so
+  your check still decides every load.
+
+Errors are the same `AppApiError` that `callAppApi` throws. See
+[developer.md](../../developer.md#storing-files) for the full reference.
+
 ## Publishing MCP tools
 
 Your backend can offer some of its functionality as [MCP](https://modelcontextprotocol.io)

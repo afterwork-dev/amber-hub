@@ -87,6 +87,36 @@ export interface ToolDefinition<TInput = unknown, TResult = unknown> {
   handler: AppToolHandler<TInput, TResult>
 }
 
+/** A file someone wants to store through your App, as your file access check sees it. */
+export interface NewAppFile {
+  /** The name it would be stored under, without any folder part. */
+  name: string
+  /** Its MIME type; `application/octet-stream` when unknown. */
+  contentType: string
+  /** Size in bytes. */
+  size: number
+}
+
+/** A file your App stored, as your file access check sees it. */
+export interface StoredAppFile extends NewAppFile {
+  id: string
+  /** When it was stored, as an ISO string. */
+  createdAt: string
+  /**
+   * Id of the user whose upload stored it. A fact your check may use, nothing more: the Hub
+   * itself never decides who gets a file.
+   */
+  uploadedBy: string
+}
+
+/** One question to your file access check: may `user` store, read or delete this file? */
+export type FileAccessRequest =
+  | { action: 'store'; user: { id: string; username: string }; file: NewAppFile }
+  | { action: 'read' | 'delete'; user: { id: string; username: string }; file: StoredAppFile }
+
+/** Answers `true` to allow. Anything else, or a throw, is a no. */
+export type FileAccessHandler = (request: FileAccessRequest) => boolean | Promise<boolean>
+
 export interface AppManager {
   registerRoute<TResult = unknown>(
     method: string,
@@ -94,6 +124,12 @@ export interface AppManager {
     handler: AppRouteHandler<TResult>,
   ): void
   registerTool<TInput = unknown, TResult = unknown>(tool: ToolDefinition<TInput, TResult>): void
+  /**
+   * Decides who may store, read and delete your App's files. The Hub asks it before every
+   * upload, every load (also of a copy the browser already has) and every delete. Without a
+   * check, your App's files can't be used at all.
+   */
+  registerFileAccess(handler: FileAccessHandler): void
   storage: AppStorage
 }
 
