@@ -1,7 +1,15 @@
 import { describe, it, expect } from 'vitest'
-import { createAppManager, dispatchCall, dispatchToolCall, toDeclarations } from '../appBackendRunner'
+import {
+  createAppManager,
+  dispatchCall,
+  dispatchFileAccess,
+  dispatchToolCall,
+  toDeclarations,
+} from '../appBackendRunner'
 import type {
   CallRequestMessage,
+  FileAccessRequest,
+  FileAccessRequestMessage,
   RunnerToHubMessage,
   StorageRequestMessage,
   ToolCallRequestMessage,
@@ -371,5 +379,80 @@ describe('appManager.registerTool / dispatchToolCall / toDeclarations', () => {
     ])
     expect(declarations[1]).not.toHaveProperty('annotations')
     expect(declarations[0]).not.toHaveProperty('handler')
+  })
+})
+
+describe('appManager.registerFileAccess / dispatchFileAccess', () => {
+  const user = { id: 'user-2', username: 'bob' }
+  const storedFile = {
+    id: 'file-1',
+    name: 'chart.png',
+    contentType: 'image/png',
+    size: 4,
+    createdAt: '2026-12-14T10:00:00.000Z',
+    uploadedBy: 'user-1',
+  }
+
+  function buildFileAccessMessage(request: FileAccessRequest): FileAccessRequestMessage {
+    return { type: 'file-access', requestId: 'req-9', request }
+  }
+
+  it("asks the app's check and replies with its answer", async () => {
+    const { appManager, fileAccess } = createAppManager(() => {})
+    const asked: FileAccessRequest[] = []
+    appManager.registerFileAccess((request) => {
+      asked.push(request)
+      return request.action === 'read'
+    })
+
+    const read = buildFileAccessMessage({ action: 'read', user, file: storedFile })
+    const remove = buildFileAccessMessage({ action: 'delete', user, file: storedFile })
+
+    expect(await dispatchFileAccess(fileAccess, read)).toEqual({
+      type: 'response',
+      requestId: 'req-9',
+      status: 200,
+      body: true,
+    })
+    expect((await dispatchFileAccess(fileAccess, remove)).body).toBe(false)
+    expect(asked).toEqual([read.request, remove.request])
+  })
+
+  it('waits for an async check', async () => {
+    const { appManager, fileAccess } = createAppManager(() => {})
+    appManager.registerFileAccess(async ({ user: asker, file }) => {
+      await Promise.resolve()
+      return 'uploadedBy' in file && file.uploadedBy === asker.id
+    })
+
+    const own = buildFileAccessMessage({
+      action: 'read',
+      user: { id: 'user-1', username: 'alice' },
+      file: storedFile,
+    })
+    expect((await dispatchFileAccess(fileAccess, own)).body).toBe(true)
+    const other = buildFileAccessMessage({ action: 'read', user, file: storedFile })
+    expect((await dispatchFileAccess(fileAccess, other)).body).toBe(false)
+  })
+
+  it('says no when the app has no check, the check throws, or answers anything but true', async () => {
+    const message = buildFileAccessMessage({
+      action: 'store',
+      user,
+      file: { name: 'chart.png', contentType: 'image/png', size: 4 },
+    })
+
+    const none = createAppManager(() => {})
+    expect((await dispatchFileAccess(none.fileAccess, message)).body).toBe(false)
+
+    const throwing = createAppManager(() => {})
+    throwing.appManager.registerFileAccess(() => {
+      throw new Error('boom')
+    })
+    expect((await dispatchFileAccess(throwing.fileAccess, message)).body).toBe(false)
+
+    const vague = createAppManager(() => {})
+    vague.appManager.registerFileAccess(() => 'yes' as unknown as boolean)
+    expect((await dispatchFileAccess(vague.fileAccess, message)).body).toBe(false)
   })
 })

@@ -8,6 +8,8 @@ import { getApp, listApps } from '../apps/appListService'
 import { executeStorageRequest } from '../appStorage/appStorageService'
 import type {
   CallRequestMessage,
+  FileAccessRequest,
+  FileAccessRequestMessage,
   HubToRunnerMessage,
   RunnerToHubMessage,
   StorageErrorMessage,
@@ -231,7 +233,7 @@ function startProcess(record: AppBackendRecord): Promise<void> {
 
 function sendRequest(
   record: AppBackendRecord,
-  message: CallRequestMessage | ToolCallRequestMessage,
+  message: CallRequestMessage | ToolCallRequestMessage | FileAccessRequestMessage,
 ): Promise<{ status: number; body: unknown }> {
   if (!record.process) {
     throw new AppError('APP_BACKEND_CRASHED', 'The app backend has crashed and is no longer available.', 502)
@@ -291,6 +293,19 @@ export async function callTool(
   const message: ToolCallRequestMessage = { type: 'tool-call', requestId: randomUUID(), name, input, user }
   const result = await sendRequest(record, message)
   return result.body
+}
+
+/**
+ * Asks the app's backend whether a user may store, read or delete one of its files. True only
+ * when the app's check said so. Rejects like a call when the app has no running backend.
+ */
+export async function checkFileAccess(
+  appId: string,
+  request: FileAccessRequest,
+): Promise<boolean> {
+  const record = await requireRunningRecord(appId)
+  const result = await sendRequest(record, { type: 'file-access', requestId: randomUUID(), request })
+  return result.body === true
 }
 
 export async function startBackendIfDeclared(appId: string): Promise<void> {
