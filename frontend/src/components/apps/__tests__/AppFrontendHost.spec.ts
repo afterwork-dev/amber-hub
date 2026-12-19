@@ -16,6 +16,7 @@ function flushPromises() {
 describe('AppFrontendHost', () => {
   let load: ReturnType<typeof vi.fn>
   let unload: ReturnType<typeof vi.fn>
+  let notifyPath: ReturnType<typeof vi.fn>
   let loading: Ref<boolean>
   let error: Ref<string | null>
 
@@ -23,9 +24,10 @@ describe('AppFrontendHost', () => {
     vi.clearAllMocks()
     load = vi.fn().mockResolvedValue(undefined)
     unload = vi.fn().mockResolvedValue(undefined)
+    notifyPath = vi.fn()
     loading = ref(false)
     error = ref(null)
-    vi.mocked(useAppFrontendLoader).mockReturnValue({ load, unload, loading, error })
+    vi.mocked(useAppFrontendLoader).mockReturnValue({ load, unload, notifyPath, loading, error })
   })
 
   it('shows a centred AmberUI loading state while the load is pending', async () => {
@@ -85,5 +87,45 @@ describe('AppFrontendHost', () => {
     wrapper.unmount()
 
     expect(unload).toHaveBeenCalledTimes(1)
+  })
+
+  it("reads the app's path from its prop, starting at / without one", async () => {
+    const wrapper = mount(AppFrontendHost, {
+      props: { appId: 'notes', entry: 'frontend/index.js' },
+    })
+    await flushPromises()
+    const navigation = vi.mocked(useAppFrontendLoader).mock.calls[0]![1]!
+
+    expect(navigation.getPath()).toBe('/')
+    await wrapper.setProps({ path: '/n/42' })
+    expect(navigation.getPath()).toBe('/n/42')
+  })
+
+  it("emits the app's navigate calls for the page to route", async () => {
+    const wrapper = mount(AppFrontendHost, {
+      props: { appId: 'notes', entry: 'frontend/index.js' },
+    })
+    await flushPromises()
+    const navigation = vi.mocked(useAppFrontendLoader).mock.calls[0]![1]!
+
+    navigation.navigate('/n/42', false)
+    navigation.navigate('/?q=tax', true)
+
+    expect(wrapper.emitted('navigate')).toEqual([
+      ['/n/42', false],
+      ['/?q=tax', true],
+    ])
+  })
+
+  it('tells the mounted app about a new path without loading it again', async () => {
+    const wrapper = mount(AppFrontendHost, {
+      props: { appId: 'notes', entry: 'frontend/index.js', path: '/' },
+    })
+    await flushPromises()
+
+    await wrapper.setProps({ path: '/n/42' })
+
+    expect(notifyPath).toHaveBeenCalledWith('/n/42')
+    expect(load).toHaveBeenCalledTimes(1)
   })
 })

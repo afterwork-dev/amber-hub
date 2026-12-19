@@ -20,13 +20,16 @@ describe('router', () => {
     expect(dashboardChild?.component).toBe(DashboardPage)
   })
 
-  it('maps /apps/:appId to AppViewPage as "app-view", passing appId as a prop', () => {
+  it('maps /apps/:appId and its sub-paths to AppViewPage as "app-view", passing only appId as a prop', () => {
     const homeRoute = router.options.routes.find((route) => route.path === '/')
-    const appViewChild = homeRoute?.children?.find((child) => child.path === 'apps/:appId')
+    const appViewChild = homeRoute?.children?.find(
+      (child) => child.path === 'apps/:appId/:appPath(.*)?',
+    )
 
     expect(appViewChild?.name).toBe('app-view')
     expect(appViewChild?.component).toBe(AppViewPage)
-    expect(appViewChild?.props).toBe(true)
+    const props = appViewChild?.props as (route: ReturnType<typeof router.resolve>) => unknown
+    expect(props(router.resolve('/apps/notes/n/42'))).toEqual({ appId: 'notes' })
   })
 
   it('resolves /apps/some-id to the app-view route with appId in params', () => {
@@ -34,6 +37,20 @@ describe('router', () => {
 
     expect(resolved.name).toBe('app-view')
     expect(resolved.params.appId).toBe('some-id')
+  })
+
+  it("resolves an app's own sub-path to the same app-view route", () => {
+    const resolved = router.resolve('/apps/notes/n/42?edit=1')
+
+    expect(resolved.name).toBe('app-view')
+    expect(resolved.params.appId).toBe('notes')
+    expect(resolved.params.appPath).toBe('n/42')
+  })
+
+  it('builds the plain app address from just the app id, as the drawer links do', () => {
+    expect(router.resolve({ name: 'app-view', params: { appId: 'notes' } }).fullPath).toBe(
+      '/apps/notes',
+    )
   })
 
   it('maps /settings to SettingsPage, with a default child rendering ApiKeyPage as "settings-api-key"', () => {
@@ -67,5 +84,4 @@ describe('router', () => {
     expect(loginRoute?.name).toBe('login')
     expect(loginRoute?.component).toBe(LoginPage)
   })
-
 })

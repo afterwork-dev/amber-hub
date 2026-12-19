@@ -57,3 +57,18 @@ export function getAppBackendCallTimeoutMs(): number {
 export function getMcpToolResultMaxChars(): number {
   return Number(process.env.MCP_TOOL_RESULT_MAX_CHARS) || 200000
 }
+
+/** The largest file an app may store, in bytes (10 MiB unless APP_FILE_MAX_BYTES says otherwise). */
+export function getAppFileMaxBytes(): number {
+  return Number(process.env.APP_FILE_MAX_BYTES) || 10 * 1024 * 1024
+}
+
+/**
+ * The folder that holds the bytes of the files apps store (their metadata lives in MongoDB).
+ * APP_FILES_PATH sets it, as the Docker image does with a volume; by default it's `app-files`
+ * in the backend package, beside `apps-data`.
+ */
+export function getAppFilesPath(): string {
+  const value = process.env.APP_FILES_PATH
+  return value ? resolve(value) : resolve(BACKEND_ROOT, 'app-files')
+}

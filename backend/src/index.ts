@@ -1,9 +1,11 @@
 import { buildServer } from './buildServer'
 import { PORT } from './config/env'
 import { connectMongo, disconnectMongo } from './db/mongoClient'
+import { getFileStore } from './fileStore'
 import { ensureIndexes as ensureApiKeyIndexes } from './repositories/apiKey/apiKeyRepository'
 import { ensureIndexes as ensureUserIndexes } from './repositories/user/userRepository'
 import { apiKeysRoutes } from './routes/apiKeys/apiKeys.routes'
+import { appFilesRoutes } from './routes/appFiles/appFiles.routes'
 import { appApiRoutes } from './routes/app-api/appApi.routes'
 import { mcpRoutes } from './routes/mcp/mcp.routes'
 import { appsRoutes } from './routes/apps/apps.routes'
@@ -15,6 +17,8 @@ async function start(): Promise<void> {
   await connectMongo()
   await ensureUserIndexes()
   await ensureApiKeyIndexes()
+  // Fails the start, naming APP_FILES_PATH, if the files folder can't be written.
+  await getFileStore().ensureReady()
 
   await startAppBackends()
 
@@ -23,6 +27,7 @@ async function start(): Promise<void> {
   await server.register(appsRoutes, { prefix: '/api' })
   await server.register(apiKeysRoutes, { prefix: '/api' })
   await server.register(resourcesRoutes, { prefix: '/resources' })
+  await server.register(appFilesRoutes, { prefix: '/resources' })
   await server.register(appApiRoutes, { prefix: '/app-api' })
   await server.register(mcpRoutes, { prefix: '/mcp' })
   await server.listen({ port: PORT, host: '0.0.0.0' })

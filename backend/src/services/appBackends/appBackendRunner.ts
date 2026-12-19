@@ -4,6 +4,8 @@ import type {
   CallRequestMessage,
   CallResponseMessage,
   CallErrorMessage,
+  FileAccessRequest,
+  FileAccessRequestMessage,
   HubToRunnerMessage,
   ReadyMessage,
   RunnerErrorMessage,
@@ -38,6 +40,10 @@ export interface ToolDefinition {
   handler: ToolHandler
 }
 
+export type { FileAccessRequest }
+
+export type FileAccessHandler = (request: FileAccessRequest) => boolean | Promise<boolean>
+
 export interface AppStorage {
   store(collectionName: string, record: Record<string, unknown>): Promise<unknown>
   query(collectionName: string, filter?: Record<string, unknown>): Promise<unknown>
@@ -47,7 +53,13 @@ export interface AppStorage {
 export interface AppManager {
   registerRoute(method: string, path: string, handler: RouteHandler): void
   registerTool(tool: ToolDefinition): void
+  registerFileAccess(handler: FileAccessHandler): void
   storage: AppStorage
+}
+
+/** The app's file access check, once it registers one. */
+export interface FileAccess {
+  handler?: FileAccessHandler
 }
 
 export interface StorageClient {
@@ -129,10 +141,12 @@ export function createAppManager(send: (message: RunnerToHubMessage) => void): {
   appManager: AppManager
   routes: Map<string, RouteHandler>
   tools: Map<string, ToolDefinition>
+  fileAccess: FileAccess
   storageClient: StorageClient
 } {
   const routes = new Map<string, RouteHandler>()
   const tools = new Map<string, ToolDefinition>()
+  const fileAccess: FileAccess = {}
   const storageClient = createStorageClient(send)
   const appManager: AppManager = {
     registerRoute(method, path, handler) {
@@ -141,9 +155,29 @@ export function createAppManager(send: (message: RunnerToHubMessage) => void): {
     registerTool(tool) {
       tools.set(tool.name, tool)
     },
+    registerFileAccess(handler) {
+      fileAccess.handler = handler
+    },
     storage: storageClient.storage,
   }
-  return { appManager, routes, tools, storageClient }
+  return { appManager, routes, tools, fileAccess, storageClient }
+}
+
+/**
+ * Answers a file access question with the app's check. Only an explicit `true` allows: an app
+ * without a check, a check that throws, or any other answer, says no.
+ */
+export async function dispatchFileAccess(
+  fileAccess: FileAccess,
+  message: FileAccessRequestMessage,
+): Promise<CallResponseMessage> {
+  let allowed = false
+  try {
+    allowed = (await fileAccess.handler?.(message.request)) === true
+  } catch {
+    allowed = false
+  }
+  return { type: 'response', requestId: message.requestId, status: 200, body: allowed }
 }
 
 export function toDeclarations(tools: Map<string, ToolDefinition>): ToolDeclaration[] {
@@ -224,7 +258,7 @@ async function main(): Promise<void> {
     process.send?.(message)
   }
 
-  const { appManager, routes, tools, storageClient } = createAppManager(send)
+  const { appManager, routes, tools, fileAccess, storageClient } = createAppManager(send)
 
   // Storage replies must be routed from the very first tick: init() itself may store data.
   process.on('message', (message: HubToRunnerMessage) => {
@@ -234,6 +268,10 @@ async function main(): Promise<void> {
     }
     if (message.type === 'tool-call') {
       dispatchToolCall(tools, message).then(send)
+      return
+    }
+    if (message.type === 'file-access') {
+      dispatchFileAccess(fileAccess, message).then(send)
       return
     }
     dispatchCall(routes, message).then(send)

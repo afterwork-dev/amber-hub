@@ -1,5 +1,14 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import type { AppContext } from '@amber-hub/app-sdk/frontend'
 import { mount, unmount } from '../entry'
+
+// The app doesn't use paths, so a context at its start page with no-op navigation will do.
+const context: AppContext = {
+  appId: 'treasury',
+  path: '/',
+  navigate: () => undefined,
+  onPathChange: () => () => undefined,
+}
 
 let container: HTMLDivElement
 let root: ShadowRoot
@@ -20,7 +29,7 @@ afterEach(() => {
 
 describe('Treasury frontend entry', () => {
   it('renders the shell into the ShadowRoot it is given', () => {
-    mount(root, { appId: 'treasury' })
+    mount(root, context)
 
     const headings = root.querySelectorAll('h1')
     expect(headings).toHaveLength(1)
@@ -29,7 +38,7 @@ describe('Treasury frontend entry', () => {
   })
 
   it('injects exactly one stylesheet, inside the shadow root', () => {
-    mount(root, { appId: 'treasury' })
+    mount(root, context)
 
     const styles = root.querySelectorAll('style')
     expect(styles).toHaveLength(1)
@@ -37,7 +46,7 @@ describe('Treasury frontend entry', () => {
   })
 
   it('brings AmberUI’s component styles into the shadow root, where the Hub’s cannot reach', () => {
-    mount(root, { appId: 'treasury' })
+    mount(root, context)
 
     expect(root.querySelector('style')?.textContent).toContain('.amber-table')
   })
@@ -45,7 +54,7 @@ describe('Treasury frontend entry', () => {
   it('never writes a stylesheet into the document head (isolation guarantee)', () => {
     const before = headStyleCount()
 
-    mount(root, { appId: 'treasury' })
+    mount(root, context)
     expect(headStyleCount()).toBe(before)
 
     unmount(root)
@@ -53,7 +62,7 @@ describe('Treasury frontend entry', () => {
   })
 
   it('leaves the shadow root empty after unmount', () => {
-    mount(root, { appId: 'treasury' })
+    mount(root, context)
     unmount(root)
 
     expect(root.childNodes).toHaveLength(0)
@@ -61,10 +70,10 @@ describe('Treasury frontend entry', () => {
 
   it('does not duplicate anything across repeated visits', () => {
     for (let visit = 0; visit < 10; visit += 1) {
-      mount(root, { appId: 'treasury' })
+      mount(root, context)
       unmount(root)
     }
-    mount(root, { appId: 'treasury' })
+    mount(root, context)
 
     expect(root.querySelectorAll('style')).toHaveLength(1)
     expect(root.querySelectorAll('h1')).toHaveLength(1)
@@ -79,7 +88,7 @@ describe('Treasury frontend entry', () => {
     const fetchSpy = globalThis.fetch
     globalThis.fetch = (() => Promise.reject(new Error('backend down'))) as typeof fetch
 
-    mount(root, { appId: 'treasury' })
+    mount(root, context)
     await new Promise((resolve) => setTimeout(resolve, 0))
 
     const headings = root.querySelectorAll('h1')

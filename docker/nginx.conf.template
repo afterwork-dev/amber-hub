@@ -15,6 +15,9 @@ server {
     }
 
     location /resources/ {
+        # App file uploads (POST /resources/{appId}/files). A little above the Hub's own limit
+        # (APP_FILE_MAX_BYTES, 10 MiB by default), so an app gets the Hub's APP_FILE_TOO_LARGE.
+        client_max_body_size 12m;
         proxy_pass http://127.0.0.1:3000;
         proxy_http_version 1.1;
         proxy_set_header Host $host;

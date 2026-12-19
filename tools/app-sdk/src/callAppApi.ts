@@ -6,7 +6,12 @@ export interface AppApiError extends Error {
   details?: string[]
 }
 
-function createAppApiError(errorCode: string, errorMessage: string, details?: string[]): AppApiError {
+/** @internal Shared with the file helpers; not exported from the package. */
+export function createAppApiError(
+  errorCode: string,
+  errorMessage: string,
+  details?: string[],
+): AppApiError {
   const error = new Error(errorMessage) as AppApiError
   error.errorCode = errorCode
   error.errorMessage = errorMessage

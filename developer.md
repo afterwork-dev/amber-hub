@@ -176,7 +176,7 @@ through a `blob:` URL — so genuine relative `import`s inside it resolve normal
 Your entry file must export two functions:
 
 ```ts
-export function mount(root: ShadowRoot, context: { appId: string }): void
+export function mount(root: ShadowRoot, context: AppContext): void
 export function unmount(root: ShadowRoot): void
 ```
 
@@ -186,8 +186,9 @@ export function unmount(root: ShadowRoot): void
 - **`unmount(root)`** is called once, before the Hub mounts a different App or when the user
   navigates away. Tear down whatever `mount` created — unmount your framework's app instance,
   clear timers/listeners/watchers — so nothing outlives the visit.
-- **`context`** currently only carries `{ appId: string }`. More fields may be added later;
-  ignore keys you don't recognize rather than validating the object's exact shape.
+- **`context`** carries your `appId` and your App's own address (`path`, `navigate`,
+  `onPathChange`, see [Paths inside your App](#paths-inside-your-app)). More fields may be
+  added later; ignore keys you don't recognize rather than validating the object's exact shape.
 - Your module is loaded fresh on every visit to the App view page — don't assume `mount` runs
   only once globally; a user can navigate away and back.
 
@@ -202,6 +203,40 @@ The Hub, in turn, guarantees:
 
 `@amber-hub/app-sdk` exports these signatures as types (`AppMount`, `AppUnmount`, `AppContext`),
 so your own tooling flags a mismatch at compile time.
+
+### Paths inside your App
+
+Everything after `/apps/{appId}` in the Hub address belongs to your App. That gives each of your
+screens an address of its own, so a bookmark, a reload or a shared link opens it again, and the
+browser's back and forward buttons move between your screens.
+
+- **`context.path`** is your App's part of the address, query and hash included, always starting
+  with `/`: at `/apps/notes` it's `/`, at `/apps/notes/n/42?edit=1` it's `/n/42?edit=1`. It stays
+  percent-encoded, as in the address bar. It's live, so read it when you need it.
+- **`context.navigate(path, { replace })`** moves the Hub to another of your paths and adds a
+  history entry, or replaces the current one with `replace: true` (handy for a filter that
+  follows what the user types). The path must start with `/`. Your App stays mounted.
+- **`context.onPathChange(listener)`** tells you about every new path while you're mounted: after
+  `navigate`, after back and forward, and when the Hub's own menu link sends the user back to
+  your start page. It returns a function that stops listening; listeners end with the visit.
+
+```ts
+export const mount: AppMount = (root, context) => {
+  const show = (path: string) => {
+    const match = /^\/n\/([^/?#]+)/.exec(path)
+    render(root, match ? { note: decodeURIComponent(match[1]) } : { list: true })
+  }
+  show(context.path)
+  context.onPathChange(show)
+  // later, when the user picks a note:
+  // context.navigate(`/n/${encodeURIComponent(id)}`)
+}
+```
+
+Move between your screens with `navigate`. A plain `<a href>` in your shadow root loads the whole
+Hub again, which unmounts and remounts your App. A new path starts at the top of the page, and
+back and forward return to where the user was; a change of only the query or hash leaves the
+scroll alone.
 
 ### Shadow DOM styling
 
@@ -390,6 +425,10 @@ session in the first place.
 `@amber-hub/app-sdk` exports these shapes as types (`AppBackendInit`, `AppManager`,
 `AppRouteHandler`, `RouteContext`).
 
+`appManager` has two more registrations, each in its own section: `registerFileAccess` decides
+who gets your App's files ([Storing files](#storing-files)), and `registerTool` publishes MCP
+tools ([Publishing MCP tools](#publishing-mcp-tools)).
+
 ### Calling your backend from your own frontend
 
 Your App's frontend reaches your backend through:
@@ -416,8 +455,9 @@ bodies are forwarded to your handler as `context.query`/`context.body` exactly a
 ### What this API does **not** provide (v1)
 
 - **No direct database access.** `context` carries no database handle, address, or credentials.
-  Durable state goes through `appManager.storage` (see [Storing data](#storing-data) below) — that
-  is the only persistence path, and the Hub owns everything about it.
+  Durable state goes through `appManager.storage` (see [Storing data](#storing-data) below), and
+  bytes through the SDK's file storage (see [Storing files](#storing-files)) — those are the only
+  persistence paths, and the Hub owns everything about them.
 - **No path parameters.** Register one exact `path` string per route; there's no `:id`-style
   capture group.
 - **No App-to-App calls.** Your backend is only reachable by your own App's frontend, through your
@@ -498,6 +538,83 @@ try {
 
 Not in v1: aggregations, multi-operation transactions, custom indexes, and per-App quotas.
 Deleting an App does not delete its stored data.
+
+### Storing files
+
+Records hold JSON. For bytes, such as an image the user pastes into a note, your **frontend**
+stores a file with the SDK and keeps its id or URL in a record:
+
+```ts
+import { appFileUrl, deleteAppFile, uploadAppFile } from '@amber-hub/app-sdk'
+
+// e.g. in a paste handler: event.clipboardData.files[0]
+const file = await uploadAppFile(context.appId, pastedImage, { name: 'chart.png' })
+// file: { id, name, contentType: 'image/png', size, createdAt, url }
+markdown += `![chart](${file.url})`
+
+img.src = appFileUrl(context.appId, file.id) // the same URL as file.url
+await deleteAppFile(context.appId, file.id)
+```
+
+Your **backend** decides who may store, load and delete which file, with one check. The Hub
+keeps the bytes but makes no access decision of its own: it asks your check every time.
+
+```js
+export default function init(appManager) {
+  appManager.registerFileAccess(async ({ action, user, file }) => {
+    if (action === 'store') {
+      return file.contentType.startsWith('image/') // e.g. pictures only
+    }
+    // read or delete: e.g. only the uploader
+    return file.uploadedBy === user.id
+  })
+}
+```
+
+The check gets `{ action, user, file }` and answers `true` to allow:
+
+| `action` | `file` | When |
+|---|---|---|
+| `'store'` | `{ name, contentType, size }` | Before an upload is stored. |
+| `'read'` | `{ id, name, contentType, size, createdAt, uploadedBy }` | Before every load, also of a copy the browser already has. |
+| `'delete'` | same as `'read'` | Before a delete. |
+
+`uploadedBy` is the id of the user whose upload stored the file: a fact your check may use, such
+as for "only the uploader", or ignore, such as when your App shares a page and its pictures with
+others. The check runs in your backend, so it can look at your own records too, e.g. "may this
+user see the note this picture belongs to?"
+
+Under the hood these are plain same-origin requests, signed in with the Hub session like the rest
+of your frontend:
+
+| | |
+|---|---|
+| `POST /resources/{appId}/files?name=chart.png` | Asks your check (`'store'`), then stores the raw request body, typed by its `Content-Type`. Answers `201` with the file. |
+| `GET /resources/{appId}/files/{id}` | Asks your check (`'read'`), then serves the file with its type. |
+| `DELETE /resources/{appId}/files/{id}` | Asks your check (`'delete'`), then deletes it. |
+
+What the Hub guarantees, and what it expects from you:
+
+- **Your check decides, every time.** Only `true` allows. A no on an upload fails with
+  `APP_FILE_NOT_ALLOWED`. A no on a load or delete, like a file of another App, is
+  `APP_FILE_NOT_FOUND`: never a hint that the file exists. An App without a check, or whose
+  check throws or doesn't answer in time, can't load or delete files; an upload then fails
+  with the backend's error (such as `APP_BACKEND_NOT_DECLARED` for an App without a backend).
+- **A file stays with its App.** Only the App that stored it can serve it.
+- **Up to 10 MB a file** by default (`APP_FILE_MAX_BYTES` on the Hub). Bigger uploads fail with
+  `APP_FILE_TOO_LARGE`; an empty one with `APP_FILE_INVALID`.
+- **Any type**, named after the `File` or the `name` you pass, without folder parts. Files are
+  served sandboxed with `nosniff`, so an HTML or SVG file opened directly can't run script on the
+  Hub's origin. In an `<img>`, images show as usual.
+- **Stored files never change.** The browser may keep a copy (`ETag`, `Cache-Control:
+  no-cache`), but asks first each time, so a change in your check applies at once.
+- **Files live with the rest of the Hub's data**: their bytes in a folder on the Hub's server (a
+  Docker volume), their details in its database. Back up both together.
+
+Failures reject with the SDK's `AppApiError`, carrying `errorCode`.
+
+Not in v1: listing an App's files, reading a file's bytes from your backend, and quotas.
+Deleting a record does not delete the files it mentions, so delete those yourself.
 
 ## Publishing MCP tools
 
