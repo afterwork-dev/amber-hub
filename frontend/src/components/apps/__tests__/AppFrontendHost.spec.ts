@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { ref, type Ref } from 'vue'
 import AppFrontendHost from '../AppFrontendHost.vue'
@@ -127,5 +127,95 @@ describe('AppFrontendHost', () => {
 
     expect(notifyPath).toHaveBeenCalledWith('/n/42')
     expect(load).toHaveBeenCalledTimes(1)
+  })
+
+  describe('links in the app', () => {
+    const cleanups: (() => void)[] = []
+    afterEach(() => cleanups.splice(0).forEach((cleanup) => cleanup()))
+
+    /** Mounts the host and puts the given links in a shadow root, as an app does. */
+    async function withLinks(html: string) {
+      const wrapper = mount(AppFrontendHost, {
+        props: { appId: 'notes', entry: 'frontend/index.js' },
+        attachTo: document.body,
+      })
+      await flushPromises()
+      const container = vi.mocked(useAppFrontendLoader).mock.calls[0]![0].value!
+      const root = container.attachShadow({ mode: 'open' })
+      root.innerHTML = html
+      // Whether the click was taken before it reached the document, where the browser (here:
+      // jsdom, which can't) would follow the link.
+      let taken = false
+      const stopNavigation = (event: Event) => {
+        taken = event.defaultPrevented
+        event.preventDefault()
+      }
+      document.addEventListener('click', stopNavigation)
+      cleanups.push(() => document.removeEventListener('click', stopNavigation))
+      cleanups.push(() => wrapper.unmount())
+      const click = (selector: string, init: MouseEventInit = {}) => {
+        root
+          .querySelector(selector)!
+          .dispatchEvent(
+            new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, ...init }),
+          )
+        return taken
+      }
+      return { wrapper, root, click }
+    }
+
+    it("moves to the app's own paths without loading the Hub again", async () => {
+      const { wrapper, click } = await withLinks(`
+        <a id="page" href="/apps/notes/n/42?x=1#part"><span>Page</span></a>
+        <a id="start" href="/apps/notes">Start</a>
+        <a id="full" href="${window.location.origin}/apps/notes/n/7">Full address</a>`)
+
+      expect(click('#page span')).toBe(true)
+      expect(click('#start')).toBe(true)
+      expect(click('#full')).toBe(true)
+      expect(wrapper.emitted('navigate')).toEqual([
+        ['/n/42?x=1#part', false],
+        ['/', false],
+        ['/n/7', false],
+      ])
+    })
+
+    it('leaves other links, new-tab clicks, downloads and handled clicks to the browser', async () => {
+      const { wrapper, root, click } = await withLinks(`
+        <a id="other-app" href="/apps/notes-old/n/1">Other app</a>
+        <a id="hub" href="/settings">Settings</a>
+        <a id="web" href="https://example.com/apps/notes/n/1">Web</a>
+        <a id="tab" href="/apps/notes/n/1" target="_blank">New tab</a>
+        <a id="file" href="/apps/notes/n/1" download>Download</a>
+        <a id="handled" href="/apps/notes/n/1">Handled</a>
+        <a id="nowhere">No address</a>
+        <button id="button">Button</button>
+        <a id="own" href="/apps/notes/n/1">Own</a>`)
+      root.querySelector('#handled')!.addEventListener('click', (event) => event.preventDefault())
+
+      for (const selector of [
+        '#other-app',
+        '#hub',
+        '#web',
+        '#tab',
+        '#file',
+        '#nowhere',
+        '#button',
+      ]) {
+        expect(click(selector), selector).toBe(false)
+      }
+      // The app took this one itself.
+      expect(click('#handled')).toBe(true)
+      for (const init of [
+        { ctrlKey: true },
+        { metaKey: true },
+        { shiftKey: true },
+        { altKey: true },
+        { button: 1 },
+      ]) {
+        expect(click('#own', init)).toBe(false)
+      }
+      expect(wrapper.emitted('navigate')).toBeUndefined()
+    })
   })
 })
