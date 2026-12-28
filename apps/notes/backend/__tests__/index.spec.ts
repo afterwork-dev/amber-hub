@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AppManager, AppRouteHandler, RouteContext } from '@amber-hub/app-sdk/backend'
 import init from '../index'
-import manifest from '../../manifest.json'
 import { memoryStorage } from './memoryStorage'
 
 function start() {
@@ -31,17 +30,12 @@ function start() {
 describe('notes backend', () => {
   it('registers the page routes', () => {
     expect([...start().routes.keys()]).toEqual([
-      'GET /status',
       'GET /pages',
       'POST /pages',
       'GET /page',
       'PUT /page',
       'DELETE /page',
     ])
-  })
-
-  it('reports its version', async () => {
-    expect(await start().call('GET /status')).toEqual({ status: 'ok', version: manifest.version })
   })
 
   it('creates, lists, reads, changes and deletes a page', async () => {

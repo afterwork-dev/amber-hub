@@ -36,8 +36,8 @@ async function ownPage(
   caller: Caller,
   id: string,
 ): Promise<StoredRecord | null> {
-  const [record] = await storage.query(PAGES_COLLECTION, { id })
-  return record && record.userId === caller.id ? record : null
+  const [record] = await storage.query(PAGES_COLLECTION, { id, userId: caller.id })
+  return record ?? null
 }
 
 async function bodyRecord(
@@ -158,11 +158,9 @@ export async function deletePage(
     }
   }
 
-  const bodies = await storage.query(BODIES_COLLECTION, { userId: caller.id })
   for (const pageId of [...doomed].reverse()) {
-    for (const body of bodies.filter((record) => record.pageId === pageId)) {
-      await removeIfPresent(storage, BODIES_COLLECTION, body.id)
-    }
+    const body = await bodyRecord(storage, caller, pageId)
+    if (body) await removeIfPresent(storage, BODIES_COLLECTION, body.id)
     await removeIfPresent(storage, PAGES_COLLECTION, pageId)
   }
 
