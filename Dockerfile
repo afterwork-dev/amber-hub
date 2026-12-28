@@ -16,6 +16,7 @@ COPY tools/ui-gallery/package.json tools/ui-gallery/package.json
 COPY apps/treasury/package.json apps/treasury/package.json
 COPY apps/investment-income/package.json apps/investment-income/package.json
 COPY apps/networth/package.json apps/networth/package.json
+COPY apps/notes/package.json apps/notes/package.json
 RUN npm ci
 
 COPY . .
