@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { h, nextTick, ref } from 'vue'
-import { AmberButton, AmberToastHost } from '@amber-hub/ui'
+import { AmberButton, AmberLoadingState, AmberToastHost } from '@amber-hub/ui'
+import type { AppContext } from '@amber-hub/app-sdk/frontend'
 import type { InvestmentIncomeAsset, InvestmentIncomeEntry } from '../../shared/types'
 import AssetDetail from '../AssetDetail.vue'
 import ConfirmDialog from '../ConfirmDialog.vue'
@@ -42,6 +43,7 @@ const addAsset = vi.fn()
 const assets = ref<InvestmentIncomeAsset[]>([])
 const assetsLoading = ref(false)
 const assetsLoadError = ref<string | null>(null)
+const assetsLoaded = ref(true)
 
 vi.mock('../useEntryList', () => ({
   useEntryList: () => ({
@@ -76,6 +78,7 @@ vi.mock('../useAssetList', () => ({
     assets,
     loading: assetsLoading,
     error: assetsLoadError,
+    loaded: assetsLoaded,
     loadAssets,
     addAsset,
     removeAsset,
@@ -143,12 +146,41 @@ beforeEach(() => {
   assets.value = []
   assetsLoading.value = false
   assetsLoadError.value = null
+  assetsLoaded.value = true
 })
 
+/** A Hub that keeps the app's path and tells it about changes, as the real one does. */
+function fakeContext(path: string) {
+  const listeners = new Set<(path: string) => void>()
+  const context = {
+    appId: 'investment-income',
+    path,
+    navigate: vi.fn((next: string) => {
+      context.path = next
+      listeners.forEach((listener) => listener(next))
+    }),
+    onPathChange: vi.fn((listener: (path: string) => void) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    }),
+    /** What back and forward do: the Hub moves, and the app hears of it. */
+    goTo(next: string) {
+      context.path = next
+      listeners.forEach((listener) => listener(next))
+    },
+    listenerCount: () => listeners.size,
+  }
+  return context satisfies AppContext
+}
+
+/** The Hub as the app last saw it, from the latest mountApp(). */
+let context: ReturnType<typeof fakeContext>
+
 // Under a toast host, as the entry mounts it, so the app's confirmations have somewhere to go.
-function mountApp() {
+function mountApp(path = '/') {
+  context = fakeContext(path)
   return mount(AmberToastHost, {
-    slots: { default: () => h(InvestmentIncomeApp, { host: createHost() }) },
+    slots: { default: () => h(InvestmentIncomeApp, { host: createHost(), context }) },
   })
 }
 
@@ -838,6 +870,171 @@ describe('InvestmentIncomeApp detail view', () => {
 
     expect(wrapper.findComponent(AssetDetail).exists()).toBe(false)
     expect(wrapper.findComponent(AssetIncomeCards).exists()).toBe(true)
+  })
+})
+
+describe('InvestmentIncomeApp addresses', () => {
+  const amundi: InvestmentIncomeAsset = { ...storedAsset, id: 'asset-a', name: 'Amundi MSCI World' }
+  const vanguard: InvestmentIncomeAsset = { ...storedAsset, id: 'asset-1' }
+  const payout: InvestmentIncomeEntry = { ...stored, id: 'e-a', assetId: 'asset-a' }
+
+  beforeEach(() => {
+    assets.value = [amundi, vanguard]
+    entries.value = [payout, stored]
+  })
+
+  it('gives an opened asset an address of its own', async () => {
+    const wrapper = mountApp()
+
+    wrapper.findComponent(AssetIncomeCards).vm.$emit('select', 'asset-a')
+    await nextTick()
+
+    expect(context.navigate).toHaveBeenCalledWith('/assets/asset-a')
+    expect(wrapper.findComponent(AssetDetail).props('name')).toBe('Amundi MSCI World')
+  })
+
+  it('escapes an asset id that would not fit in an address as it is', async () => {
+    assets.value = [{ ...amundi, id: 'a/b c' }]
+    const wrapper = mountApp()
+
+    wrapper.findComponent(AssetIncomeCards).vm.$emit('select', 'a/b c')
+    await nextTick()
+
+    expect(context.navigate).toHaveBeenCalledWith('/assets/a%2Fb%20c')
+    expect(wrapper.findComponent(AssetDetail).exists()).toBe(true)
+  })
+
+  it('goes to the overview’s address with the back arrow', async () => {
+    const wrapper = mountApp('/assets/asset-a')
+
+    wrapper.findComponent(AssetDetail).vm.$emit('back')
+    await nextTick()
+
+    expect(context.navigate).toHaveBeenLastCalledWith('/')
+    expect(wrapper.findComponent(AssetIncomeCards).exists()).toBe(true)
+  })
+
+  it('opens the asset its address names, as after a reload or from a bookmark', () => {
+    const wrapper = mountApp('/assets/asset-1')
+
+    expect(wrapper.findComponent(AssetDetail).props('name')).toBe('Vanguard FTSE All-World')
+    expect(wrapper.findComponent(AssetIncomeCards).exists()).toBe(false)
+  })
+
+  it('follows the browser’s back and forward between the overview and an asset', async () => {
+    const wrapper = mountApp()
+    wrapper.findComponent(AssetIncomeCards).vm.$emit('select', 'asset-a')
+    await nextTick()
+
+    context.goTo('/')
+    await nextTick()
+    expect(wrapper.findComponent(AssetDetail).exists()).toBe(false)
+    expect(wrapper.findComponent(AssetIncomeCards).exists()).toBe(true)
+
+    context.goTo('/assets/asset-a')
+    await nextTick()
+    expect(wrapper.findComponent(AssetDetail).props('name')).toBe('Amundi MSCI World')
+  })
+
+  it('shows only a loading state while the lists for an addressed asset come in', async () => {
+    assetsLoaded.value = false
+    assets.value = []
+    entries.value = []
+    loading.value = true
+    assetsLoading.value = true
+    const wrapper = mountApp('/assets/asset-a')
+
+    expect(wrapper.findComponent(AmberLoadingState).exists()).toBe(true)
+    expect(wrapper.find('.amber-page-header').exists()).toBe(false)
+    expect(wrapper.findComponent(AssetIncomeCards).exists()).toBe(false)
+
+    assets.value = [amundi]
+    assetsLoaded.value = true
+    assetsLoading.value = false
+    await nextTick()
+    // The asset is known, but its payouts aren't in yet: no "No transactions yet" meanwhile.
+    expect(wrapper.findComponent(AssetDetail).exists()).toBe(false)
+
+    entries.value = [payout]
+    loading.value = false
+    await nextTick()
+    expect(wrapper.findComponent(AssetDetail).props('transactions')).toEqual([payout])
+    expect(context.navigate).not.toHaveBeenCalled()
+  })
+
+  it('shows the overview’s error and retry when an addressed asset’s payouts fail to load', async () => {
+    loadError.value = 'The entries could not be loaded. Check your connection and try again.'
+    const wrapper = mountApp('/assets/asset-a')
+
+    expect(wrapper.findComponent(AssetDetail).exists()).toBe(false)
+    expect(wrapper.findComponent(AssetIncomeCards).props('error')).toMatch(/could not be loaded/)
+
+    loadError.value = null
+    await nextTick()
+    expect(wrapper.findComponent(AssetDetail).props('name')).toBe('Amundi MSCI World')
+  })
+
+  it('turns the address of an asset that isn’t there into the overview’s, in place', async () => {
+    assetsLoaded.value = false
+    const wrapper = mountApp('/assets/asset-gone')
+    assetsLoaded.value = true
+    await nextTick()
+
+    expect(context.navigate).toHaveBeenCalledTimes(1)
+    expect(context.navigate).toHaveBeenCalledWith('/', { replace: true })
+    expect(wrapper.findComponent(AssetIncomeCards).exists()).toBe(true)
+  })
+
+  it('waits for the assets before it decides an addressed one isn’t there', async () => {
+    assetsLoaded.value = false
+    assets.value = []
+    assetsLoading.value = true
+    mountApp('/assets/asset-a')
+    await nextTick()
+
+    expect(context.navigate).not.toHaveBeenCalled()
+  })
+
+  it('leaves a failed asset load to the overview’s retry rather than giving up on the address', async () => {
+    assetsLoaded.value = false
+    assets.value = []
+    assetsLoadError.value = 'The assets could not be loaded. Check your connection and try again.'
+    const wrapper = mountApp('/assets/asset-a')
+    await nextTick()
+
+    expect(context.navigate).not.toHaveBeenCalled()
+    expect(wrapper.findComponent(AssetIncomeCards).props('error')).toMatch(/could not be loaded/)
+  })
+
+  it('swaps a deleted asset’s address for the overview’s, so back can’t return to it', async () => {
+    const wrapper = mountApp('/assets/asset-a')
+    wrapper.findComponent(AssetDetail).vm.$emit('delete-asset')
+    await nextTick()
+
+    wrapper
+      .findAllComponents(ConfirmDialog)
+      .find((dialog) => dialog.props('modelValue'))!
+      .vm.$emit('confirm')
+    await flushPromises()
+
+    expect(context.navigate).toHaveBeenCalledTimes(1)
+    expect(context.navigate).toHaveBeenCalledWith('/', { replace: true })
+    expect(context.path).toBe('/')
+  })
+
+  it('ignores the query and hash, and treats an address it doesn’t know as the overview', () => {
+    expect(mountApp('/assets/asset-a?from=mail#top').findComponent(AssetDetail).exists()).toBe(true)
+    expect(mountApp('/elsewhere').findComponent(AssetIncomeCards).exists()).toBe(true)
+    expect(context.navigate).not.toHaveBeenCalled()
+  })
+
+  it('stops listening to the address once it is unmounted', () => {
+    const wrapper = mountApp()
+    expect(context.listenerCount()).toBe(1)
+
+    wrapper.unmount()
+
+    expect(context.listenerCount()).toBe(0)
   })
 })
 

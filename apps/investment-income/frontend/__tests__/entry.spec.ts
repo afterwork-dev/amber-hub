@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import type { AppContext } from '@amber-hub/app-sdk/frontend'
 import { mount, unmount } from '../entry'
 
-// The app doesn't use paths, so a context at its start page with no-op navigation will do.
+// The app at its start page. How it follows its address is InvestmentIncomeApp.spec.ts's part.
 const context: AppContext = {
   appId: 'investment-income',
   path: '/',
@@ -35,6 +35,14 @@ describe('Investment Income frontend entry', () => {
     expect(headings).toHaveLength(1)
     expect(headings[0]?.textContent?.trim()).toBe('Investment Income')
     expect(root.querySelectorAll('.amber-page-header')).toHaveLength(1)
+  })
+
+  it('hands the app the context the Hub gives it, so it can follow its address', () => {
+    const onPathChange = vi.fn(() => () => undefined)
+
+    mount(root, { ...context, onPathChange })
+
+    expect(onPathChange).toHaveBeenCalledTimes(1)
   })
 
   it('injects exactly one stylesheet, inside the shadow root', () => {

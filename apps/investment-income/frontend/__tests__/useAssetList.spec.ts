@@ -86,6 +86,19 @@ describe('useAssetList', () => {
     expect(error.value).not.toMatch(/APP_STORAGE_UNAVAILABLE/)
   })
 
+  it('says the list is in only once a load has succeeded', async () => {
+    const { loaded, loadAssets } = useAssetList()
+    expect(loaded.value).toBe(false)
+
+    callAppApi.mockRejectedValueOnce(new Error('storage unavailable'))
+    await loadAssets()
+    expect(loaded.value).toBe(false)
+
+    callAppApi.mockResolvedValue({ assets: [] })
+    await loadAssets()
+    expect(loaded.value).toBe(true)
+  })
+
   it('keeps the assets it already had when a reload fails', async () => {
     callAppApi.mockResolvedValue({ assets: [newest] })
     const { assets, loadAssets } = useAssetList()

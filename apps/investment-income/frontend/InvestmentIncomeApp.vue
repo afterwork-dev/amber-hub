@@ -1,13 +1,19 @@
 <template>
   <div class="investment-income-shell" :style="{ height: `${height}px` }">
     <asset-detail
-      v-if="selectedAsset"
+      v-if="selectedAsset && listsReady"
       ref="detail"
       :name="selectedAsset.name"
       :transactions="selectedTransactions"
       @back="closeAsset"
       @delete-transaction="askDeleteTransaction"
       @delete-asset="askDeleteAsset"
+    />
+
+    <!-- Opened from its address (a reload, a bookmark): the asset shows once the lists are in. -->
+    <amber-loading-state
+      v-else-if="selectedAssetId !== null && (entriesLoading || assetsLoading)"
+      label="Loading your assets…"
     />
 
     <template v-else>
@@ -75,9 +81,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
-import { AmberButton, AmberPageHeader, useToast } from '@amber-hub/ui'
+import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
+import { AmberButton, AmberLoadingState, AmberPageHeader, useToast } from '@amber-hub/ui'
 import { Plus } from '@amber-hub/ui/icons'
+import type { AppContext } from '@amber-hub/app-sdk/frontend'
 import { compareEntries } from '../shared/entryOrder'
 import type {
   InvestmentIncomeAsset,
@@ -91,6 +98,7 @@ import ConfirmDialog from './ConfirmDialog.vue'
 import NewAssetDialog from './NewAssetDialog.vue'
 import NewEntryDialog from './NewEntryDialog.vue'
 import YearlyIncomeChart from './YearlyIncomeChart.vue'
+import { assetIdFromPath, assetPath } from './assetPath'
 import { summarizeAssetIncome, summarizeYearlyIncome } from './assetIncome'
 import { formatEur, formatPayoutDate } from './formatEntry'
 import { useAvailableHeight } from './useAvailableHeight'
@@ -101,7 +109,7 @@ import { useEntryList } from './useEntryList'
 import { useSaveAsset } from './useSaveAsset'
 import { useSaveEntry } from './useSaveEntry'
 
-const props = defineProps<{ host: Element }>()
+const props = defineProps<{ host: Element; context: AppContext }>()
 
 const { height, stop } = useAvailableHeight(props.host)
 const {
@@ -121,6 +129,7 @@ const {
   assets,
   loading: assetsLoading,
   error: assetsLoadError,
+  loaded: assetsLoaded,
   loadAssets,
   addAsset,
   removeAsset,
@@ -129,11 +138,31 @@ const {
 const summaries = computed(() => summarizeAssetIncome(assets.value, entries.value))
 const yearlyIncome = computed(() => summarizeYearlyIncome(assets.value, entries.value))
 
-const selectedAssetId = ref<string | null>(null)
+// Which asset is open lives in the app's part of the Hub address, so a reload or a bookmark
+// opens it again, and back and forward move between it and the overview.
+const path = ref(props.context.path)
+const stopListening = props.context.onPathChange((next) => (path.value = next))
+onBeforeUnmount(stopListening)
+
+const selectedAssetId = computed(() => assetIdFromPath(path.value))
 
 /** Resolved rather than stored, so an asset that disappears closes its view on its own. */
 const selectedAsset = computed(
   () => assets.value.find((asset) => asset.id === selectedAssetId.value) ?? null,
+)
+
+/** An asset's view needs both lists: without the entries it would claim there are no payouts. */
+const listsReady = computed(() => !entriesLoading.value && !assetsLoading.value && !loadError.value)
+
+// An address naming an asset that isn't there (deleted, or an old bookmark) becomes the overview's.
+watch(
+  [selectedAssetId, selectedAsset, assetsLoaded],
+  () => {
+    if (selectedAssetId.value !== null && assetsLoaded.value && !selectedAsset.value) {
+      props.context.navigate('/', { replace: true })
+    }
+  },
+  { immediate: true },
 )
 
 const selectedTransactions = computed(() =>
@@ -172,11 +201,11 @@ function reload(): void {
 }
 
 function openAsset(assetId: string): void {
-  selectedAssetId.value = assetId
+  props.context.navigate(assetPath(assetId))
 }
 
 function closeAsset(): void {
-  selectedAssetId.value = null
+  props.context.navigate('/')
 }
 
 function askDeleteTransaction(entryId: string): void {
@@ -206,9 +235,9 @@ async function onDeleteAsset(): Promise<void> {
   if (!pending || !(await deleteAsset(pending.id))) return
 
   removeEntriesForAsset(pending.id)
+  // Its view closes on its own, and its address goes with it.
   removeAsset(pending.id)
   pendingAsset.value = null
-  selectedAssetId.value = null
   confirm('Asset deleted')
 }
 
