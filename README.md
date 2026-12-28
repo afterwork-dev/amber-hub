@@ -170,6 +170,10 @@ To use a locally-hosted Hub with Claude Desktop, bridge it with `mcp-remote` in
 
 Tools appear as `<app-id>_<tool>`, so tools from different apps never collide.
 
+With Notes, for example, a client can list, read, add and change your pages. Connect it to another
+tool as well, such as Notion, and you can ask it to bring your documents over from there. Text comes
+over, pictures don't yet: tools can't store files.
+
 ## Run via Docker (single container, single port)
 
 Build and run the whole application — frontend and backend together, both reachable through one port:

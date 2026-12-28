@@ -1,9 +1,11 @@
 import type { AppBackendInit } from '@amber-hub/app-sdk/backend'
 import { createPage, deletePage, getPage, listPages, updatePage } from './pages'
+import { registerTools } from './tools'
 import { requireId, validateNewPage, validatePageChanges } from './validation'
 
 const init: AppBackendInit = (appManager) => {
   const { storage } = appManager
+  registerTools(appManager)
 
   appManager.registerRoute('GET', '/pages', async (context) => ({
     pages: await listPages(storage, context.user),
