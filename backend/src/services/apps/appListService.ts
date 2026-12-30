@@ -9,6 +9,7 @@ const APP_ID_PATTERN = /^[a-z0-9-]+$/
 export interface AppMetadata {
   id: string
   displayName: string
+  section?: string
   frontend: { entry: string } | null
   backend: { entry: string } | null
 }
@@ -20,6 +21,11 @@ function isValidManifest(parsed: Partial<AppManifest>): parsed is AppManifest {
     typeof parsed.displayName === 'string' &&
     parsed.displayName.trim() !== ''
   )
+}
+
+/** An unusable section only moves the app to the default one, so it isn't a reason to skip the app. */
+function readSection(section: unknown): string | undefined {
+  return typeof section === 'string' && section.trim() !== '' ? section.trim() : undefined
 }
 
 async function readApp(appsStoragePath: string, dirName: string): Promise<AppMetadata | null> {
@@ -46,6 +52,7 @@ async function readApp(appsStoragePath: string, dirName: string): Promise<AppMet
   return {
     id: parsed.id,
     displayName: parsed.displayName,
+    section: readSection(parsed.section),
     frontend: parsed.frontend ?? null,
     backend: parsed.backend ?? null,
   }

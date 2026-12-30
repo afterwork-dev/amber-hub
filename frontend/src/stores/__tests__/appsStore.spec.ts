@@ -59,4 +59,22 @@ describe('appsStore', () => {
     })
     expect(store.appFor('unknown-app')).toBeUndefined()
   })
+
+  it('groups the apps by section, by name, with apps that name none last under "Apps"', () => {
+    const plain = { id: 'plain', displayName: 'Plain', frontend: null }
+    const zoo = { id: 'zoo', displayName: 'Zoo', section: 'Zoology', frontend: null }
+    const bank = { id: 'bank', displayName: 'Bank', section: 'Finance', frontend: null }
+    const tax = { id: 'tax', displayName: 'Tax', section: 'Finance', frontend: null }
+    const store = useAppsStore()
+
+    expect(store.sections).toEqual([])
+
+    store.apps = [plain, zoo, bank, tax]
+
+    expect(store.sections).toEqual([
+      { label: 'Finance', apps: [bank, tax] },
+      { label: 'Zoology', apps: [zoo] },
+      { label: 'Apps', apps: [plain] },
+    ])
+  })
 })

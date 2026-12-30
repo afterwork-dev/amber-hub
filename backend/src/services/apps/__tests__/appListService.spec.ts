@@ -84,6 +84,30 @@ describe('listApps', () => {
     ])
   })
 
+  it('includes the section when the manifest names one', async () => {
+    await writeManifest(appsStoragePath, 'sample-app', {
+      id: 'sample-app',
+      displayName: 'Sample App',
+      version: '1.0.0',
+      section: ' Finance ',
+    })
+
+    await expect(listApps()).resolves.toMatchObject([{ id: 'sample-app', section: 'Finance' }])
+  })
+
+  it.each([42, null, '  '])('lists an app without a section when the manifest has %j', async (section) => {
+    await writeManifest(appsStoragePath, 'sample-app', {
+      id: 'sample-app',
+      displayName: 'Sample App',
+      version: '1.0.0',
+      section,
+    })
+
+    await expect(listApps()).resolves.toEqual([
+      { id: 'sample-app', displayName: 'Sample App', frontend: null, backend: null },
+    ])
+  })
+
   it('reports backend: null for an app with no backend field', async () => {
     await writeManifest(appsStoragePath, 'sample-app', {
       id: 'sample-app',

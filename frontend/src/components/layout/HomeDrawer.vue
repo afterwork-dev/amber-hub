@@ -4,9 +4,13 @@
     <AmberNavItem :as="RouterLink" :to="{ name: 'dashboard' }" :active="route.name === 'dashboard'">
       Dashboard
     </AmberNavItem>
-    <AmberNavSection v-if="appsStore.apps.length > 0" label="Apps">
+    <AmberNavSection
+      v-for="section in appsStore.sections"
+      :key="section.label"
+      :label="section.label"
+    >
       <AmberNavItem
-        v-for="app in appsStore.apps"
+        v-for="app in section.apps"
         :key="app.id"
         :as="RouterLink"
         :to="{ name: 'app-view', params: { appId: app.id } }"

@@ -8,6 +8,7 @@ export interface AppManifest {
   id: string
   displayName: string
   version: string
+  section?: string
   frontend?: { entry: string }
   backend?: { entry: string }
 }
@@ -41,6 +42,12 @@ function collectFieldIssues(parsed: Partial<AppManifest>): string[] {
   }
   if (typeof parsed.version !== 'string' || parsed.version.trim() === '') {
     issues.push('Missing required field: version')
+  }
+  if (
+    parsed.section !== undefined &&
+    (typeof parsed.section !== 'string' || parsed.section.trim() === '')
+  ) {
+    issues.push('Field "section" must be a non-empty string')
   }
   if (parsed.frontend !== undefined) {
     if (typeof parsed.frontend !== 'object' || parsed.frontend === null) {

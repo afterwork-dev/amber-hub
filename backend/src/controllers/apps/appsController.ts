@@ -9,6 +9,7 @@ interface AppListResponse {
   apps: {
     id: string
     displayName: string
+    section?: string
     frontend: { entry: string } | null
     backend: { entry: string } | null
   }[]

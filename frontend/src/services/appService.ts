@@ -3,6 +3,8 @@ import { httpGet } from './httpClient'
 export interface AppMetadata {
   id: string
   displayName: string
+  /** The navigation section the app asks for in its manifest. */
+  section?: string
   frontend: { entry: string } | null
 }
 
