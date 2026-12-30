@@ -209,7 +209,10 @@ async function refresh(): Promise<void> {
   // Returning from another tab counts twice: the page becomes visible, and gets the focus.
   if (refreshing || pagesLoading.value || pagesError.value) return
   refreshing = true
-  await Promise.all([refreshPages(), activeId.value && refreshPage(activeId.value)])
+  // One after the other: a newer page goes into the list too, which would make the list's own
+  // answer look outdated.
+  await refreshPages()
+  if (activeId.value) await refreshPage(activeId.value)
   refreshing = false
 }
 useOnReturn(() => void refresh())

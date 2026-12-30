@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { nextTick } from 'vue'
-import type { Page } from '../../shared/types'
+import type { Page, PageSummary } from '../../shared/types'
 import { fakeApi, mountNotes, summary, withBody } from './fakes'
 
 const notebook = [
@@ -341,6 +341,24 @@ describe('NotesApp when the user returns to it', () => {
     pages.delete('maths')
     await returnToApp()
     expect(wrapper.text()).toContain('This page doesn’t exist')
+  })
+
+  it('shows a changed page and an added one together, however slow the list is', async () => {
+    const { api, pages } = fakeApi(notebook)
+    const { wrapper, context } = open('/n/maths', api)
+    await flushPromises()
+    changeElsewhere(pages, 'maths', { title: 'Mathematics' })
+    changeElsewhere(pages, 'week-1', { title: 'Week 1', order: 2 })
+    const list = await api.listPages()
+    let answer: (pages: PageSummary[]) => void = () => {}
+    api.listPages.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    await returnToApp()
+    answer(list)
+    await flushPromises()
+    expect(wrapper.find('.notes-view h1').text()).toBe('Mathematics')
+    context.navigate('/')
+    await flushPromises()
+    expect(titles(wrapper)).toEqual(expect.arrayContaining(['Mathematics', 'Week 1']))
   })
 
   it('goes on editing from the changed text, without saving it again', async () => {
