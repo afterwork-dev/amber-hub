@@ -162,6 +162,30 @@ describe('validateManifest', () => {
     expect(result).toEqual({ id: 'sample-app', displayName: 'Sample App', version: '1.0.0' })
   })
 
+  it('accepts a section name', async () => {
+    const manifest = {
+      id: 'sample-app',
+      displayName: 'Sample App',
+      version: '1.0.0',
+      section: 'Finance',
+    }
+    const dir = await createDirWithManifest(JSON.stringify(manifest))
+
+    await expect(validateManifest(dir)).resolves.toEqual(manifest)
+  })
+
+  it.each([42, null, ' '])('throws MANIFEST_VALIDATION_FAILED for section %j', async (section) => {
+    const dir = await createDirWithManifest(
+      JSON.stringify({ id: 'sample-app', displayName: 'Sample App', version: '1.0.0', section }),
+    )
+
+    const error: ManifestError = await validateManifest(dir).catch((err) => err)
+
+    expect(error).toBeInstanceOf(ManifestError)
+    expect(error.code).toBe('MANIFEST_VALIDATION_FAILED')
+    expect(error.details).toEqual(['Field "section" must be a non-empty string'])
+  })
+
   it('returns the parsed manifest with backend passed through unchanged when the entry file exists', async () => {
     const dir = await createDirWithManifest(
       JSON.stringify({

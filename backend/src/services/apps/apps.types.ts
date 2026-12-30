@@ -2,6 +2,7 @@ export interface AppManifest {
   id: string
   displayName: string
   version: string
+  section?: string
   frontend?: { entry: string }
   backend?: { entry: string }
 }

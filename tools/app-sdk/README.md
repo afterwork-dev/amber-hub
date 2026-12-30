@@ -34,10 +34,14 @@ name under `apps/`:
   "id": "widget-app",
   "displayName": "Widget App",
   "version": "1.0.0",
+  "section": "Finance",
   "frontend": { "entry": "frontend/index.js" },
   "backend": { "entry": "backend/index.js" }
 }
 ```
+
+`section` is optional and names the section of the Hub's navigation drawer your App is listed
+under; Apps without one are listed under "Apps".
 
 `frontend`/`backend` are each optional and independent — declare either, both, or neither.
 The `entry` paths are relative to your **built** package (`dist/`), so they point at your

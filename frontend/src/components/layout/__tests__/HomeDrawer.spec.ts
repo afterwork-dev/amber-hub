@@ -65,6 +65,27 @@ describe('HomeDrawer', () => {
     expect(section.findAll('.amber-nav-item')).toHaveLength(2)
   })
 
+  it('groups apps under the sections they name, and puts the rest under "Apps" at the end', async () => {
+    useAppsStore().apps = [
+      { id: 'sample-app', displayName: 'Sample App', frontend: null },
+      { id: 'notes', displayName: 'Notes', section: 'Learning', frontend: null },
+      { id: 'networth', displayName: 'Net Worth', section: 'Finance', frontend: null },
+      { id: 'treasury', displayName: 'Treasury', section: 'Finance', frontend: null },
+    ]
+
+    const { wrapper } = await mountHomeDrawer()
+
+    const sections = wrapper.findAll('.amber-nav-section').map((section) => ({
+      label: section.get('.amber-nav-section__label').text(),
+      items: section.findAll('.amber-nav-item').map((link) => link.text()),
+    }))
+    expect(sections).toEqual([
+      { label: 'Finance', items: ['Net Worth', 'Treasury'] },
+      { label: 'Learning', items: ['Notes'] },
+      { label: 'Apps', items: ['Sample App'] },
+    ])
+  })
+
   it('leaves out the "Apps" section when no apps are installed', async () => {
     useAppsStore().load = vi.fn()
 

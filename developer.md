@@ -28,7 +28,8 @@ apps/weather-widget/
 {
   "id": "weather-widget",
   "displayName": "Weather Widget",
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "section": "Home"
 }
 ```
 
@@ -37,6 +38,7 @@ apps/weather-widget/
 | `id` | yes | Matches `^[a-z0-9-]+$`. **Must equal the directory name** under `apps/`. Becomes the App's identity in the Hub. |
 | `displayName` | yes | Shown in the Hub's navigation drawer and App view page. |
 | `version` | yes | Free-form non-empty string. |
+| `section` | no | The section of the navigation drawer the App is listed under, such as `Finance`. Apps with the same section are grouped, so spell it the same way in each. Without one, the App is listed under "Apps", at the end. |
 | `frontend` | no | See [Adding a frontend](#adding-a-frontend) — omit entirely for a backend-only App. |
 | `backend` | no | See [Adding a backend](#adding-a-backend) — omit entirely for a frontend-only App. |
 

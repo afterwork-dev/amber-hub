@@ -2,6 +2,7 @@
   "id": "networth",
   "displayName": "Net Worth",
   "version": "0.2.0",
+  "section": "Finance",
   "frontend": { "entry": "frontend/index.js" },
   "backend": { "entry": "backend/index.js" }
 }

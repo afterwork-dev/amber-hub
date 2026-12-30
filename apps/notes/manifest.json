@@ -2,6 +2,7 @@
   "id": "notes",
   "displayName": "Notes",
   "version": "0.1.0",
+  "section": "Learning",
   "frontend": { "entry": "frontend/index.js" },
   "backend": { "entry": "backend/index.js" }
 }
