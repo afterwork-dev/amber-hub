@@ -128,9 +128,19 @@ describe('deletePage', () => {
 
   it('deletes nothing for a missing page or someone else’s', async () => {
     const bobs = await createPage(storage, bob, { parentId: null, title: 'Bob', body: '' })
-    expect(await deletePage(storage, alice, 'missing')).toEqual({ deleted: [] })
-    expect(await deletePage(storage, alice, bobs.id)).toEqual({ deleted: [] })
+    expect(await deletePage(storage, alice, 'missing')).toEqual({ deleted: [], pictures: [] })
+    expect(await deletePage(storage, alice, bobs.id)).toEqual({ deleted: [], pictures: [] })
     expect(await listPages(storage, bob)).toHaveLength(1)
+  })
+
+  it('returns the pictures that only the deleted pages showed', async () => {
+    const picture = (n: number) => `/resources/notes/files/${String(n).repeat(24)}`
+    const maths = await newPage('Maths', null, `![a](${picture(1)}) ![b](${picture(2)})`)
+    await newPage('Algebra', maths.id, `![c](${picture(3)}) ![a again](${picture(1)})`)
+    await newPage('Reading', null, `![b elsewhere](${picture(2)})`)
+
+    const { pictures } = await deletePage(storage, alice, maths.id)
+    expect(pictures.sort()).toEqual(['1'.repeat(24), '3'.repeat(24)])
   })
 
   it('treats records already gone as deleted, but passes on other failures', async () => {

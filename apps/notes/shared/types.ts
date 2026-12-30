@@ -36,3 +36,12 @@ export const BODY_MAX_LENGTH = 200_000
 
 /** What an untitled page shows in place of its title. */
 export const UNTITLED = 'Untitled'
+
+/**
+ * The ids of the pictures a page's text shows, stored with the app's file storage. Matches
+ * `/resources/{appId}/files/{id}`, the address uploadAppFile gives them.
+ */
+export function pictureIds(appId: string, body: string): string[] {
+  const pattern = new RegExp(`/resources/${appId}/files/([0-9a-fA-F]{24})`, 'g')
+  return [...new Set([...body.matchAll(pattern)].map((match) => match[1]!))]
+}

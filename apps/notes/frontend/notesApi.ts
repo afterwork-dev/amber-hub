@@ -1,4 +1,4 @@
-import { callAppApi } from '@amber-hub/app-sdk'
+import { callAppApi, deleteAppFile, uploadAppFile } from '@amber-hub/app-sdk'
 import type { NewPage, Page, PageChanges, PageSummary } from '../shared/types'
 
 /** The app's backend calls, for one app id. */
@@ -24,10 +24,24 @@ export function notesApi(appId: string) {
         })
       ).page
     },
-    /** The ids of the page and every page under it. */
+    /**
+     * Deletes the page and every page under it, and then the pictures only they showed. Returns
+     * the ids of the deleted pages.
+     */
     async deletePage(id: string): Promise<string[]> {
-      return (await callAppApi<{ deleted: string[] }>(appId, 'DELETE', '/page', { query: { id } }))
-        .deleted
+      const { deleted, pictures } = await callAppApi<{ deleted: string[]; pictures: string[] }>(
+        appId,
+        'DELETE',
+        '/page',
+        { query: { id } },
+      )
+      // A picture left behind only takes up space, so a failure here isn't worth an error.
+      await Promise.allSettled(pictures.map((picture) => deleteAppFile(appId, picture)))
+      return deleted
+    },
+    /** Stores a picture and returns the address the Markdown shows it from. */
+    async uploadPicture(file: File): Promise<string> {
+      return (await uploadAppFile(appId, file)).url
     },
   }
 }

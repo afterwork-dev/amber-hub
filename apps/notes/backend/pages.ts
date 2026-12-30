@@ -4,7 +4,14 @@ import {
   type StorableRecord,
   type StoredRecord,
 } from '@amber-hub/app-sdk/backend'
-import type { NewPage, Page, PageChanges, PageSummary } from '../shared/types'
+import manifest from '../manifest.json'
+import {
+  pictureIds,
+  type NewPage,
+  type Page,
+  type PageChanges,
+  type PageSummary,
+} from '../shared/types'
 import { reject } from './validation'
 
 /** Page titles and places, without their text, so the list loads quickly however long pages get. */
@@ -135,14 +142,17 @@ async function removeIfPresent(storage: AppStorage, collection: string, id: stri
 /**
  * Deletes the page and every page under it. The deepest pages go first, so a failure part way
  * leaves a tree without gaps: whatever is left still hangs from a page that exists.
+ *
+ * Pictures live in the Hub's file storage, which only the frontend reaches, so this returns the
+ * ids of the pictures no remaining page shows, for the frontend to delete.
  */
 export async function deletePage(
   storage: AppStorage,
   caller: Caller,
   id: string,
-): Promise<{ deleted: string[] }> {
+): Promise<{ deleted: string[]; pictures: string[] }> {
   const page = await ownPage(storage, caller, id)
-  if (!page) return { deleted: [] }
+  if (!page) return { deleted: [], pictures: [] }
 
   const all = (await storage.query(PAGES_COLLECTION, { userId: caller.id })).map(toSummary)
   const childrenOf = new Map<string, string[]>()
@@ -158,11 +168,23 @@ export async function deletePage(
     }
   }
 
+  // Every text of the caller's, read once: the deleted pages' texts go, and the others tell which
+  // pictures a remaining page still shows. (Filters only match equal values, so storage can't
+  // be asked for "every page but these".)
+  const bodies = await storage.query(BODIES_COLLECTION, { userId: caller.id })
+  const doomedBodies = bodies.filter((record) => doomed.includes(String(record.pageId)))
+  const keptBodies = bodies.filter((record) => !doomedBodies.includes(record))
+
   for (const pageId of [...doomed].reverse()) {
-    const body = await bodyRecord(storage, caller, pageId)
+    const body = doomedBodies.find((record) => record.pageId === pageId)
     if (body) await removeIfPresent(storage, BODIES_COLLECTION, body.id)
     await removeIfPresent(storage, PAGES_COLLECTION, pageId)
   }
 
-  return { deleted: doomed }
+  const picturesIn = (records: StoredRecord[]) =>
+    new Set(records.flatMap((record) => pictureIds(manifest.id, text(record.body))))
+  const stillShown = picturesIn(keptBodies)
+  const pictures = [...picturesIn(doomedBodies)].filter((picture) => !stillShown.has(picture))
+
+  return { deleted: doomed, pictures }
 }

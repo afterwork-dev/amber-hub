@@ -196,4 +196,110 @@ describe('PageEditor', () => {
     window.dispatchEvent(pending)
     expect(pending.defaultPrevented).toBe(true)
   })
+
+  describe('pictures', () => {
+    const png = (name: string) => new File(['x'], name, { type: 'image/png' })
+
+    function withFiles(type: string, field: string, files: File[]) {
+      const event = new Event(type, { bubbles: true, cancelable: true })
+      Object.defineProperty(event, field, {
+        value: { files, types: files.length ? ['Files'] : [] },
+      })
+      return event
+    }
+
+    const textarea = (wrapper: ReturnType<typeof open>['wrapper']) =>
+      wrapper.find('textarea').element as HTMLTextAreaElement
+
+    it('puts a picked picture where the cursor is, uploading first', async () => {
+      let finish!: (url: string) => void
+      const { api } = fakeApi([page])
+      api.uploadPicture.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+      const { wrapper } = open(api)
+      textarea(wrapper).setSelectionRange(2, 2)
+
+      const input = wrapper.find('input[type="file"]')
+      Object.defineProperty(input.element, 'files', { value: [png('chart.png')] })
+      await input.trigger('change')
+      await flushPromises()
+      expect(textarea(wrapper).value).toMatch(
+        /^# \n!\[Uploading chart\.png…\]\(#upload-\d+\)\nGroups$/,
+      )
+
+      // A picture still uploading isn't saved with the page.
+      await vi.advanceTimersByTimeAsync(800)
+      expect(api.updatePage).toHaveBeenLastCalledWith('maths', {
+        title: 'Maths',
+        body: '# \nGroups',
+      })
+
+      finish('/resources/notes/files/p1')
+      await flushPromises()
+      expect(textarea(wrapper).value).toBe('# \n![chart](/resources/notes/files/p1)\nGroups')
+      await vi.advanceTimersByTimeAsync(800)
+      expect(api.updatePage).toHaveBeenLastCalledWith('maths', {
+        title: 'Maths',
+        body: '# \n![chart](/resources/notes/files/p1)\nGroups',
+      })
+    })
+
+    it('takes pasted and dropped pictures, and leaves other pastes alone', async () => {
+      const { wrapper, api } = open()
+      textarea(wrapper).setSelectionRange(8, 8)
+      const writer = wrapper.find('.notes-editor__writer').element
+
+      const plain = withFiles('paste', 'clipboardData', [])
+      writer.dispatchEvent(plain)
+      expect(plain.defaultPrevented).toBe(false)
+
+      const pasted = withFiles('paste', 'clipboardData', [png('a.png')])
+      writer.dispatchEvent(pasted)
+      expect(pasted.defaultPrevented).toBe(true)
+      await flushPromises()
+
+      const over = withFiles('dragover', 'dataTransfer', [png('b.png')])
+      writer.dispatchEvent(over)
+      expect(over.defaultPrevented).toBe(true)
+      writer.dispatchEvent(withFiles('drop', 'dataTransfer', [png('b.png')]))
+      await flushPromises()
+
+      expect(api.uploadPicture).toHaveBeenCalledTimes(2)
+      expect(textarea(wrapper).value).toContain('![a](/resources/notes/files/a.png-id)')
+      expect(textarea(wrapper).value).toContain('![b](/resources/notes/files/b.png-id)')
+
+      const emptyDrop = withFiles('drop', 'dataTransfer', [])
+      writer.dispatchEvent(emptyDrop)
+      expect(emptyDrop.defaultPrevented).toBe(false)
+    })
+
+    it('turns away files that are not pictures', async () => {
+      const { wrapper, api } = open()
+      const writer = wrapper.find('.notes-editor__writer').element
+      writer.dispatchEvent(
+        withFiles('drop', 'dataTransfer', [
+          new File(['x'], 'notes.pdf', { type: 'application/pdf' }),
+        ]),
+      )
+      await flushPromises()
+      expect(api.uploadPicture).not.toHaveBeenCalled()
+      expect(document.body.textContent).toContain('Only pictures can go into a page.')
+      expect(textarea(wrapper).value).toBe('# Groups')
+    })
+
+    it('takes a failed upload back out, and says why', async () => {
+      const { api } = fakeApi([page])
+      api.uploadPicture
+        .mockRejectedValueOnce(Object.assign(new Error('big'), { errorCode: 'APP_FILE_TOO_LARGE' }))
+        .mockRejectedValueOnce(new Error('offline'))
+      const { wrapper } = open(api)
+      const writer = wrapper.find('.notes-editor__writer').element
+      writer.dispatchEvent(withFiles('drop', 'dataTransfer', [png('huge.png'), png('lost.png')]))
+      await flushPromises()
+
+      // Only the line break that set the pictures apart is left.
+      expect(textarea(wrapper).value).toBe('# Groups\n')
+      expect(document.body.textContent).toContain('“huge.png” is over 10 MB, too large to add.')
+      expect(document.body.textContent).toContain('“lost.png” couldn’t be added. Try again.')
+    })
+  })
 })

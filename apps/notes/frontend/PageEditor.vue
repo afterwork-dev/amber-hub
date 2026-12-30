@@ -14,15 +14,39 @@
 
     <amber-text-field v-model="title" label="Title" placeholder="Untitled" :error="titleError" />
 
-    <amber-text-area
+    <div
       v-show="mode === 'write'"
-      v-model="body"
-      ariaLabel="Text"
-      placeholder="Write in Markdown…"
-      auto-grow
-      :rows="16"
-      :error="bodyError"
-    />
+      ref="writer"
+      class="notes-editor__writer"
+      @paste="onPaste"
+      @dragover="onDragOver"
+      @drop="onDrop"
+    >
+      <amber-text-area
+        v-model="body"
+        ariaLabel="Text"
+        placeholder="Write in Markdown…"
+        auto-grow
+        :rows="16"
+        :error="bodyError"
+      />
+      <div class="notes-editor__pictures">
+        <amber-button size="sm" :leading-icon="ImagePlus" @click="picker?.click()">
+          Add picture
+        </amber-button>
+        <span class="amber-type-caption amber-text-muted">or paste or drop one into the text</span>
+        <input
+          ref="picker"
+          class="amber-sr-only"
+          type="file"
+          accept="image/*"
+          multiple
+          tabindex="-1"
+          aria-hidden="true"
+          @change="onPick"
+        />
+      </div>
+    </div>
     <template v-if="mode === 'preview'">
       <amber-markdown v-if="body.trim()" class="notes-editor__preview" :source="body" />
       <p v-else class="amber-m-0 amber-text-muted">Nothing to preview yet.</p>
@@ -31,7 +55,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   AmberButton,
   AmberMarkdown,
@@ -41,9 +65,11 @@ import {
   AmberTextField,
   useToast,
 } from '@amber-hub/ui'
+import { ImagePlus } from '@amber-hub/ui/icons'
 import { BODY_MAX_LENGTH, TITLE_MAX_LENGTH, type Page, type PageChanges } from '../shared/types'
 import type { NotesApi } from './notesApi'
 import { pageTitle } from './pageTree'
+import { insertBlocks, pictureMarkdown, uploadPlaceholder, withoutPlaceholders } from './pictures'
 import { useAutosave } from './useAutosave'
 
 const props = defineProps<{ page: Page; api: NotesApi }>()
@@ -85,8 +111,80 @@ const autosave = useAutosave<Required<PageChanges>>(async (changes) => {
 watch([title, body], () => {
   // Changes that can't be saved wait here, shown as field errors, until they can.
   if (titleError.value || bodyError.value) return
-  autosave.change({ title: title.value.trim(), body: body.value })
+  // A picture still uploading isn't part of the page yet.
+  autosave.change({ title: title.value.trim(), body: withoutPlaceholders(body.value) })
 })
+
+const writer = ref<HTMLElement | null>(null)
+const picker = ref<HTMLInputElement | null>(null)
+
+const isPicture = (file: File) => file.type.startsWith('image/')
+
+/**
+ * Puts the pictures where the cursor is, each first as an "Uploading…" line that becomes the
+ * picture once it's stored.
+ */
+async function addPictures(files: File[]): Promise<void> {
+  const pictures = files.filter(isPicture)
+  if (pictures.length < files.length) {
+    toast.show({ message: 'Only pictures can go into a page.', variant: 'warning' })
+  }
+  if (pictures.length === 0) return
+
+  const textarea = writer.value?.querySelector('textarea')
+  const start = textarea?.selectionStart ?? body.value.length
+  const end = textarea?.selectionEnd ?? start
+  const placeholders = pictures.map((file) => uploadPlaceholder(file.name))
+  const { text, cursor } = insertBlocks(body.value, start, end, placeholders)
+  body.value = text
+  await nextTick()
+  textarea?.focus()
+  textarea?.setSelectionRange(cursor, cursor)
+
+  await Promise.all(
+    pictures.map(async (file, index) => {
+      const placeholder = placeholders[index]!
+      try {
+        const url = await props.api.uploadPicture(file)
+        body.value = body.value.replace(placeholder, pictureMarkdown(file.name, url))
+      } catch (error) {
+        body.value = body.value.replace(`${placeholder}\n`, '').replace(placeholder, '')
+        const tooLarge = (error as { errorCode?: string }).errorCode === 'APP_FILE_TOO_LARGE'
+        toast.show({
+          message: tooLarge
+            ? `“${file.name}” is over 10 MB, too large to add.`
+            : `“${file.name}” couldn’t be added. Try again.`,
+          variant: 'error',
+        })
+      }
+    }),
+  )
+}
+
+function onPick(): void {
+  const files = [...(picker.value?.files ?? [])]
+  if (picker.value) picker.value.value = ''
+  void addPictures(files)
+}
+
+function onPaste(event: ClipboardEvent): void {
+  const files = [...(event.clipboardData?.files ?? [])]
+  if (!files.some(isPicture)) return
+  event.preventDefault()
+  void addPictures(files)
+}
+
+function onDragOver(event: DragEvent): void {
+  // Saying yes to a drag of files is what lets them drop here.
+  if (event.dataTransfer?.types.includes('Files')) event.preventDefault()
+}
+
+function onDrop(event: DragEvent): void {
+  const files = [...(event.dataTransfer?.files ?? [])]
+  if (files.length === 0) return
+  event.preventDefault()
+  void addPictures(files)
+}
 
 const statusText = computed(() => {
   if (titleError.value || bodyError.value) return 'Not saved'
