@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { nextTick } from 'vue'
-import { fakeApi, mountNotes, summary } from './fakes'
+import type { Page, PageSummary } from '../../shared/types'
+import { fakeApi, mountNotes, summary, withBody } from './fakes'
 
 const notebook = [
   summary('maths', 'Maths', null, 0),
@@ -14,6 +15,22 @@ let mounted: ReturnType<typeof mountNotes> | null = null
 function open(path = '/', api = fakeApi(notebook).api) {
   mounted = mountNotes({ path, api })
   return { ...mounted, api }
+}
+
+/** A change that doesn't go through the app, as from an MCP tool or another device. */
+function changeElsewhere(
+  pages: ReturnType<typeof fakeApi>['pages'],
+  id: string,
+  changes: Partial<Page>,
+) {
+  const updatedAt = new Date().toISOString()
+  pages.set(id, { ...withBody(summary(id, id)), ...pages.get(id), ...changes, updatedAt })
+}
+
+async function returnToApp() {
+  document.dispatchEvent(new Event('visibilitychange'))
+  window.dispatchEvent(new Event('focus'))
+  await flushPromises()
 }
 
 const titles = (wrapper: ReturnType<typeof mountNotes>['wrapper']) =>
@@ -59,15 +76,18 @@ describe('NotesApp on a phone-width screen', () => {
     expect(titles(wrapper)).toContain('Maths')
   })
 
-  it('reads a page once, and shows it again from memory when it comes back', async () => {
-    const { wrapper, context, api } = open('/n/maths')
+  it('shows a page already read at once, then the newer version if there is one', async () => {
+    const { api, pages } = fakeApi(notebook)
+    const { wrapper, context } = open('/n/maths', api)
     await flushPromises()
     context.navigate('/n/reading')
     await flushPromises()
+    changeElsewhere(pages, 'maths', { body: 'Added by Claude.' })
     context.navigate('/n/maths')
+    await nextTick()
+    expect(wrapper.find('.notes-view').text()).toContain('About Maths.')
     await flushPromises()
-    expect(wrapper.find('.notes-view h1').text()).toBe('Maths')
-    expect(api.getPage.mock.calls).toEqual([['maths'], ['reading']])
+    expect(wrapper.find('.notes-view').text()).toContain('Added by Claude.')
   })
 
   it('says so when a page does not exist, with a way back', async () => {
@@ -295,6 +315,116 @@ describe('NotesApp on a phone-width screen', () => {
   })
 })
 
+describe('NotesApp when the user returns to it', () => {
+  const textarea = (wrapper: ReturnType<typeof open>['wrapper']) =>
+    wrapper.find('textarea').element as HTMLTextAreaElement
+
+  it('shows pages added elsewhere, asking once', async () => {
+    const { api, pages } = fakeApi(notebook)
+    const { wrapper } = open('/', api)
+    await flushPromises()
+    changeElsewhere(pages, 'week-1', { title: 'Week 1', order: 2 })
+    await returnToApp()
+    expect(titles(wrapper)).toEqual(['Maths', 'Reading list', 'Week 1'])
+    expect(api.listPages).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows the open page as it is now, or that it’s gone', async () => {
+    const { api, pages } = fakeApi(notebook)
+    const { wrapper } = open('/n/maths', api)
+    await flushPromises()
+    changeElsewhere(pages, 'maths', { title: 'Mathematics', body: 'Added by Claude.' })
+    await returnToApp()
+    expect(wrapper.find('.notes-view h1').text()).toBe('Mathematics')
+    expect(wrapper.find('.notes-view').text()).toContain('Added by Claude.')
+
+    pages.delete('maths')
+    await returnToApp()
+    expect(wrapper.text()).toContain('This page doesn’t exist')
+  })
+
+  it('shows a changed page and an added one together, however slow the list is', async () => {
+    const { api, pages } = fakeApi(notebook)
+    const { wrapper, context } = open('/n/maths', api)
+    await flushPromises()
+    changeElsewhere(pages, 'maths', { title: 'Mathematics' })
+    changeElsewhere(pages, 'week-1', { title: 'Week 1', order: 2 })
+    const list = await api.listPages()
+    let answer: (pages: PageSummary[]) => void = () => {}
+    api.listPages.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    await returnToApp()
+    answer(list)
+    await flushPromises()
+    expect(wrapper.find('.notes-view h1').text()).toBe('Mathematics')
+    context.navigate('/')
+    await flushPromises()
+    expect(titles(wrapper)).toEqual(expect.arrayContaining(['Mathematics', 'Week 1']))
+  })
+
+  it('goes on editing from the changed text, without saving it again', async () => {
+    const { api, pages } = fakeApi(notebook)
+    const { wrapper } = open('/n/maths/edit', api)
+    await flushPromises()
+    changeElsewhere(pages, 'maths', { body: 'Added by Claude.' })
+    await returnToApp()
+    expect(textarea(wrapper).value).toBe('Added by Claude.')
+    await wrapper.find('.notes-editor').trigger('keydown', { key: 's', ctrlKey: true })
+    expect(api.updatePage).not.toHaveBeenCalled()
+
+    await wrapper.find('input').setValue('Mathematics')
+    await wrapper.find('.notes-editor').trigger('keydown', { key: 's', ctrlKey: true })
+    await flushPromises()
+    expect(api.updatePage.mock.calls).toEqual([
+      ['maths', { title: 'Mathematics', body: 'Added by Claude.' }],
+    ])
+  })
+
+  it('keeps what is being typed', async () => {
+    const { api, pages } = fakeApi(notebook)
+    const { wrapper } = open('/n/maths/edit', api)
+    await flushPromises()
+    await wrapper.find('textarea').setValue('Typed here.')
+    changeElsewhere(pages, 'maths', { body: 'Added by Claude.' })
+    await returnToApp()
+    expect(textarea(wrapper).value).toBe('Typed here.')
+  })
+
+  it('lets a save made while it was asking win', async () => {
+    const { api } = fakeApi(notebook)
+    const { wrapper } = open('/n/maths/edit', api)
+    await flushPromises()
+    let answer: (page: Page) => void = () => {}
+    api.getPage.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    await returnToApp()
+    await wrapper.find('textarea').setValue('Typed here.')
+    await wrapper.find('.notes-editor').trigger('keydown', { key: 's', ctrlKey: true })
+    await flushPromises()
+    answer({ ...withBody(notebook[0]!, 'Older.'), updatedAt: 'earlier' })
+    await flushPromises()
+    expect(textarea(wrapper).value).toBe('Typed here.')
+  })
+
+  it('leaves everything as it is when it can’t reach the Hub', async () => {
+    const { api } = fakeApi(notebook)
+    const { wrapper } = open('/n/maths', api)
+    await flushPromises()
+    api.listPages.mockRejectedValueOnce(new Error('offline'))
+    api.getPage.mockRejectedValueOnce(new Error('offline'))
+    await returnToApp()
+    expect(wrapper.find('.notes-view h1').text()).toBe('Maths')
+    expect(wrapper.text()).not.toContain('couldn’t be loaded')
+  })
+
+  it('stops asking once the app is closed', async () => {
+    const { wrapper, api } = open()
+    await flushPromises()
+    wrapper.unmount()
+    mounted = null
+    await returnToApp()
+    expect(api.listPages).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('NotesApp with room for two panes', () => {
   beforeEach(() => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
@@ -311,6 +441,16 @@ describe('NotesApp with room for two panes', () => {
     expect(wrapper.find('[aria-label="New page"]').exists()).toBe(true)
     expect(wrapper.find('[aria-label="Back to pages"]').exists()).toBe(false)
     expect(wrapper.find('.amber-tree__row--active').text()).toBe('Maths')
+  })
+
+  it('leaves pages closed by hand closed when the user returns and nothing changed', async () => {
+    const { wrapper, api } = open('/n/algebra')
+    await flushPromises()
+    expect(titles(wrapper)).toEqual(['Maths', 'Algebra', 'Groups', 'Reading list'])
+    await wrapper.find('.amber-tree__toggle').trigger('click')
+    await returnToApp()
+    expect(api.listPages).toHaveBeenCalledTimes(2)
+    expect(titles(wrapper)).toEqual(['Maths', 'Reading list'])
   })
 
   it('asks to pick a page at the start page', async () => {

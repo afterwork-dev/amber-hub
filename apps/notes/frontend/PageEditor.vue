@@ -112,8 +112,26 @@ watch([title, body], () => {
   // Changes that can't be saved wait here, shown as field errors, until they can.
   if (titleError.value || bodyError.value) return
   // A picture still uploading isn't part of the page yet.
-  autosave.change({ title: title.value.trim(), body: withoutPlaceholders(body.value) })
+  const changes = { title: title.value.trim(), body: withoutPlaceholders(body.value) }
+  if (autosave.status.value === 'saved' && isStored(changes, props.page)) return
+  autosave.change(changes)
 })
+
+function isStored(fields: Required<PageChanges>, stored: Page): boolean {
+  return fields.title === stored.title && fields.body === stored.body
+}
+
+// A newer version from elsewhere, say from an MCP tool, goes into the fields as long as nothing
+// was changed in them. Otherwise what's typed here stays, and is what gets saved.
+watch(
+  () => props.page,
+  (latest, before) => {
+    const fields = { title: title.value.trim(), body: body.value }
+    if (autosave.status.value !== 'saved' || !isStored(fields, before)) return
+    if (latest.title !== before.title) title.value = latest.title
+    if (latest.body !== before.body) body.value = latest.body
+  },
+)
 
 const writer = ref<HTMLElement | null>(null)
 const picker = ref<HTMLInputElement | null>(null)

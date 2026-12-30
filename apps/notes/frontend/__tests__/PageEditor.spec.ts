@@ -88,13 +88,13 @@ describe('PageEditor', () => {
     const { wrapper, api } = open()
     await wrapper.find('input').setValue('a'.repeat(201))
     expect(wrapper.text()).toContain('Keep the title to 200 characters.')
-    await wrapper.find('input').setValue('Maths')
+    await wrapper.find('input').setValue('Algebra')
     await wrapper.find('textarea').setValue('a'.repeat(BODY_MAX_LENGTH + 1))
     expect(wrapper.text()).toContain('A page holds up to 200,000 characters.')
     expect(status(wrapper)).toBe('Not saved')
     await vi.advanceTimersByTimeAsync(2000)
     expect(api.updatePage).toHaveBeenCalledTimes(1)
-    expect(api.updatePage).toHaveBeenCalledWith('maths', { title: 'Maths', body: '# Groups' })
+    expect(api.updatePage).toHaveBeenCalledWith('maths', { title: 'Algebra', body: '# Groups' })
 
     await wrapper
       .findAll('button')

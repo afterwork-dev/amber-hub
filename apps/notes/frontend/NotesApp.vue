@@ -82,6 +82,7 @@ import { ancestorsOf, descendantsOf, pageTitle } from './pageTree'
 import PageEditor from './PageEditor.vue'
 import PageList from './PageList.vue'
 import PageView from './PageView.vue'
+import { useOnReturn } from './useOnReturn'
 import { useWidth } from './useWidth'
 
 const props = defineProps<{ context: AppContext; api: NotesApi }>()
@@ -107,7 +108,8 @@ function openPage(id: string): void {
   props.context.navigate(pagePath(id))
 }
 
-// The list: every page's title and place, loaded once and kept up to date by what the app does.
+// The list: every page's title and place, kept up to date by what the app does and, for changes
+// made elsewhere, by refresh().
 const pages = ref<PageSummary[]>([])
 const pagesLoading = ref(true)
 const pagesError = ref<string | null>(null)
@@ -124,7 +126,8 @@ async function loadPages(): Promise<void> {
   }
 }
 
-// The open page, with its text. Pages already read stay at hand for back and forward.
+// The open page, with its text. Pages already read stay at hand, so back and forward show them at
+// once; refreshPage() then checks for a newer version.
 const loadedPages = new Map<string, Page>()
 const page = ref<Page | null>(null)
 const pageLoading = ref(false)
@@ -135,6 +138,7 @@ async function loadPage(id: string): Promise<void> {
   const known = loadedPages.get(id)
   if (known) {
     page.value = known
+    void refreshPage(id)
     return
   }
   pageLoading.value = true
@@ -177,6 +181,41 @@ function rememberPage(saved: Page): void {
   if (index === -1) pages.value = [...pages.value, summary]
   else pages.value = pages.value.map((entry, at) => (at === index ? summary : entry))
 }
+
+/**
+ * Brings in what changed elsewhere, say through an MCP tool or on another device. It runs behind
+ * what's on screen, so when it fails, that simply stays. A change made here while the answer was
+ * on its way is newer than the answer, and wins.
+ */
+async function refreshPages(): Promise<void> {
+  const before = pages.value
+  const latest = await props.api.listPages().catch(() => before)
+  // Nothing new: leave the list alone, so pages closed by hand stay closed.
+  if (JSON.stringify(latest) === JSON.stringify(before)) return
+  if (pages.value === before) pages.value = latest
+}
+
+async function refreshPage(id: string): Promise<void> {
+  const before = loadedPages.get(id)
+  if (!before) return
+  const latest = await props.api.getPage(id).catch(() => before)
+  if (loadedPages.get(id) !== before) return
+  if (!latest) forgetPages([id])
+  else if (latest.updatedAt !== before.updatedAt) rememberPage(latest)
+}
+
+let refreshing = false
+async function refresh(): Promise<void> {
+  // Returning from another tab counts twice: the page becomes visible, and gets the focus.
+  if (refreshing || pagesLoading.value || pagesError.value) return
+  refreshing = true
+  // One after the other: a newer page goes into the list too, which would make the list's own
+  // answer look outdated.
+  await refreshPages()
+  if (activeId.value) await refreshPage(activeId.value)
+  refreshing = false
+}
+useOnReturn(() => void refresh())
 
 function forgetPages(ids: string[]): void {
   for (const id of ids) loadedPages.delete(id)
